@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFieldbook, readJson} from "../scripts/fieldbook-data.mjs";
 import {applyEnvelope} from "../scripts/update.mjs";
-import {assembleFieldbook, parseFeed, reviewedProjection} from "../site/projection.mjs";
+import {assembleFieldbook, mergeLocal, parseFeed, reviewedProjection} from "../site/projection.mjs";
+import {provisionalRings, validateRings} from "../site/rings.mjs";
 import {validateEvidence, validateRuns} from "../site/schema.mjs";
 
 const root = new URL("../", import.meta.url);
@@ -18,7 +19,6 @@ test("the complete development register and highlighted signals are grounded in 
   assert.equal(book.tasks.length, 29);
   assert.equal(new Set(book.tasks.map(task => task.id)).size, 29);
   assert.equal(book.streams.length, 10);
-  assert.deepEqual(book.chapters.map(chapter => chapter.id), ["mentor", "harness", "vault", "research"]);
   for (const [name, id] of Object.entries({
     roof: "roof-deck-design", mep: "data-hall-mep-routing", heat: "heat-rejection-life-cycle-cost", site: "data-center-site-model",
   })) {
@@ -29,6 +29,72 @@ test("the complete development register and highlighted signals are grounded in 
   assert(book.tasks.some(task => task.coverage === "none" && task.best === null));
   assert(book.tasks.some(task => task.coverage === "baseline"));
   assert(book.runs.some(row => row.score === 0 && row.state === "harness-failure"));
+});
+
+test("factory steps have stable references, in sequence, without dependency cycles", () => {
+  const primary = book.chapters.map(chapter => chapter.steps.filter(step => !step.reference).map(step => step.id));
+  assert.deepEqual(primary, [
+    ["wind-tunnel", "audit-saved-bytes", "generalize-mechanism"],
+    ["synthetic-failure-class", "fictional-fixture-suite", "record-gate-review"],
+    ["single-lever-h6", "fictional-ab", "keep-or-delete"],
+    ["stage-a1", "stage-a2", "stage-b", "stage-c"],
+  ]);
+  const steps = book.chapters.flatMap(chapter => chapter.steps);
+  const byId = new Map(steps.map(step => [step.id, step]));
+  assert.equal(steps.length, byId.size);
+  function visit(id, path = []) {
+    assert(!path.includes(id), `Dependency cycle at ${id}`);
+    assert(byId.has(id), `Unknown prerequisite ${id}`);
+    byId.get(id).needs.forEach(need => visit(need, [...path, id]));
+  }
+  steps.forEach(step => visit(step.id));
+  assert(byId.has("freeze-paired-run"));
+});
+
+test("provisional task rings partition the register and reject malformed rosters", () => {
+  const rings = provisionalRings();
+  assert.deepEqual(rings, provisionalRings());
+  assert.deepEqual(Object.values(rings).map(ids => ids.length), [8, 13, 8]);
+  assert.equal(new Set(Object.values(rings).flat()).size, 29);
+  assert.deepEqual(rings.anchor, [...new Set(book.runs.filter(run => run.score !== null && rings.anchor.includes(run.task)).map(run => run.task))].sort());
+  for (const domain of book.domains) {
+    assert.equal(rings.sealedHoldout.filter(id => book.tasks.some(task => task.id === id && task.domain === domain)).length, 2);
+  }
+  assert.throws(() => validateRings({...rings, comments: "private"}), /ring arrays/);
+  assert.throws(() => validateRings({...rings, openWave: rings.openWave.slice(1)}), /size/);
+  assert.throws(() => validateRings({...rings, openWave: [...rings.openWave.slice(1), rings.anchor[0]]}), /repeated/);
+  assert.throws(() => validateRings({...rings, openWave: [...rings.openWave.slice(1), "unknown-task"]}), /Unknown/);
+  const swapped = {...rings, openWave: [...rings.openWave], sealedHoldout: [...rings.sealedHoldout]};
+  const holdout = swapped.sealedHoldout.findIndex(id => book.tasks.find(task => task.id === id).domain === book.domains[0]);
+  const open = swapped.openWave.findIndex(id => book.tasks.find(task => task.id === id).domain !== book.domains[0]);
+  [swapped.openWave[open], swapped.sealedHoldout[holdout]] = [swapped.sealedHoldout[holdout], swapped.openWave[open]];
+  assert.throws(() => validateRings(swapped), /two tasks per discipline/);
+});
+
+test("the local factory roster takes precedence, and sealed evidence never reaches the projection", () => {
+  const rings = provisionalRings();
+  const old = rings.sealedHoldout[0];
+  const domain = book.tasks.find(task => task.id === old).domain;
+  const replacement = rings.openWave.find(id => book.tasks.find(task => task.id === id).domain === domain);
+  rings.sealedHoldout[0] = replacement;
+  rings.openWave[rings.openWave.indexOf(replacement)] = old;
+  const row = {...book.runs[0], task: replacement, source: "pilot-runs/sealed-example/eval/results.json"};
+  const {data, sources} = mergeLocal(book, {
+    schema: 1, mode: "local", generated_at: "2026-12-11T00:00:00Z", rings, ringSource: "factory", runs: [row],
+    ops: {
+      mentor: {passed: evidence.mentor.passed, total: evidence.mentor.total, modules: Array(evidence.mentor.modules), checked_at: evidence.mentor.checkedAt},
+      submission: {checks: Array.from({length: 6}, (_, i) => ({present: i < evidence.submission.present}))},
+      vault: {cards: evidence.vault.cards, markdown_files: evidence.vault.markdownFiles, streams: evidence.vault.streams},
+      runner: {state: evidence.runner.power, size: evidence.runner.size, checked_at: evidence.runner.checkedAt},
+    },
+  });
+  assert.deepEqual(data.rings, rings);
+  assert.equal(data.ringSource, "factory");
+  assert.equal(data.tasks.find(task => task.id === replacement).best, null);
+  assert.equal(data.tasks.find(task => task.id === old).ring, "openWave");
+  assert.deepEqual(data.runs, []);
+  assert.deepEqual(sources, {});
+  assert.deepEqual(parseFeed(data).rings, rings);
 });
 
 test("the public inventory rejects local provenance, unknown tasks, malformed UTC and misplaced release tags", () => {

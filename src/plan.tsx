@@ -1,7 +1,7 @@
 import {useEffect, useState} from "react";
 import {ArrowRight, Check, CircleDashed, GitBranch, Minus, Plus} from "lucide-react";
 import type {Book, Chapter} from "./model";
-import {Badge, count, EvidenceTime, LinkArrow, SectionHead, StepBadge, utc} from "./ui";
+import {Badge, count, EvidenceTime, LinkArrow, ResearchGoal, SectionHead, StepBadge, utc} from "./ui";
 
 const center = [125, 375, 625, 875];
 
@@ -15,21 +15,37 @@ function PlanWiring() {
       {center.map(x => <path key={x} className="plan-connector"
         d={`M500 3 V19 Q500 26 ${x < 500 ? 492 : 508} 26 H${x < 500 ? x + 12 : x - 12} Q${x} 26 ${x} 38 V96`}
       markerEnd="url(#plan-arrow)"/>)}
-      <path className="plan-feedback" d="M375 96 V59 Q375 47 388 47 H607 Q620 47 620 60 V96" markerEnd="url(#plan-arrow)"/>
-      <path className="plan-feedback" d="M640 96 V81 Q640 69 627 69 H147 Q134 69 134 81 V96" markerEnd="url(#plan-arrow)"/>
+      <path className="plan-feedback" d="M134 98 V58 Q134 47 147 47 H355 Q368 47 368 58 V96" markerEnd="url(#plan-arrow)"/>
+      <path className="plan-feedback" d="M385 98 V78 Q385 68 398 68 H602 Q615 68 615 78 V96" markerEnd="url(#plan-arrow)"/>
+      <path className="plan-feedback" d="M635 98 V78 Q635 68 648 68 H852 Q865 68 865 78 V96" markerEnd="url(#plan-arrow)"/>
     </svg>
-    <span className="wire-label wire-first">Evidence · Comparisons inform coverage</span>
-    <span className="wire-label wire-second">Evidence · Coverage gaps inform mentor review</span>
+    <span className="wire-label wire-first">Case-free failure mechanism</span>
+    <span className="wire-label wire-second">Fictional benchmark</span>
+    <span className="wire-label wire-third">Pinned candidate</span>
   </div>;
 }
 
 function ChapterCard({chapter, expanded, selected, book, toggle}: {
   chapter: Chapter; expanded: boolean; selected: string; book: Book; toggle: () => void;
 }) {
-  const recorded = chapter.steps.filter(step => (step.update?.status ?? step.report) === "complete").length;
-  const waiting = chapter.steps.length - recorded;
+  const primary = chapter.steps.filter(step => !step.reference);
+  const recorded = primary.filter(step => (step.update?.status ?? step.report) === "complete").length;
+  const waiting = primary.length - recorded;
   const target = `chapter-${chapter.id}`;
   const titles = new Map(book.chapters.flatMap(part => part.steps).map(step => [step.id, step.title]));
+  const stepCard = (step: Chapter["steps"][number]) =>
+    <details className="step" key={step.id} id={step.id} open={selected === step.id || undefined}>
+      <summary>{step.title}</summary>
+      <div className="step-body">
+        <div className="flex flex-wrap items-center gap-2"><StepBadge step={step}/><code>PLE:{step.id}</code></div>
+        <p>{step.text}</p>
+        {step.update && <p className="small">Verified {utc(step.update.verifiedAt)}</p>}
+        {step.needs.length > 0 && <div className="dependencies"><b>Prerequisites</b>
+          {step.needs.map(id => <a key={id} href={`#plan/${id}`}>{titles.get(id)} <ArrowRight size={12}/></a>)}
+        </div>}
+      </div>
+    </details>;
+  const references = chapter.steps.filter(step => step.reference);
   return <article className={`chapter-card paper ${expanded ? "chapter-open" : ""}`}>
     <div className="chapter-head">
       <div className="chapter-label">{chapter.tag}</div>
@@ -40,32 +56,22 @@ function ChapterCard({chapter, expanded, selected, book, toggle}: {
       </div>
       <button className="fold-button" type="button" onClick={toggle} aria-expanded={expanded} aria-controls={target}>
         <span className="fold-mark">{expanded ? <Minus size={14}/> : <Plus size={14}/>}</span>
-        {expanded ? "Fold this chapter" : `Show ${count(chapter.steps.length, "step")}`}
+        {expanded ? "Fold this chapter" : `Show ${count(primary.length, "step")}`}
       </button>
     </div>
     <div className="steps" id={target} hidden={!expanded}>
-      {chapter.steps.map(step => <details className="step" key={step.id} id={step.id} open={selected === step.id || undefined}>
-        <summary>{step.title}</summary>
-        <div className="step-body">
-          <div className="flex flex-wrap items-center gap-2"><StepBadge step={step}/><code>PLE:{step.id}</code></div>
-          <p>{step.text}</p>
-          {step.update && <p className="small">Verified {utc(step.update.verifiedAt)}</p>}
-          {step.needs.length > 0 && <div className="dependencies"><b>Prerequisites</b>
-            {step.needs.map(id => <a key={id} href={`#plan/${id}`}>{titles.get(id)} <ArrowRight size={12}/></a>)}
-          </div>}
-        </div>
-      </details>)}
+      {primary.map(stepCard)}
+      {references.length > 0 && <><p className="reference-label">Checks & references</p>{references.map(stepCard)}</>}
       {chapter.id === "vault" && <details className="step"><summary>Ten-stream catalog</summary>
         <ol className="stream-list">{book.streams.map(stream => <li key={stream}>{stream}</li>)}</ol>
       </details>}
-      {chapter.id === "vault" && <a className="text-link inline-block px-4 py-3" href="#runs/coverage">Open the task matrix</a>}
+      {chapter.id === "research" && <a className="text-link inline-block px-4 py-3" href="#runs/coverage">Open the task ring matrix</a>}
     </div>
   </article>;
 }
 
 export function Plan({book, selected, edition, tasksLink}: {book: Book; selected: string; edition: string; tasksLink: string}) {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
-  const all = book.chapters.flatMap(chapter => chapter.steps);
   const activeChapter = book.chapters.find(chapter => chapter.steps.some(step => step.id === selected))?.id;
   useEffect(() => {
     if (!selected || !activeChapter) return;
@@ -83,8 +89,8 @@ export function Plan({book, selected, edition, tasksLink}: {book: Book; selected
     return next;
   });
   return <div className="page-frame plan-page">
-    <SectionHead title="How the work fits together" id="plan-heading">
-      Open a chapter for the steps, prerequisites, and public evidence it needs. Dashed connectors show how evidence moves, not what has been cleared.
+    <SectionHead title="PLE Solver Factory" id="plan-heading">
+      Open a chapter for its steps and handoff. Dashed links show how evidence moves, not what has been cleared.
     </SectionHead>
     <div className="plan-toolbar flex flex-wrap items-center justify-between gap-3">
       <div className="segmented" aria-label="Map controls">
@@ -95,21 +101,15 @@ export function Plan({book, selected, edition, tasksLink}: {book: Book; selected
       <EvidenceTime book={book} edition={edition}/>
     </div>
     <section className="plan-map" aria-labelledby="goal-title">
-      <div className="ink-panel goal">
-        <h2 id="goal-title"><GitBranch size={21} aria-hidden="true"/> Shared research goal</h2>
-        <p className="goal-line">Improve the harness without confusing better scores with a cleared gate.</p>
-        <p>Use an unchanged control, independent mentor review, and deliberately wider task coverage.</p>
-        <div className="flex flex-wrap gap-2"><Badge tone="amber">Admission separate</Badge><Badge tone="blue">Workflow view · read only</Badge></div>
-        <div className="goal-footer"><span>{count(all.length, "step")}</span><span>{count(book.chapters.length, "chapter")}</span><span>{count(book.runs.length, "record")}</span></div>
-      </div>
+      <ResearchGoal book={book}/>
       <PlanWiring/>
       <div className="chapter-grid">
         {book.chapters.map(chapter => <ChapterCard key={chapter.id} chapter={chapter} book={book}
           expanded={expanded.has(chapter.id)} toggle={() => toggle(chapter.id)} selected={selected}/>)}
       </div>
       <div className="plan-margin">
-        <span><GitBranch size={16} aria-hidden="true"/> Prerequisites are listed inside each step.</span>
-        <LinkArrow href="#runs/coverage">See what is still unmeasured</LinkArrow>
+        <span><GitBranch size={16} aria-hidden="true"/> Diagnose anchors and post-score open-wave misses. No holdout feedback.</span>
+        <LinkArrow href="#runs/coverage">Browse the task rings</LinkArrow>
       </div>
     </section>
   </div>;

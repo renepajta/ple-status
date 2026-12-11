@@ -24,13 +24,16 @@ export type Step = {
   report: Report;
   needs: string[];
   text: string;
+  reference?: true;
   update: {verifiedAt: string; status: Report; execution: "none" | "chat" | "detached-host"} | null;
 };
 
 export type Chapter = {id: string; title: string; tag: string; description: string; steps: Step[]};
+export type Ring = "anchor" | "openWave" | "sealedHoldout";
 export type Task = {
   id: string;
   domain: string;
+  ring: Ring;
   best: number | null;
   baseline: number | null;
   delta: number | null;
@@ -44,9 +47,12 @@ export type Book = {
   revision: number;
   verifiedAt: string | null;
   generatedAt: string;
+  goal: {headline: string; detail: string};
   chapters: Chapter[];
   domains: string[];
   streams: string[];
+  rings: Record<Ring, string[]>;
+  ringSource: "provisional" | "factory";
   tasks: Task[];
   runs: Run[];
   evidence: {

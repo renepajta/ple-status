@@ -1,7 +1,7 @@
 import {useEffect, useMemo, useState} from "react";
 import {ChartNoAxesColumn, Clock3, History, Search, TriangleAlert} from "lucide-react";
 import type {Book, Run, Task} from "./model";
-import {Badge, count, Empty, human, outcome, percent, points, SectionHead, shortDuration, trackName, utc} from "./ui";
+import {Badge, count, Empty, human, outcome, percent, points, RingBadge, ringName, SectionHead, shortDuration, trackName, utc} from "./ui";
 
 const coverageName: Record<Task["coverage"], string> = {
   pilot: "Pilot scored", baseline: "Baseline only", none: "No score",
@@ -89,17 +89,20 @@ function Matrix({book}: {book: Book}) {
   const [domain, setDomain] = useState("");
   const [coverage, setCoverage] = useState("");
   const [order, setOrder] = useState("domain");
+  const [ring, setRing] = useState("");
   const visible = book.tasks.filter(task => (!domain || task.domain === domain) &&
-    (!coverage || (coverage === "no-pilot" ? task.coverage !== "pilot" : task.coverage === coverage)) &&
+    (!ring || task.ring === ring) &&
+    (!coverage || task.ring !== "sealedHoldout" && (coverage === "no-pilot" ? task.coverage !== "pilot" : task.coverage === coverage)) &&
     (!query.trim() || `${task.id} ${human(task.id)}`.includes(query.toLowerCase().trim())));
   if (order === "best") visible.sort((a, b) => (b.best ?? -1) - (a.best ?? -1));
   if (order === "task") visible.sort((a, b) => a.id.localeCompare(b.id));
   const pilot = book.tasks.filter(task => task.coverage === "pilot").length;
   const baseline = book.tasks.filter(task => task.coverage === "baseline").length;
-  const noScore = book.tasks.length - pilot - baseline;
+  const sealed = book.rings.sealedHoldout.length;
+  const noScore = book.tasks.length - sealed - pilot - baseline;
   return <section aria-labelledby="matrix-title">
     <div className="section-row"><div><h2 id="matrix-title">Dev-set coverage matrix</h2>
-      <p>{pilot} pilot-scored, {baseline} baseline-only, {noScore} with no score. Missing scores never render as zeros.</p></div>
+      <p>{pilot} pilot-scored, {baseline} baseline-only, {noScore} without a score in the open rings; {sealed} holdouts withheld.</p></div>
       <span className="list-count" role="status">{visible.length} of {book.tasks.length} tasks</span>
     </div>
     <div className="filters paper">
@@ -115,23 +118,29 @@ function Matrix({book}: {book: Book}) {
       <label>Order<select value={order} onChange={event => setOrder(event.target.value)}>
         <option value="domain">By discipline</option><option value="task">Task name</option><option value="best">Best score</option>
       </select></label>
+      <label>Task ring<select value={ring} onChange={event => {setRing(event.target.value); setCoverage("");}}>
+        <option value="">All rings</option>{Object.entries(ringName).map(([id, name]) =>
+          <option value={id} key={id}>{name}</option>)}
+      </select></label>
     </div>
-    <p className="matrix-note">Baseline is the best identified control. Delta is descriptive, not a matched comparison.</p>
+    <p className="matrix-note">{book.ringSource === "factory" ? "Assignments from the Solver Factory." : "Provisional ring assignments are for planning only, not for launching runs."}
+      {" "}Where shown, baseline is the best recorded control; delta is not a matched comparison.</p>
     {visible.length ? <div className="paper matrix">
       <div className="matrix-labels" aria-hidden="true"><span>Task / discipline</span><span>Coverage</span><span>Best</span><span>Baseline</span><span>Delta</span><span>G gate</span></div>
-      {visible.map(task => <details className="matrix-row" key={task.id} data-task-row>
+      {visible.map(task => <details className="matrix-row" key={task.id} data-task-row data-ring={task.ring}>
         <summary>
-          <span className="matrix-task"><strong>{human(task.id)}</strong><small>{task.domain}</small></span>
-          <span data-label="Coverage"><Badge tone={task.coverage === "pilot" ? "green" : task.coverage === "baseline" ? "amber" : "stone"}>{coverageName[task.coverage]}</Badge></span>
+          <span className="matrix-task"><strong>{human(task.id)}</strong><small>{task.domain}</small><RingBadge ring={task.ring}/></span>
+          <span data-label="Coverage"><Badge tone={task.coverage === "pilot" ? "green" : task.coverage === "baseline" ? "amber" : "stone"}>{task.ring === "sealedHoldout" ? "Withheld" : coverageName[task.coverage]}</Badge></span>
           <span data-label="Best">{task.best === null ? "—" : percent(task.best)}</span>
           <span data-label="Baseline">{task.baseline === null ? "—" : percent(task.baseline)}</span>
           <span data-label="Delta">{task.delta === null ? "—" : points(task.delta)}</span>
-          <span data-label="G gate">{task.gate ?? "Unknown"}</span>
+          <span data-label="G gate">{task.ring === "sealedHoldout" ? "—" : task.gate ?? "Unknown"}</span>
         </summary>
-        <div className="matrix-detail">{count(task.count, "official result")}. {task.coverage !== "pilot" ? "No pilot score. " : ""}
-          {task.baseline === null ? "No measured control. " : ""}{task.gate === null ? "No recorded G verdict." : `Recorded gate: ${task.gate}.`}</div>
+        <div className="matrix-detail">{task.ring === "sealedHoldout" ? "Aggregate score only. No task-level results or diagnostics are published." :
+          <>{count(task.count, "official result")}. {task.coverage !== "pilot" ? "No pilot score. " : ""}
+          {task.baseline === null ? "No measured control. " : ""}{task.gate === null ? "No recorded G verdict." : `Recorded gate: ${task.gate}.`}</>}</div>
       </details>)}
-    </div> : <Empty>No tasks match; change the discipline, coverage filter, or search.</Empty>}
+    </div> : <Empty>No tasks match; change the filters or search.</Empty>}
   </section>;
 }
 

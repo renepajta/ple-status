@@ -26,10 +26,6 @@ colors:
   unverified-paper: "#f1edf2"
   dark-rule: "#494352"
 typography:
-  cover:
-    fontFamily: '"Figtree Variable", "Segoe UI", system-ui, sans-serif'
-    fontSize: "2.85rem"
-    fontWeight: 760
   chapter:
     fontSize: "2.65rem"
     fontWeight: 760
@@ -97,7 +93,7 @@ Figtree ships with the page. Headings are semibold to bold with a short line-hei
 
 ## Layout
 
-Content stays on a `76rem` reading measure. The Brief uses a two-by-three editorial spread; the plan may use `91rem` to fit three loop cards and a separate readiness card. Orthogonal dashed routes disappear before they would become ambiguous at narrower sizes. The mobile stack retains the chapter names and all prerequisite links.
+Content stays on a `76rem` reading measure. Brief pairs the shared research goal with a two-by-three editorial spread. Plan may use `91rem` to fit the three factory loops and separate evaluation station. Dashed routes disappear before they would become ambiguous at narrower sizes; the mobile stack still names each handoff and prerequisite.
 
 ## Elevation & Depth
 

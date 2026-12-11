@@ -1,6 +1,6 @@
 import {ArrowUpRight, Check, Cpu, Database, Server, ShieldCheck} from "lucide-react";
 import type {Book} from "./model";
-import {Badge, EvidenceTime, LinkArrow, percent, points, utc} from "./ui";
+import {Badge, EvidenceTime, LinkArrow, percent, points, ResearchGoal, utc} from "./ui";
 
 export function Brief({book, edition, tasksLink}: {book: Book; edition: string; tasksLink: string}) {
   const {meter, evidence} = book;
@@ -10,10 +10,10 @@ export function Brief({book, edition, tasksLink}: {book: Book; edition: string; 
   const verdict = book.runs.some(run => run.gate === "pass" || run.gate === "fail");
   const {passed, total} = evidence.mentor;
   const loopBadges = [
+    {tone: "blue", text: "Open tasks only"},
     {tone: total === 0 ? "stone" : passed === total ? "green" : "amber",
       text: total === 0 ? "No fixture checks recorded" : `${passed}/${total} fixture checks passed`},
-    {tone: "amber", text: "Matched comparison planned"},
-    {tone: "amber", text: `${book.tasks.length - pilot} without a pilot score`},
+    {tone: "amber", text: "One lever on H6"},
   ] as const;
   const measures = [
     ["Roof deck · Stock Hermes H6", percent(meter.roof?.score), "Normalized roof pilot score", meter.roof?.id],
@@ -22,9 +22,9 @@ export function Brief({book, edition, tasksLink}: {book: Book; edition: string; 
     ["Site model · ghcp", percent(meter.site?.score), "Best recorded Wind Tunnel result", meter.site?.id],
   ];
   return <div className="page-frame space-y-9 md:space-y-12">
-    <section aria-labelledby="brief-heading">
+    <div>
       <EvidenceTime book={book} edition={edition}/>
-      <h1 className="brief-headline" id="brief-heading">{verdict ? "A gate verdict is on record." : "No gate verdict is recorded."}</h1>
+      <ResearchGoal book={book} brief/>
       <div className="brief-spread" aria-label="Research loops">
         {book.chapters.slice(0, 3).map((chapter, i) => <article className="paper spread-card loop-card" key={chapter.id}>
           <div className="spread-header"><span>{chapter.tag}</span><Badge tone={loopBadges[i].tone}>{loopBadges[i].text}</Badge></div>
@@ -43,18 +43,18 @@ export function Brief({book, edition, tasksLink}: {book: Book; edition: string; 
         </article>
         <article className="paper spread-card standing">
           <div className="spread-header"><h2>Not cleared</h2><Badge tone="purple">Admission separate</Badge></div>
-          <p className="standing-lede">The score ledger, the H7 package check, and the mentor verdicts each answer a different question. None authorizes the next run.</p>
+          <p className="standing-lede">{verdict ? "A historical gate verdict is on record." : "No official gate verdict is recorded."} Existing fixture and H7 package checks do not clear a new candidate or open the holdout.</p>
           <LinkArrow href="#plan/characterize-gate">Open gate review in the plan</LinkArrow>
         </article>
         <aside className="ink-panel spread-card decision">
           <div className="spread-header"><h2>Next decision</h2></div>
-          <p className="decision-point">Use a matched pair to test one change.</p>
-          <p>Freeze the control and candidate, record a separate verdict on the <strong>40/60 gate cliff</strong>, and pick one task without a pilot score.</p>
-          <LinkArrow href="#plan/freeze-paired-run" solid>Open this step in the plan</LinkArrow>
+          <p className="decision-point">Test one change against H6.</p>
+          <p>Start with the fictional gate. A candidate that improves on H6 can then enter matched comparisons on the cliff anchors and a fresh open wave.</p>
+          <LinkArrow href="#plan/single-lever-h6" solid>Open this step in the plan</LinkArrow>
           <a className="ink-link" href="#plan">See the whole map</a>
         </aside>
       </div>
-    </section>
+    </div>
 
     <section aria-labelledby="evidence-heading">
       <div className="section-row">

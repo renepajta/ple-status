@@ -1,6 +1,6 @@
 import type {ReactNode} from "react";
-import {ArrowRight, BookOpen, Check, CircleDashed, Clock3, Dot, TriangleAlert} from "lucide-react";
-import type {Book, Run, Step} from "./model";
+import {ArrowRight, BookOpen, Check, CircleDashed, Clock3, Dot, GitBranch, TriangleAlert} from "lucide-react";
+import type {Book, Ring, Run, Step} from "./model";
 
 export const percent = (value: number | null | undefined) => value == null
   ? "Not scored" : new Intl.NumberFormat("en", {style: "percent", maximumFractionDigits: 2}).format(value);
@@ -29,6 +29,31 @@ export function Badge({tone = "stone", children}: {
   tone?: "stone" | "green" | "amber" | "blue" | "purple" | "red"; children: ReactNode;
 }) {
   return <span className={`tag tag-${tone}`}>{children}</span>;
+}
+
+export const ringName: Record<Ring, string> = {
+  anchor: "Anchor", openWave: "Open Wave", sealedHoldout: "Sealed Holdout",
+};
+
+export function RingBadge({ring}: {ring: Ring}) {
+  return <Badge tone={ring === "anchor" ? "blue" : ring === "openWave" ? "green" : "purple"}>{ringName[ring]}</Badge>;
+}
+
+export function ResearchGoal({book, brief = false}: {book: Book; brief?: boolean}) {
+  const Heading = brief ? "h1" : "h2";
+  const id = brief ? "brief-heading" : "goal-title";
+  return <section className={`ink-panel goal${brief ? " brief-goal" : ""}`} aria-labelledby={id}>
+    <div className="goal-label"><GitBranch size={19} aria-hidden="true"/> Shared research goal</div>
+    <Heading className="goal-line" id={id}>{book.goal.headline}</Heading>
+    <p>{book.goal.detail}</p>
+    <div className="flex flex-wrap gap-2">
+      <Badge tone="amber">Holdout is score-only</Badge>
+      <Badge tone="blue">{book.ringSource === "factory" ? "Factory ring assignments" : "Provisional rings"}</Badge>
+    </div>
+    <div className="goal-footer">
+      {(Object.keys(ringName) as Ring[]).map(ring => <span key={ring}>{book.rings[ring].length} {ringName[ring].toLowerCase()} tasks</span>)}
+    </div>
+  </section>;
 }
 
 export function StepBadge({step}: {step: Step}) {

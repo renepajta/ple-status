@@ -1,7 +1,7 @@
 import {useEffect, useState} from "react";
 import {Search} from "lucide-react";
 import type {Book} from "./model";
-import {Badge, Empty, human, SectionHead, StepBadge} from "./ui";
+import {Badge, Empty, human, RingBadge, SectionHead, StepBadge} from "./ui";
 
 export function Tasks({book, selected, home}: {book: Book; selected: string; home: string}) {
   const [query, setQuery] = useState("");
@@ -42,8 +42,9 @@ export function Tasks({book, selected, home}: {book: Book; selected: string; hom
     {!!tasks.length && <section className="index-section" aria-label="Development tasks">
       <h2>Development tasks</h2>
       {tasks.map(task => <details className="paper index-record" id={`index-${task.id}`} key={task.id} open={selected === task.id || undefined}>
-        <summary><strong>{human(task.id)}</strong><code>PLE:{task.id}</code></summary>
-        <div><p>{task.domain} · {task.count} official records</p><a className="text-link" href={`${home}#runs/coverage`}>Open the dev-set matrix</a></div>
+        <summary><strong>{human(task.id)}</strong><RingBadge ring={task.ring}/><code>PLE:{task.id}</code></summary>
+        <div><p>{task.domain} · {task.ring === "sealedHoldout" ? "Task-level results withheld" : `${task.count} official records`}</p>
+          <a className="text-link" href={`${home}#runs/coverage`}>Open the task ring matrix</a></div>
       </details>)}
     </section>}
   </div>;

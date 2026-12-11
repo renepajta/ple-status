@@ -1,20 +1,23 @@
-import {chapters, domains, streams, tasks} from "./workflow.mjs";
+import {chapters, domains, goal, streams, tasks} from "./workflow.mjs";
 import {validateEvidence, validateRuns, validateState} from "./schema.mjs";
+import {validateRingPlan, withoutHoldout} from "./rings.mjs";
 
 const scoreMax = rows => rows.reduce((max, row) => row.score !== null && (max === null || row.score > max) ? row.score : max, null);
 
-export function assembleFieldbook(state, inventory, evidence, now = new Date()) {
+export function assembleFieldbook(state, inventory, evidence, now = new Date(), ringPlan = {}) {
   validateState(state);
   validateRuns(inventory);
   validateEvidence(evidence);
-  const runs = [...inventory].sort((a, b) => (b.at ?? "").localeCompare(a.at ?? "") || a.id.localeCompare(b.id));
+  const {rings, ringSource} = validateRingPlan(ringPlan.rings, ringPlan.ringSource);
+  const taskRings = new Map(Object.entries(rings).flatMap(([ring, ids]) => ids.map(id => [id, ring])));
+  const runs = withoutHoldout(inventory, rings).sort((a, b) => (b.at ?? "").localeCompare(a.at ?? "") || a.id.localeCompare(b.id));
   const rows = tasks.map(task => {
     const attempts = runs.filter(row => row.task === task.id);
     const pilot = scoreMax(attempts.filter(row => row.area === "pilot-runs"));
     const best = scoreMax(attempts);
     const baseline = scoreMax(attempts.filter(row => row.role === "control"));
     return {
-      ...task, best, baseline, delta: best !== null && baseline !== null ? best - baseline : null,
+      ...task, ring: taskRings.get(task.id), best, baseline, delta: best !== null && baseline !== null ? best - baseline : null,
       count: attempts.length, gate: attempts.find(row => row.gate !== null)?.gate ?? null,
       coverage: pilot !== null ? "pilot" : best !== null ? "baseline" : "none",
     };
@@ -39,7 +42,7 @@ export function assembleFieldbook(state, inventory, evidence, now = new Date()) 
     chapters: chapters.map(chapter => ({
       ...chapter, steps: chapter.steps.map(step => ({...step, update: state.updates[step.id] ?? null})),
     })),
-    domains, streams, tasks: rows, runs, evidence, meter,
+    goal, domains, streams, rings, ringSource, tasks: rows, runs, evidence, meter,
   };
 }
 
@@ -74,7 +77,12 @@ export function mergeLocal(book, snapshot) {
     }
     return run;
   });
-  const data = assembleFieldbook(state, runs, projectOperations(snapshot.ops), new Date(snapshot.generated_at));
+  const ringPlan = snapshot.rings === undefined ? book : {rings: snapshot.rings, ringSource: snapshot.ringSource};
+  const data = assembleFieldbook(state, runs, projectOperations(snapshot.ops), new Date(snapshot.generated_at), ringPlan);
+  const visible = new Set(data.runs.map(run => run.id));
+  for (const id of Object.keys(sources)) {
+    if (!visible.has(id)) delete sources[id];
+  }
   return {data, sources};
 }
 
@@ -87,5 +95,5 @@ export function parseFeed(feed) {
       feed.chapters.flatMap(chapter => chapter.steps).filter(step => step.update).map(step => [step.id, step.update]),
     ),
   };
-  return assembleFieldbook(state, feed.runs, feed.evidence, new Date(feed.generatedAt));
+  return assembleFieldbook(state, feed.runs, feed.evidence, new Date(feed.generatedAt), feed);
 }

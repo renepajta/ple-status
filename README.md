@@ -26,3 +26,9 @@ PLE_STATUS_V1 {"node":"freeze-paired-run","status":"planned","execution":"none",
 Unknown nodes, extra fields, stale timestamps, and conflicting equal-time reports are rejected. An exact replay does nothing. Commit the reviewed projection to trigger publication. No dashboard action starts work or clears a gate.
 
 `node scripts/import-cleared.mjs PUBLIC_SNAPSHOT --reviewed-public` imports only a manually reviewed, normalized snapshot. Verify the proposed changes before committing; the action also revalidates the tracked paths and data types. The local deployment can enrich data with a loopback-only collector; neither Pages nor the offline export use that collector.
+
+## Solver Factory task rings
+
+The four chapters describe the plan, not completed gates. The 29-task register labels 8 anchors, 13 open-wave tasks, and 8 sealed holdouts (two per discipline). The Fieldbook withholds every holdout's task-level results and provenance. The default partition is deterministic and **provisional**; it must not be used to schedule work.
+
+The local collector reloads the Factory `rings.json` on refresh. To publish assignments to Pages or bundle them offline, prepare a reviewed JSON file with exactly `anchor`, `openWave`, and `sealedHoldout` arrays of public dev-task slugs. Run `node scripts/sync-rings.mjs REVIEWED_RINGS_JSON --reviewed-public`, review the generated `site/rings.json`, and commit it. The build automatically uses that file when present. Do not copy raw metadata, holdout scores, or diagnostics.
