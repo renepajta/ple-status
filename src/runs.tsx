@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useState} from "react";
 import {ChartNoAxesColumn, Clock3, History, Search, TriangleAlert} from "lucide-react";
+import {decision} from "./decision";
 import type {Book, Run, Task} from "./model";
 import {Badge, count, Empty, human, outcome, percent, points, RingBadge, ringName, SectionHead, shortDuration, trackName, utc} from "./ui";
 
@@ -53,7 +54,7 @@ function Attempts({book, selected, sources}: {book: Book; selected: string; sour
   const versions = [...Array.from({length: 8}, (_, i) => `H${i}`), ...Array.from({length: 7}, (_, i) => `v${i + 1}`)];
   return <section aria-labelledby="inventory-title">
     <div className="section-row"><div><h2 id="inventory-title">Historical run inventory</h2>
-      <p>Official development attempts, grouped by track and ordered newest first.</p></div>
+      <p>Find where a run gained or lost ground. Use these historical attempts to choose what to investigate, not as matched controls.</p></div>
       <span className="list-count" role="status">{rows.length} of {book.runs.length} records</span>
     </div>
     <div className="filters paper">
@@ -106,7 +107,7 @@ function Matrix({book}: {book: Book}) {
     `${book.tasks.filter(task => task.domain === domain && task.ring === "sealedHoldout").length} ${["CE", "EE", "ME", "SE"][i]}`);
   return <section aria-labelledby="matrix-title">
     <div className="section-row"><div><h2 id="matrix-title">Dev-set coverage matrix</h2>
-      <p>{pilot} pilot-scored, {baseline} baseline-only, {noScore} without a score in the open rings; {sealed} holdouts withheld.</p></div>
+      <p>{pilot} pilot-scored, {baseline} baseline-only, {noScore} without an open-ring score; {sealed} holdouts withheld.</p></div>
       <span className="list-count" role="status">{visible.length} of {book.tasks.length} tasks</span>
     </div>
     <div className="filters paper">
@@ -152,9 +153,9 @@ export function Runs({book, selected, sources}: {book: Book; selected: string; s
   const matrix = selected === "coverage";
   return <div className="page-frame runs-page">
     <div className="runs-intro">
-      <SectionHead title="Runs & evidence" id="runs-heading">What was measured, what failed, and where the development set is still untested.</SectionHead>
+      <SectionHead title="Evidence for the next run" id="runs-heading">Anchors test regression. Fresh calibration waves test transfer. The sealed ring is for release only, never diagnosis.</SectionHead>
       <aside className="paper note-card"><TriangleAlert size={20} aria-hidden="true"/>
-        <p><strong>A score is not a gate verdict.</strong> An evaluator-recorded zero can accompany a harness failure. Absent telemetry stays unknown.</p></aside>
+        <p><strong>Keep the evidence separate.</strong> Do not read a gate verdict from a score or count a measured zero as a missing run. The ledger below is not a matched {decision.candidate} result.</p></aside>
     </div>
     <div className="segmented runs-tabs" aria-label="Evidence views">
       <a href="#runs" aria-current={!matrix ? "page" : undefined}><History size={16}/> Run inventory</a>

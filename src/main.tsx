@@ -119,7 +119,7 @@ function App() {
     <main id="content" tabIndex={-1}>
       {warning && <p className="warning page-frame" role="status"><CircleAlert size={16}/>{warning}</p>}
       {!data && <p className="page-frame loading">{warning ? "Retry by reloading this page." : offline ? "This edition is missing its embedded data." : "Opening the Fieldbook…"}</p>}
-      {data && route.page === "brief" && <Brief book={data} edition={edition} tasksLink={tasksLink}/>}
+      {data && route.page === "brief" && <Brief book={data} edition={edition} selected={route.selected}/>}
       {data && route.page === "plan" && <Plan book={data} edition={edition} selected={route.selected} tasksLink={tasksLink}/>}
       {data && route.page === "runs" && <Runs book={data} sources={sources} selected={route.selected}/>}
       {data && route.page === "tasks" && <Tasks key={route.selected} book={data} home={home} selected={route.selected}/>}

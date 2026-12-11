@@ -86,8 +86,6 @@ h3, summary strong { font-weight: 720; line-height: 1.25; }
 .spread-card { padding: 1.25rem; min-width: 0; }
 .spread-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .35rem; margin-bottom: .65rem; }
 .spread-header > span:first-child, .spread-header h2 { font-size: var(--meta); color: var(--muted); letter-spacing: .075em; text-transform: uppercase; font-weight: 760; }
-.loop-card h2 { font-size: 1.2rem; letter-spacing: -.012em; }
-.loop-card p { color: var(--muted); margin-top: .35rem; }
 .standing, .decision { display: flex; flex-direction: column; align-items: flex-start; }
 .standing .spread-header, .decision .spread-header { width: 100%; }
 .standing-lede { font-size: 1.2rem; line-height: 1.36; letter-spacing: -.013em; margin-bottom: .85rem; }
@@ -96,13 +94,34 @@ h3, summary strong { font-weight: 720; line-height: 1.25; }
 .decision p { color: var(--pale-ink); max-width: 44ch; }
 .decision .primary-link { margin-top: .8rem; color: white; background: var(--violet); }
 .decision .primary-link:hover { background: var(--violet-ink); }
-.ink-link { margin-top: .55rem; color: var(--paper); font-size: var(--small); font-weight: 690; text-decoration: underline; }
-.evidence-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--paper); border: 1px solid var(--rule); border-radius: var(--round); overflow: clip; box-shadow: var(--lift); }
-.evidence-strip article { padding: 1rem 1.1rem; border-left: 1px solid var(--rule); }
-.evidence-strip article:first-child { border-left: 0; }
-.evidence-strip h3 { font-size: var(--small); }
-.measure { margin-top: .15rem; font-weight: 760; font-size: var(--measure); line-height: 1.25; letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: var(--violet-ink); }
-.measure-note { margin: .14rem 0 .35rem; color: var(--muted); font-size: var(--small); }
+.decision-equation { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: .35rem 1rem; color: var(--pale-ink); font-size: var(--small); }
+.decision-equation > strong { color: var(--paper); font-size: var(--measure-narrow); font-variant-numeric: tabular-nums; }
+.decision-brief .goal-footer { align-items: center; justify-content: space-between; }
+.decision-brief .goal-footer span { display: inline-flex; gap: .4rem; align-items: center; }
+.decision-brief .goal-footer a { color: var(--paper); }
+.decision-pilot h2 { font-size: 1rem; }
+.decision-pilot .measure { margin-block: .2rem; font-weight: 760; font-size: var(--measure); line-height: 1.2; letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: var(--violet-ink); }
+.decision-pilot p:not(.measure), .decision-brief .standing p:not(.standing-lede) { color: var(--muted); font-size: var(--small); }
+.decision-pilot .source-link, .decision-brief .standing .arrow-link { margin-top: .55rem; }
+.decision-brief .standing-lede { margin-bottom: .45rem; }
+.decision-brief .decision p:not(.decision-point) { font-size: var(--small); }
+.brief-admission #admission { scroll-margin-top: 6rem; }
+.arena-note { margin-bottom: .75rem; padding: 1rem 1.15rem; }
+.arena-note p { max-width: 76ch; margin-top: .35rem; color: var(--muted); font-size: var(--small); }
+.capability-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 4fr); gap: .75rem; padding: 1rem 1.15rem; }
+.capability-row + .capability-row { border-top: 1px solid var(--rule); }
+.capability-name .tag { margin-top: .45rem; }
+.capability-row dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; font-size: var(--small); }
+.capability-row dt { margin-bottom: .3rem; font-size: var(--meta); font-weight: 760; color: var(--violet-ink); }
+.capability-row dd { color: var(--muted); overflow-wrap: anywhere; }
+.physical-table { width: 100%; table-layout: fixed; font-size: var(--small); }
+.physical-table th, .physical-table td { padding: .8rem 1.15rem; text-align: left; vertical-align: top; }
+.physical-table th:first-child { width: 33%; }
+.physical-table thead th { color: var(--violet-ink); font-size: var(--meta); }
+.physical-table tbody th { font-weight: 710; }
+.physical-table tbody td { color: var(--muted); }
+.physical-table tbody tr { border-top: 1px solid var(--rule); }
+.decision-notes code { overflow-wrap: anywhere; }
 .source-link { display: inline-flex; align-items: center; gap: .28rem; font-size: var(--meta); font-weight: 650; }
 .signal-grid { display: grid; grid-template-columns: 1fr 1fr; }
 .signal-grid article { display: flex; gap: .65rem; padding: 1rem; }
@@ -274,9 +293,8 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
   .runs-intro { grid-template-columns: minmax(0, 1fr); }
   .brief-spread { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
   .brief-spread + .brief-spread { margin-top: .85rem; }
-  .run-grid, .evidence-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .evidence-strip article:nth-child(odd) { border-left: 0; }
-  .evidence-strip article:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  .run-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .capability-row { grid-template-columns: minmax(0, 1fr); }
   .matrix-labels { display: none; }
   .matrix-row:first-of-type summary { border-top: 0; border-radius: var(--round) var(--round) 0 0; }
   .matrix-row summary { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
@@ -298,8 +316,12 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
   .spread-card, .goal { padding: 1rem; }
   .brief-goal .goal-line { font-size: var(--measure-narrow); }
   .goal-footer { padding-bottom: 0; }
-  .evidence-strip article { padding: .7rem; }
-  .measure { font-size: var(--measure-narrow); }
+  .decision-pilot .measure { font-size: var(--measure-narrow); }
+  .decision-equation { grid-template-columns: minmax(0, 1fr); }
+  .capability-row dl { grid-template-columns: minmax(0, 1fr); }
+  .physical-table th, .physical-table td { padding: .7rem; overflow-wrap: anywhere; }
+  .physical-table th:first-child { width: 38%; }
+  .brief-admission #admission { scroll-margin-top: 1rem; }
   .signal-grid, .run-grid, .chapter-grid { grid-template-columns: minmax(0, 1fr); }
   .signal-grid article:nth-child(even) { border-left: 0; }
   .signal-grid article + article { border-top: 1px solid var(--rule); }

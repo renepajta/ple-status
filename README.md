@@ -29,7 +29,7 @@ Unknown nodes, extra fields, stale timestamps, and conflicting equal-time report
 
 ## Solver Factory task rings
 
-The four chapters describe a reusable factory, independent of the current solver, tool brands, or task counts. Brief's **Now** and **Working notes**, and the **Runs** views, show the current snapshot. Solid arrows show prerequisites; dashed arrows show feedback. A step inspector shows the actor, inputs, outputs, and evidence. Only reviewed evidence marks a step verified. Retired workflow links resolve to the relevant current step without copying old execution status.
+The four chapters describe a reusable factory, independent of the current solver, tool brands, or task counts. **Brief** separates the current launch decision, package facts, and pending runtime evidence; **Runs** separates historical signals, matched comparisons, and withheld results. Update the reviewed decision snapshot in `src/decision.ts` when the candidate or evidence changes. Solid arrows show prerequisites; dashed arrows show feedback. Only reviewed evidence marks a step verified. Retired links resolve without transferring execution status.
 
 The task ring matrix shows the reviewed roster and its discipline mix. The Fieldbook withholds every holdout's task-level results and provenance. If the roster is missing, the deterministic **provisional** partition is for browsing, not scheduling.
 
