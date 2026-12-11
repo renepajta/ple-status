@@ -1,5 +1,6 @@
 import {useEffect} from "react";
 import {ArrowUpRight, GitBranch} from "lucide-react";
+import {ActivityBanner} from "./activity";
 import {capabilities, decision, failureClasses} from "./decision";
 import type {Book, Run} from "./model";
 import {Badge, EvidenceTime, LinkArrow, percent, points, utc} from "./ui";
@@ -29,6 +30,7 @@ export function Brief({book, edition, selected}: {book: Book; edition: string; s
   return <div className="page-frame decision-brief space-y-9 md:space-y-12">
     <div>
       <EvidenceTime book={book} edition={edition}/>
+      <ActivityBanner runs={book.activity}/>
       <section className="ink-panel goal brief-goal" aria-labelledby="brief-heading">
         <h1 className="goal-line" id="brief-heading">Unlock the gate. Prove it transfers.</h1>
         <p>Win across Civil, Electrical, Mechanical and Structural by improving the engineering that controls the gate, not the score around it.</p>

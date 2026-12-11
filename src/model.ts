@@ -18,6 +18,31 @@ export type Run = {
 
 export type Report = "planned" | "unverified" | "complete" | "blocked" | "running";
 
+export type ActivityTrial = {
+  arm: "control" | "candidate";
+  slot: number;
+  task: string | null;
+  release: "H6" | "H8" | "H8.3" | null;
+  state: "running" | "queued" | "interrupted" | "completed" | "failed";
+  at: string;
+  seconds: number | null;
+  dispatches: number | null;
+  tools: number | null;
+  checks: number | null;
+  score: number | null;
+  kb: "ready" | "unavailable" | null;
+  toolkit: "attempted" | "observed" | null;
+};
+
+export type ActivityRun = {
+  id: string;
+  kind: "arena" | "anchor" | "wave";
+  wave: number | null;
+  state: "running" | "completed" | "interrupted";
+  at: string;
+  trials: ActivityTrial[];
+};
+
 export type Step = {
   id: string;
   title: string;
@@ -63,6 +88,7 @@ export type Book = {
   ringSource: "provisional" | "factory";
   tasks: Task[];
   runs: Run[];
+  activity: ActivityRun[];
   evidence: {
     mentor: {passed: number; total: number; modules: number; checkedAt: string};
     submission: {present: number; total: number};

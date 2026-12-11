@@ -2,6 +2,8 @@
 
 A read-only competition fieldbook for the development task matrix, public evaluator results, research plan, and next decision. Built from original Vite, React, TypeScript, Tailwind, Lucide, and locally bundled Figtree components. It follows the publication pattern of the public [PLE Status Fieldbook](https://erjadi.github.io/ple-status/) without using its source, data, or assets.
 
+The **Arena & matched** view keeps fictional check counts and executed open-ring replicas separate from the historical dev-set matrix. The banner reports recent activity, not process liveness: an old heartbeat is shown as stale. Staged knowledge is not proof of retrieval or runtime qualification.
+
 ## Build and publish
 
 ```sh
@@ -26,6 +28,8 @@ PLE_STATUS_V1 {"node":"eval-preflight","status":"planned","execution":"none","ve
 Unknown nodes, extra fields, stale timestamps, and conflicting equal-time reports are rejected. An exact replay does nothing. Commit the reviewed projection to trigger publication. No dashboard action starts work or clears a gate.
 
 `node scripts/import-cleared.mjs PUBLIC_SNAPSHOT --reviewed-public` imports only a manually reviewed, normalized snapshot. Verify the proposed changes before committing; the action also revalidates the tracked paths and data types. The local deployment can enrich data with a loopback-only collector; neither Pages nor the offline export use that collector.
+
+From an authenticated, clean `main` checkout, run `bash scripts/publish-status.sh COMPETITION_ROOT` (Node 24+ and Python 3 required). It projects only known telemetry fields from live-model Arena and executed open-ring receipts, merges by stable run ID, validates, tests, builds, then commits and pushes only `site/activity.json` if it changed. Each host can publish its own observations without erasing other hosts’ runs. It skips scripted previews, dry runs and sealed/release ledgers; no prompts, logs, commands or raw receipt text are published.
 
 ## Solver Factory task rings
 

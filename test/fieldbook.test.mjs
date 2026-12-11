@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFieldbook, readJson} from "../scripts/fieldbook-data.mjs";
 import {applyEnvelope} from "../scripts/update.mjs";
-import {assembleFieldbook, mergeLocal, parseFeed, resolveStepId, reviewedProjection} from "../site/projection.mjs";
+import {assembleFieldbook, mergeActivity, mergeLocal, parseFeed, resolveStepId, reviewedProjection} from "../site/projection.mjs";
 import {provisionalRings, validateRingPlan, validateRings} from "../site/rings.mjs";
-import {validateEvidence, validateRuns} from "../site/schema.mjs";
+import {validateActivity, validateEvidence, validateRuns} from "../site/schema.mjs";
 import {retiredSteps} from "../site/workflow.mjs";
 
 const root = new URL("../", import.meta.url);
@@ -181,6 +181,25 @@ test("zero and unmeasured remain different through the public and client project
   assert.equal(built.tasks.find(task => task.id === row.task).coverage, "pilot");
   assert.deepEqual(parseFeed(built).runs, built.runs);
   assert.throws(() => parseFeed({...built, runs: [{...zero, secret: "private"}]}));
+});
+
+test("activity stays separate from scores and rejects private fields or sealed tasks", () => {
+  const at = "2026-12-11T00:00:00Z";
+  const trial = {arm: "candidate", slot: 2, task: null, release: "H8.3", state: "running",
+    at, seconds: 42, dispatches: null, tools: 7, checks: null, score: null, kb: "ready", toolkit: null};
+  const activity = {id: "activity-0123456789abcdef", kind: "arena", wave: null, state: "running", at, trials: [trial]};
+  const refreshed = parseFeed({...book, activity: [activity]});
+  assert.deepEqual(refreshed.activity, [activity]);
+  assert.deepEqual(refreshed.runs, book.runs);
+  assert.deepEqual(refreshed.tasks, book.tasks);
+  for (const fields of [{command: "private"}, {score: .7}, {task: book.rings.sealedHoldout[0]}]) {
+    assert.throws(() => validateActivity([{...activity, trials: [{...trial, ...fields}]}], book.rings), /allowlist|fields/);
+  }
+  const sealed = {...activity, kind: "anchor", trials: [{...trial, task: book.rings.sealedHoldout[0]}]};
+  assert.throws(() => validateActivity([sealed], book.rings), /allowlist/);
+  const older = {...activity, at: "2026-12-10T00:00:00Z", state: "interrupted"};
+  assert.deepEqual(mergeActivity([activity], [older]), [activity]);
+  assert.deepEqual(mergeActivity([activity], []), [activity]);
 });
 
 test("workflow updates replay idempotently and reject stale, conflicting and out-of-scope events", () => {

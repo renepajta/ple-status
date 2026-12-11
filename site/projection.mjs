@@ -1,16 +1,26 @@
 import {chapters, domains, goal, nodeIds, streams, tasks} from "./workflow.mjs";
-import {validateEvidence, validateFactoryEvidence, validateRuns, validateState} from "./schema.mjs";
+import {validateActivity, validateEvidence, validateFactoryEvidence, validateRuns, validateState} from "./schema.mjs";
 import {validateRingPlan, withoutHoldout} from "./rings.mjs";
 
 export {resolveStepId} from "./workflow.mjs";
 
 const scoreMax = rows => rows.reduce((max, row) => row.score !== null && (max === null || row.score > max) ? row.score : max, null);
 
+export function mergeActivity(earlier, latest) {
+  const byId = new Map(earlier.map(run => [run.id, run]));
+  for (const run of latest) {
+    const prior = byId.get(run.id);
+    if (!prior || run.at >= prior.at) byId.set(run.id, run);
+  }
+  return [...byId.values()].sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id));
+}
+
 export function assembleFieldbook(state, inventory, evidence, now = new Date(), ringPlan = {}) {
   validateState(state);
   validateRuns(inventory);
   validateEvidence(evidence);
   const {rings, ringSource} = validateRingPlan(ringPlan.rings, ringPlan.ringSource);
+  const activity = validateActivity(ringPlan.activity ?? [], rings);
   const receipt = validateFactoryEvidence(ringPlan.factoryEvidence ?? undefined);
   const synthetic = receipt?.synthetic;
   const leakage = receipt?.leakage;
@@ -44,7 +54,7 @@ export function assembleFieldbook(state, inventory, evidence, now = new Date(), 
   };
   const verifiedAt = [
     ...Object.values(state.updates).filter(update => nodeIds.has(update.node)).map(update => update.verifiedAt),
-    ...runs.map(run => run.at).filter(Boolean),
+    ...runs.map(run => run.at).filter(Boolean), ...activity.map(run => run.at),
     evidence.mentor.checkedAt, evidence.runner.checkedAt,
   ].filter(Boolean).sort().at(-1) ?? null;
   return {
@@ -54,7 +64,7 @@ export function assembleFieldbook(state, inventory, evidence, now = new Date(), 
         ...step, report: verified[step.receipt] ? "complete" : step.report, update: state.updates[step.id] ?? null,
       })),
     })),
-    goal, domains, streams, rings, ringSource, tasks: rows, runs, evidence, factoryEvidence: receipt, meter,
+    goal, domains, streams, rings, ringSource, tasks: rows, runs, activity, evidence, factoryEvidence: receipt, meter,
   };
 }
 
@@ -91,7 +101,10 @@ export function mergeLocal(book, snapshot) {
   });
   const ringPlan = snapshot.rings === undefined ? book :
     {rings: snapshot.rings, ringSource: snapshot.ringSource, factoryEvidence: book.factoryEvidence};
-  const data = assembleFieldbook(state, runs, projectOperations(snapshot.ops), new Date(snapshot.generated_at), ringPlan);
+  const compatible = book.activity.filter(run => run.kind === "arena" || run.trials.every(trial =>
+    ringPlan.rings[run.kind === "anchor" ? "anchor" : "openWave"].includes(trial.task)));
+  const activity = mergeActivity(compatible, validateActivity(snapshot.activity ?? [], ringPlan.rings));
+  const data = assembleFieldbook(state, runs, projectOperations(snapshot.ops), new Date(snapshot.generated_at), {...ringPlan, activity});
   const visible = new Set(data.runs.map(run => run.id));
   for (const id of Object.keys(sources)) {
     if (!visible.has(id)) delete sources[id];

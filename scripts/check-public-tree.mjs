@@ -12,7 +12,7 @@ const patterns = [
   /\b(?:gh[pousr]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|xox[baprs]-[a-z0-9-]{20,})/i,
 ];
 for (const path of paths) {
-  const allowed = /^(?:\.gitignore|\.github\/workflows\/pages\.yml|(?:README|DESIGN)\.md|(?:index|tasks)\.html|package(?:-lock)?\.json|tsconfig\.json|vite\.config\.mjs|(?:src|site|scripts|test)\/[\w.-]+)$/.test(path);
+  const allowed = /^(?:\.git(?:attributes|ignore)|\.github\/workflows\/pages\.yml|(?:README|DESIGN)\.md|(?:index|tasks)\.html|package(?:-lock)?\.json|tsconfig\.json|vite\.config\.mjs|(?:src|site|scripts|test)\/[\w.-]+)$/.test(path);
   if (!allowed) throw new Error(`Not on the public path allowlist: ${path}`);
   const body = readFileSync(new URL(path, root), "utf8");
   if (patterns.some(pattern => pattern.test(body))) throw new Error(`Potentially private value in ${path}`);

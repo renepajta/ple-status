@@ -122,6 +122,21 @@ h3, summary strong { font-weight: 720; line-height: 1.25; }
 .physical-table tbody td { color: var(--muted); }
 .physical-table tbody tr { border-top: 1px solid var(--rule); }
 .decision-notes code { overflow-wrap: anywhere; }
+.activity-banner { margin-block: .8rem 1rem; padding: 1rem 1.15rem; }
+.activity-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .55rem 1rem; }
+.activity-heading h2 { display: flex; align-items: center; gap: .45rem; }
+.activity-heading p, .activity-summary small, .activity-record summary span { color: var(--muted); font-size: var(--small); }
+.activity-summary { margin-top: .65rem; border-top: 1px solid var(--rule); padding-top: .65rem; }
+.activity-summary small { margin-inline-start: .55rem; }
+.activity-trial { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); align-items: baseline; gap: .4rem .8rem; padding: .5rem 0; font-size: var(--small); }
+.activity-trial + .activity-trial { border-top: 1px solid var(--rule); }
+.activity-trial div { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .55rem; }
+.activity-trial span:not(.tag) { color: var(--muted); }
+.activity-record { margin-bottom: .65rem; padding: .75rem 1rem; }
+.activity-record summary { cursor: pointer; }
+.activity-record summary span { margin-inline-start: .55rem; }
+.activity-record ul { margin-top: .5rem; border-top: 1px solid var(--rule); }
+.activity-filter { margin-bottom: 1rem; max-width: 24rem; }
 .source-link { display: inline-flex; align-items: center; gap: .28rem; font-size: var(--meta); font-weight: 650; }
 .signal-grid { display: grid; grid-template-columns: 1fr 1fr; }
 .signal-grid article { display: flex; gap: .65rem; padding: 1rem; }
@@ -317,6 +332,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
   .brief-goal .goal-line { font-size: var(--measure-narrow); }
   .goal-footer { padding-bottom: 0; }
   .decision-pilot .measure { font-size: var(--measure-narrow); }
+  .activity-trial { grid-template-columns: minmax(0, 1fr); }
   .decision-equation { grid-template-columns: minmax(0, 1fr); }
   .capability-row dl { grid-template-columns: minmax(0, 1fr); }
   .physical-table th, .physical-table td { padding: .7rem; overflow-wrap: anywhere; }

@@ -55,6 +55,48 @@ export function validateState(state) {
   return state;
 }
 
+export function validateActivity(runs, rings) {
+  if (!Array.isArray(runs) || runs.length > 1000) throw new Error("Invalid activity inventory");
+  const seen = new Set();
+  for (const run of runs) {
+    exact(run, ["id", "kind", "wave", "state", "at", "trials"], "Activity run");
+    const arena = run.kind === "arena";
+    const tasks = run.kind === "wave" ? rings.openWave : rings.anchor;
+    if (!/^activity-[0-9a-f]{16}$/.test(run.id) || seen.has(run.id) ||
+        !["arena", "anchor", "wave"].includes(run.kind) ||
+        (run.kind === "wave" ? !integer(run.wave, 99) || run.wave === 0 : run.wave !== null) ||
+        !["running", "completed", "interrupted"].includes(run.state) || !isInstant(run.at) ||
+        !Array.isArray(run.trials) || !run.trials.length || run.trials.length > 3000) {
+      throw new Error("Activity run failed field allowlist validation");
+    }
+    seen.add(run.id);
+    const trials = new Set();
+    for (const trial of run.trials) {
+      exact(trial, ["arm", "slot", "task", "release", "state", "at", "seconds", "dispatches", "tools",
+        "checks", "score", "kb", "toolkit"], "Activity trial");
+      const key = `${trial.task}/${trial.slot}/${trial.arm}`;
+      if (trials.has(key) || !["control", "candidate"].includes(trial.arm) ||
+          !integer(trial.slot, arena ? 5 : 99) || trial.slot === 0 ||
+          (arena ? trial.task !== null || trial.score !== null :
+            !tasks.includes(trial.task) || rings.sealedHoldout.includes(trial.task) || trial.checks !== null) ||
+          ![null, "H6", "H8", "H8.3"].includes(trial.release) ||
+          !["running", "queued", "interrupted", "completed", "failed"].includes(trial.state) ||
+          (trial.score !== null && trial.state !== "completed") ||
+          !isInstant(trial.at) || trial.at > run.at ||
+          !nullable(trial.seconds, v => bounded(v, 604_800)) ||
+          !nullable(trial.dispatches, v => integer(v, 1_000_000)) ||
+          !nullable(trial.tools, v => integer(v, 1_000_000)) ||
+          !nullable(trial.checks, v => integer(v, 4)) || !nullable(trial.score, v => bounded(v, 1)) ||
+          ![null, "ready", "unavailable"].includes(trial.kb) ||
+          ![null, "attempted", "observed"].includes(trial.toolkit)) {
+        throw new Error("Activity trial failed field allowlist validation");
+      }
+      trials.add(key);
+    }
+  }
+  return runs;
+}
+
 export function validateRuns(runs) {
   if (!Array.isArray(runs) || runs.length > 10_000) throw new Error("Run inventory is not a bounded array");
   const ids = new Set();

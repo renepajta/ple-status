@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useState} from "react";
 import {ChartNoAxesColumn, Clock3, History, Search, TriangleAlert} from "lucide-react";
+import {ActivityBanner, ActivityInventory} from "./activity";
 import {decision} from "./decision";
 import type {Book, Run, Task} from "./model";
 import {Badge, count, Empty, human, outcome, percent, points, RingBadge, ringName, SectionHead, shortDuration, trackName, utc} from "./ui";
@@ -15,7 +16,8 @@ function RunCard({row, selected, source}: {row: Run; selected: boolean; source?:
       <div><h3>{human(row.task)}</h3><span className="run-alias">PLE:{row.id}</span></div>
       <span className={`run-score ${row.score === null ? "missing-score" : ""}`}>{percent(row.score)}</span>
     </div>
-    <div className="flex flex-wrap gap-2"><Badge tone={tone}>{outcome[row.state]}</Badge><Badge>{row.version ?? "No release tag"}</Badge></div>
+    <div className="flex flex-wrap gap-2"><Badge tone={tone}>{outcome[row.state]}</Badge><Badge>{row.version ?? "No release tag"}</Badge>
+      <Badge>{row.area === "baselines" ? "Baseline" : "Exploratory"}</Badge></div>
     <dl className="card-values">
       <div><dt>Model</dt><dd>{row.model ?? "Unknown"}</dd></div>
       <div><dt>Recorded</dt><dd>{utc(row.at)}</dd></div>
@@ -151,16 +153,29 @@ function Matrix({book}: {book: Book}) {
 
 export function Runs({book, selected, sources}: {book: Book; selected: string; sources: Record<string, string>}) {
   const matrix = selected === "coverage";
+  const activity = selected === "activity";
+  const [kind, setKind] = useState("");
+  useEffect(() => {
+    if (activity) document.getElementById("runs-heading")?.scrollIntoView({block: "start"});
+  }, [activity]);
   return <div className="page-frame runs-page">
     <div className="runs-intro">
       <SectionHead title="Evidence for the next run" id="runs-heading">Anchors test regression. Fresh calibration waves test transfer. The sealed ring is for release only, never diagnosis.</SectionHead>
       <aside className="paper note-card"><TriangleAlert size={20} aria-hidden="true"/>
         <p><strong>Keep the evidence separate.</strong> Do not read a gate verdict from a score or count a measured zero as a missing run. The ledger below is not a matched {decision.candidate} result.</p></aside>
     </div>
+    {!activity && <ActivityBanner runs={book.activity}/>}
     <div className="segmented runs-tabs" aria-label="Evidence views">
-      <a href="#runs" aria-current={!matrix ? "page" : undefined}><History size={16}/> Run inventory</a>
+      <a href="#runs" aria-current={!matrix && !activity ? "page" : undefined}><History size={16}/> Run inventory</a>
+      <a href="#runs/activity" aria-current={activity ? "page" : undefined}>Arena &amp; matched</a>
       <a href="#runs/coverage" aria-current={matrix ? "page" : undefined}><ChartNoAxesColumn size={16}/> Task ring matrix</a>
     </div>
-    {matrix ? <Matrix book={book}/> : <Attempts key={selected} book={book} selected={selected} sources={sources}/>}
+    {matrix ? <Matrix book={book}/> : activity ? <>
+      <div className="filters paper activity-filter"><label>Run kind<select value={kind} onChange={event => setKind(event.target.value)}>
+        <option value="">All activity</option><option value="arena">Synthetic Arena</option>
+        <option value="wave">Matched calibration</option><option value="anchor">Matched anchors</option>
+      </select></label></div>
+      <ActivityInventory runs={book.activity.filter(run => !kind || run.kind === kind)}/>
+    </> : <Attempts key={selected} book={book} selected={selected} sources={sources}/>}
   </div>;
 }
