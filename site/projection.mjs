@@ -1,0 +1,91 @@
+import {chapters, domains, streams, tasks} from "./workflow.mjs";
+import {validateEvidence, validateRuns, validateState} from "./schema.mjs";
+
+const scoreMax = rows => rows.reduce((max, row) => row.score !== null && (max === null || row.score > max) ? row.score : max, null);
+
+export function assembleFieldbook(state, inventory, evidence, now = new Date()) {
+  validateState(state);
+  validateRuns(inventory);
+  validateEvidence(evidence);
+  const runs = [...inventory].sort((a, b) => (b.at ?? "").localeCompare(a.at ?? "") || a.id.localeCompare(b.id));
+  const rows = tasks.map(task => {
+    const attempts = runs.filter(row => row.task === task.id);
+    const pilot = scoreMax(attempts.filter(row => row.area === "pilot-runs"));
+    const best = scoreMax(attempts);
+    const baseline = scoreMax(attempts.filter(row => row.role === "control"));
+    return {
+      ...task, best, baseline, delta: best !== null && baseline !== null ? best - baseline : null,
+      count: attempts.length, gate: attempts.find(row => row.gate !== null)?.gate ?? null,
+      coverage: pilot !== null ? "pilot" : best !== null ? "baseline" : "none",
+    };
+  });
+  const top = (task, track, release) => runs.filter(
+    run => run.task === task && run.track === track && (!release || run.version === release) && run.score !== null,
+  ).sort((a, b) => b.score - a.score)[0] ?? null;
+  const meter = {
+    roof: top("roof-deck-design", "hermes", "H6"),
+    mep: top("data-hall-mep-routing", "ghcp"),
+    heat: top("heat-rejection-life-cycle-cost", "ghcp"),
+    site: top("data-center-site-model", "ghcp"),
+    mepControl: scoreMax(runs.filter(row => row.task === "data-hall-mep-routing" && row.role === "control")),
+  };
+  const verifiedAt = [
+    ...Object.values(state.updates).map(update => update.verifiedAt),
+    ...runs.map(run => run.at).filter(Boolean),
+    evidence.mentor.checkedAt, evidence.runner.checkedAt,
+  ].filter(Boolean).sort().at(-1) ?? null;
+  return {
+    schema: 1, revision: state.revision, verifiedAt, generatedAt: now.toISOString(),
+    chapters: chapters.map(chapter => ({
+      ...chapter, steps: chapter.steps.map(step => ({...step, update: state.updates[step.id] ?? null})),
+    })),
+    domains, streams, tasks: rows, runs, evidence, meter,
+  };
+}
+
+function projectOperations(operations) {
+  const {mentor, submission, vault, runner} = operations;
+  return validateEvidence({
+    mentor: {passed: mentor.passed, total: mentor.total, modules: mentor.modules.length, checkedAt: mentor.checked_at},
+    submission: {present: submission.checks.filter(row => row.present === true).length, total: submission.checks.length},
+    vault: {cards: vault.cards, markdownFiles: vault.markdown_files, streams: vault.streams},
+    runner: {power: runner.state, size: runner.size === "D16s_v5" ? runner.size : null, checkedAt: runner.checked_at},
+  });
+}
+
+export function reviewedProjection(snapshot) {
+  if (snapshot?.schema !== 1 || snapshot.mode !== "public") throw new Error("Expected a reviewed public snapshot");
+  return {runs: validateRuns(snapshot.runs), evidence: projectOperations(snapshot.ops)};
+}
+
+export function mergeLocal(book, snapshot) {
+  if (snapshot?.schema !== 1 || snapshot.mode !== "local" || Number.isNaN(Date.parse(snapshot.generated_at))) {
+    throw new Error("Expected a local collector snapshot");
+  }
+  const state = {
+    schema: 1, revision: book.revision,
+    updates: Object.fromEntries(book.chapters.flatMap(chapter => chapter.steps)
+      .filter(step => step.update).map(step => [step.id, step.update])),
+  };
+  const sources = {};
+  const runs = snapshot.runs.map(({source, ...run}) => {
+    if (typeof source === "string" && /^(?:baselines|pilot-runs)\/[a-z0-9_/-]+\/results\.json$/.test(source)) {
+      sources[run.id] = source;
+    }
+    return run;
+  });
+  const data = assembleFieldbook(state, runs, projectOperations(snapshot.ops), new Date(snapshot.generated_at));
+  return {data, sources};
+}
+
+export function parseFeed(feed) {
+  if (feed?.schema !== 1 || !Array.isArray(feed.chapters) || Number.isNaN(Date.parse(feed.generatedAt))) {
+    throw new Error("Invalid Fieldbook feed");
+  }
+  const state = {
+    schema: 1, revision: feed.revision, updates: Object.fromEntries(
+      feed.chapters.flatMap(chapter => chapter.steps).filter(step => step.update).map(step => [step.id, step.update]),
+    ),
+  };
+  return assembleFieldbook(state, feed.runs, feed.evidence, new Date(feed.generatedAt));
+}

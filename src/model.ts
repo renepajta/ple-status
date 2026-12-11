@@ -1,0 +1,59 @@
+export type Run = {
+  id: string;
+  task: string;
+  area: "baselines" | "pilot-runs";
+  track: "hermes" | "ghcp" | "reference";
+  version: string | null;
+  role: "control" | "candidate" | "experiment";
+  model: string | null;
+  at: string | null;
+  score: number | null;
+  state: "graded" | "harness-failure" | "unmeasured" | "measured-other";
+  seconds: number | null;
+  steps: number | null;
+  dispatches: number | null;
+  gate: string | null;
+  complete: boolean | null;
+};
+
+export type Report = "planned" | "unverified" | "complete" | "blocked" | "running";
+
+export type Step = {
+  id: string;
+  title: string;
+  report: Report;
+  needs: string[];
+  text: string;
+  update: {verifiedAt: string; status: Report; execution: "none" | "chat" | "detached-host"} | null;
+};
+
+export type Chapter = {id: string; title: string; tag: string; description: string; steps: Step[]};
+export type Task = {
+  id: string;
+  domain: string;
+  best: number | null;
+  baseline: number | null;
+  delta: number | null;
+  count: number;
+  gate: string | null;
+  coverage: "pilot" | "baseline" | "none";
+};
+
+export type Book = {
+  schema: 1;
+  revision: number;
+  verifiedAt: string | null;
+  generatedAt: string;
+  chapters: Chapter[];
+  domains: string[];
+  streams: string[];
+  tasks: Task[];
+  runs: Run[];
+  evidence: {
+    mentor: {passed: number; total: number; modules: number; checkedAt: string};
+    submission: {present: number; total: number};
+    vault: {cards: number; markdownFiles: number; streams: number};
+    runner: {power: string; size: string | null; checkedAt: string | null};
+  };
+  meter: {roof: Run | null; mep: Run | null; heat: Run | null; site: Run | null; mepControl: number | null};
+};
