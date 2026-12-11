@@ -50,7 +50,7 @@ export function Brief({book, edition, tasksLink}: {book: Book; edition: string; 
           <div className="spread-header"><h2>Next decision</h2></div>
           <p className="decision-point">Test one change against H6.</p>
           <p>Start with the fictional gate. A candidate that improves on H6 can then enter matched comparisons on the cliff anchors and a fresh open wave.</p>
-          <LinkArrow href="#plan/single-lever-h6" solid>Open this step in the plan</LinkArrow>
+          <LinkArrow href="#plan/distill-hypothesis" solid>Open this step in the plan</LinkArrow>
           <a className="ink-link" href="#plan">See the whole map</a>
         </aside>
       </div>

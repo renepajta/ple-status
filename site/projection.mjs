@@ -1,5 +1,5 @@
 import {chapters, domains, goal, streams, tasks} from "./workflow.mjs";
-import {validateEvidence, validateRuns, validateState} from "./schema.mjs";
+import {validateEvidence, validateFactoryEvidence, validateRuns, validateState} from "./schema.mjs";
 import {validateRingPlan, withoutHoldout} from "./rings.mjs";
 
 const scoreMax = rows => rows.reduce((max, row) => row.score !== null && (max === null || row.score > max) ? row.score : max, null);
@@ -9,6 +9,14 @@ export function assembleFieldbook(state, inventory, evidence, now = new Date(), 
   validateRuns(inventory);
   validateEvidence(evidence);
   const {rings, ringSource} = validateRingPlan(ringPlan.rings, ringPlan.ringSource);
+  const receipt = validateFactoryEvidence(ringPlan.factoryEvidence ?? undefined);
+  const synthetic = receipt?.synthetic;
+  const leakage = receipt?.leakage;
+  const verified = {
+    synthetic: !!synthetic && synthetic.clean > 0 && synthetic.mutant > 0 && synthetic.alternative > 0 &&
+      synthetic.verified === synthetic.total && synthetic.seconds < 60,
+    leakage: leakage?.checkedTaskIds === 29 && leakage.checkedPrivateTerms > 0 && leakage.matches === 0,
+  };
   const taskRings = new Map(Object.entries(rings).flatMap(([ring, ids]) => ids.map(id => [id, ring])));
   const runs = withoutHoldout(inventory, rings).sort((a, b) => (b.at ?? "").localeCompare(a.at ?? "") || a.id.localeCompare(b.id));
   const rows = tasks.map(task => {
@@ -40,9 +48,11 @@ export function assembleFieldbook(state, inventory, evidence, now = new Date(), 
   return {
     schema: 1, revision: state.revision, verifiedAt, generatedAt: now.toISOString(),
     chapters: chapters.map(chapter => ({
-      ...chapter, steps: chapter.steps.map(step => ({...step, update: state.updates[step.id] ?? null})),
+      ...chapter, steps: chapter.steps.map(step => ({
+        ...step, report: verified[step.receipt] ? "complete" : step.report, update: state.updates[step.id] ?? null,
+      })),
     })),
-    goal, domains, streams, rings, ringSource, tasks: rows, runs, evidence, meter,
+    goal, domains, streams, rings, ringSource, tasks: rows, runs, evidence, factoryEvidence: receipt, meter,
   };
 }
 
@@ -77,7 +87,8 @@ export function mergeLocal(book, snapshot) {
     }
     return run;
   });
-  const ringPlan = snapshot.rings === undefined ? book : {rings: snapshot.rings, ringSource: snapshot.ringSource};
+  const ringPlan = snapshot.rings === undefined ? book :
+    {rings: snapshot.rings, ringSource: snapshot.ringSource, factoryEvidence: book.factoryEvidence};
   const data = assembleFieldbook(state, runs, projectOperations(snapshot.ops), new Date(snapshot.generated_at), ringPlan);
   const visible = new Set(data.runs.map(run => run.id));
   for (const id of Object.keys(sources)) {

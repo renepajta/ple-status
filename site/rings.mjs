@@ -8,7 +8,7 @@ const anchor = [
   "roof-deck-design", "wind-diaphragm-shear",
 ];
 
-export function validateRings(input) {
+export function validateRings(input, balanced = true) {
   if (!input || typeof input !== "object" || Object.keys(input).length !== Object.keys(sizes).length) {
     throw new Error("Expected three task ring arrays");
   }
@@ -22,7 +22,7 @@ export function validateRings(input) {
     }
   }
   const holdout = input.sealedHoldout.map(id => taskDomains.get(id));
-  if (domains.some(domain => holdout.filter(value => value === domain).length !== 2)) {
+  if (balanced && domains.some(domain => holdout.filter(value => value === domain).length !== 2)) {
     throw new Error("Holdout must contain two tasks per discipline");
   }
   return {anchor: [...input.anchor], openWave: [...input.openWave], sealedHoldout: [...input.sealedHoldout]};
@@ -40,7 +40,7 @@ export function provisionalRings() {
 export function validateRingPlan(rings, ringSource) {
   if (rings === undefined && ringSource === undefined) return {rings: provisionalRings(), ringSource: "provisional"};
   if (ringSource !== "provisional" && ringSource !== "factory") throw new Error("Invalid ring source");
-  const checked = validateRings(rings);
+  const checked = validateRings(rings, ringSource === "provisional");
   if (ringSource === "provisional" && JSON.stringify(checked) !== JSON.stringify(provisionalRings())) {
     throw new Error("Provisional task rings do not match the fixed fallback");
   }

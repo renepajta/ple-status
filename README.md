@@ -29,6 +29,6 @@ Unknown nodes, extra fields, stale timestamps, and conflicting equal-time report
 
 ## Solver Factory task rings
 
-The four chapters describe the plan, not completed gates. The 29-task register labels 8 anchors, 13 open-wave tasks, and 8 sealed holdouts (two per discipline). The Fieldbook withholds every holdout's task-level results and provenance. The default partition is deterministic and **provisional**; it must not be used to schedule work.
+The four chapters expand into session maps. Solid arrows show prerequisites; the purple dashed arrow shows a separate feedback route. A step opens an inspector with its actor, inputs, outputs, and evidence. Only reviewed evidence marks a step verified. The pinned 29-task register labels 8 anchors, 13 open-wave tasks, and 8 sealed holdouts, stratified across all four disciplines (2 CE, 3 EE, 2 ME, 1 SE). The Fieldbook withholds every holdout's task-level results and provenance. If the roster is missing, the deterministic **provisional** partition is for browsing, not scheduling.
 
 The local collector reloads the Factory `rings.json` on refresh. To publish assignments to Pages or bundle them offline, prepare a reviewed JSON file with exactly `anchor`, `openWave`, and `sealedHoldout` arrays of public dev-task slugs. Run `node scripts/sync-rings.mjs REVIEWED_RINGS_JSON --reviewed-public`, review the generated `site/rings.json`, and commit it. The build automatically uses that file when present. Do not copy raw metadata, holdout scores, or diagnostics.

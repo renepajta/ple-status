@@ -61,11 +61,12 @@ export function StepBadge({step}: {step: Step}) {
   const stale = report === "running" && step.update &&
     Date.now() - Date.parse(step.update.verifiedAt) > 24 * 60 * 60 * 1000;
   if (stale) return <Badge tone="amber"><Clock3/> Stale report</Badge>;
-  if (report === "complete") return <Badge tone="green"><Check/> Recorded</Badge>;
-  if (report === "running") return <Badge tone="blue"><Dot/> Running · last report</Badge>;
+  if (report === "complete") return <Badge tone="green"><Check/> Verified done</Badge>;
+  if (report === "running") return <Badge tone="blue"><Dot/> Active · last report</Badge>;
   if (report === "blocked") return <Badge tone="red"><TriangleAlert/> Blocked</Badge>;
+  if (step.guarded) return <Badge tone="purple">Guarded</Badge>;
   if (report === "unverified") return <Badge tone="amber"><CircleDashed/> Not verified</Badge>;
-  return <Badge><CircleDashed/> Planned</Badge>;
+  return <Badge><CircleDashed/> Open</Badge>;
 }
 
 export function EvidenceTime({book, edition}: {book: Book; edition: string}) {

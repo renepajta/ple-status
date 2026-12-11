@@ -1,3 +1,5 @@
+import {factory} from "./factory.mjs";
+
 export const domains = ["Civil engineering", "Electrical engineering", "Mechanical engineering", "Structural engineering"];
 
 const taskGroups = [
@@ -13,7 +15,7 @@ export const goal = {
   detail: "Open tasks across all four disciplines reveal physical and native-file bottlenecks; the Mentor converts them into $0 synthetic tests; only scalable mindset, model-selection grammar, and mechanical verifiers advance to matched A/B runs—while an 8-task blind holdout stays sealed.",
 };
 
-export const chapters = [
+const overview = [
   {
     id: "harness", title: "Wind-Tunnel Discovery", tag: "Loop 1",
     description: "Probe open tasks, audit saved bytes, and turn repeatable engineering misses into a case-free failure mechanism.",
@@ -51,7 +53,7 @@ export const chapters = [
     steps: [
       {id: "stage-a1", title: "Stage A1: 8 Cliff Anchors", report: "planned", needs: ["freeze-paired-run"], text: "Run matched candidate-versus-H6 comparisons on a targeted subset of the eight scored anchors. Diagnose recorded gate cliffs and check for regressions without treating a score as a gate verdict."},
       {id: "stage-a2", title: "Stage A2: Fresh Calibration Waves (13 Tasks)", report: "planned", needs: ["freeze-paired-run", "pilot-coverage"], text: "Run tasks in waves of three or four, scoring blind first. Only after scoring may one or two open-wave misses feed Loop 1 for the next candidate generation."},
-      {id: "stage-b", title: "Stage B: 8 Sealed Blind Holdouts", report: "planned", needs: ["review-promotion"], text: "Evaluate major release candidates on two holdouts per discipline. Aggregate scores inform go/no-go only. No prompts, workspaces, trajectories, per-task diagnostics, or feedback into Loops 1–3."},
+      {id: "stage-b", title: "Stage B: 8 Sealed Blind Holdouts", report: "planned", needs: ["review-promotion"], text: "Evaluate major release candidates on the pinned holdout roster. Aggregate scores inform go/no-go only. No prompts, workspaces, trajectories, per-task diagnostics, or feedback into Loops 1–3."},
       {id: "stage-c", title: "Stage C: 29-Task Submission Freeze", report: "planned", needs: ["stage-b"], text: "After review, validate the kit, pin the container image, verify the manifest SHA-256, and archive the immutable 29-task submission package."},
       {id: "dev-register", title: "Index all 29 development tasks", report: "complete", needs: [], reference: true, text: "The register lists only reviewed task slugs, disciplines, ring tags, and allowed open-task evidence."},
       {id: "pilot-coverage", title: "Choose the next open calibration wave", report: "planned", needs: ["dev-register"], reference: true, text: "Use open-wave assignments across disciplines. Provisional ring tags are not an execution manifest."},
@@ -62,6 +64,17 @@ export const chapters = [
     ],
   },
 ];
+
+export const chapters = overview.map(chapter => {
+  const {lanes, feedback} = factory[chapter.id];
+  return {
+    ...chapter, feedback,
+    title: chapter.id === "harness" ? "Wind-Tunnel Discovery & Forensics" :
+      chapter.id === "research" ? "Staged 3-Ring Evaluation & Submission Freeze" : chapter.title,
+    lanes: lanes.map(({label, steps}) => ({label, ids: steps.map(step => step.id)})),
+    steps: [...lanes.flatMap(lane => lane.steps), ...chapter.steps.map(step => ({...step, reference: true}))],
+  };
+});
 
 export const streams = [
   "Reference tables & solvers", "Engineering judgment & curricula",

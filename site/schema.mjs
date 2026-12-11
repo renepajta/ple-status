@@ -94,3 +94,18 @@ export function validateEvidence(data) {
       !nullable(runner.checkedAt, isInstant)) throw new Error("Operations failed field allowlist validation");
   return data;
 }
+
+export function validateFactoryEvidence(data) {
+  if (data === undefined) return null;
+  exact(data, ["synthetic", "leakage"], "Factory evidence");
+  const {synthetic, leakage} = data;
+  exact(synthetic, ["clean", "mutant", "alternative", "verified", "total", "seconds", "testsPassed"], "Synthetic receipt");
+  exact(leakage, ["checkedTaskIds", "checkedPrivateTerms", "matches"], "Leakage receipt");
+  if (![synthetic.clean, synthetic.mutant, synthetic.alternative, synthetic.verified, synthetic.total].every(n => integer(n, 1000)) ||
+      synthetic.clean + synthetic.mutant + synthetic.alternative !== synthetic.total ||
+      synthetic.verified > synthetic.total || !bounded(synthetic.seconds, 3600) || !integer(synthetic.testsPassed, 1000) ||
+      !integer(leakage.checkedTaskIds, 29) || !integer(leakage.checkedPrivateTerms, 1000) || !integer(leakage.matches)) {
+    throw new Error("Invalid Factory receipt counters");
+  }
+  return data;
+}

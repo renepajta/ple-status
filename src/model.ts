@@ -25,10 +25,18 @@ export type Step = {
   needs: string[];
   text: string;
   reference?: true;
+  session?: {role: string; input: string; output: string; source: string};
+  receipt?: "synthetic" | "leakage";
+  guarded?: true;
+  join?: "one";
   update: {verifiedAt: string; status: Report; execution: "none" | "chat" | "detached-host"} | null;
 };
 
-export type Chapter = {id: string; title: string; tag: string; description: string; steps: Step[]};
+export type Chapter = {
+  id: string; title: string; tag: string; description: string; steps: Step[];
+  lanes: {label: string; ids: string[]}[];
+  feedback: {from: string; to: string; label: string};
+};
 export type Ring = "anchor" | "openWave" | "sealedHoldout";
 export type Task = {
   id: string;
@@ -61,5 +69,9 @@ export type Book = {
     vault: {cards: number; markdownFiles: number; streams: number};
     runner: {power: string; size: string | null; checkedAt: string | null};
   };
+  factoryEvidence: {
+    synthetic: {clean: number; mutant: number; alternative: number; verified: number; total: number; seconds: number; testsPassed: number};
+    leakage: {checkedTaskIds: number; checkedPrivateTerms: number; matches: number};
+  } | null;
   meter: {roof: Run | null; mep: Run | null; heat: Run | null; site: Run | null; mepControl: number | null};
 };

@@ -89,9 +89,11 @@ function App() {
   const {data, sources, warning} = useFieldbook();
   const edition = offline ? "Offline edition" : local ? "Local evidence" : "Public edition";
   useEffect(() => {
+    let activePage = readHash().page;
     const read = () => {
       const next = readHash();
-      if (!next.selected) window.scrollTo(0, 0);
+      if (!next.selected && next.page !== activePage) window.scrollTo(0, 0);
+      activePage = next.page;
       setRoute(next);
     };
     window.addEventListener("hashchange", read);

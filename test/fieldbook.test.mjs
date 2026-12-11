@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFieldbook, readJson} from "../scripts/fieldbook-data.mjs";
 import {applyEnvelope} from "../scripts/update.mjs";
 import {assembleFieldbook, mergeLocal, parseFeed, reviewedProjection} from "../site/projection.mjs";
-import {provisionalRings, validateRings} from "../site/rings.mjs";
+import {provisionalRings, validateRingPlan, validateRings} from "../site/rings.mjs";
 import {validateEvidence, validateRuns} from "../site/schema.mjs";
 
 const root = new URL("../", import.meta.url);
@@ -33,12 +33,7 @@ test("the complete development register and highlighted signals are grounded in 
 
 test("factory steps have stable references, in sequence, without dependency cycles", () => {
   const primary = book.chapters.map(chapter => chapter.steps.filter(step => !step.reference).map(step => step.id));
-  assert.deepEqual(primary, [
-    ["wind-tunnel", "audit-saved-bytes", "generalize-mechanism"],
-    ["synthetic-failure-class", "fictional-fixture-suite", "record-gate-review"],
-    ["single-lever-h6", "fictional-ab", "keep-or-delete"],
-    ["stage-a1", "stage-a2", "stage-b", "stage-c"],
-  ]);
+  assert.deepEqual(primary.map(ids => ids.length), [7, 8, 8, 7]);
   const steps = book.chapters.flatMap(chapter => chapter.steps);
   const byId = new Map(steps.map(step => [step.id, step]));
   assert.equal(steps.length, byId.size);
@@ -49,6 +44,35 @@ test("factory steps have stable references, in sequence, without dependency cycl
   }
   steps.forEach(step => visit(step.id));
   assert(byId.has("freeze-paired-run"));
+  for (const chapter of book.chapters) {
+    const rank = new Map(chapter.lanes.flatMap((lane, i) => lane.ids.map(id => [id, i])));
+    assert.deepEqual([...rank.keys()], chapter.steps.filter(step => !step.reference).map(step => step.id));
+    for (const [id, position] of rank) {
+      const step = byId.get(id);
+      assert(step.session.role && step.session.input && step.session.output);
+      assert(step.needs.every(need => !rank.has(need) || rank.get(need) < position));
+    }
+    assert(rank.has(chapter.feedback.from));
+    assert(byId.has(chapter.feedback.to));
+    assert(!byId.get(chapter.feedback.to).needs.includes(chapter.feedback.from));
+  }
+  assert.equal(book.chapters[3].feedback.from, "eval-stage-a2-waves");
+  assert.equal(book.chapters[3].feedback.to, "wt-intake");
+  assert.equal(byId.get("distill-package-build").join, "one");
+});
+
+test("only the narrow fictional receipts mark their steps verified", () => {
+  const status = (data, id) => data.chapters[1].steps.find(step => step.id === id).report;
+  assert.equal(status(book, "syn-discrimination-gate"), "complete");
+  assert.equal(status(book, "syn-leakage-lock"), "complete");
+  assert.equal(status(book, "syn-calibrate-loop"), "planned");
+  const changed = structuredClone(book);
+  changed.factoryEvidence.synthetic.verified--;
+  changed.factoryEvidence.leakage.matches++;
+  assert.equal(status(parseFeed(changed), "syn-discrimination-gate"), "planned");
+  assert.equal(status(parseFeed(changed), "syn-leakage-lock"), "planned");
+  changed.factoryEvidence.leakage.patterns = ["private-pattern"];
+  assert.throws(() => parseFeed(changed), /unexpected fields/);
 });
 
 test("provisional task rings partition the register and reject malformed rosters", () => {
@@ -69,6 +93,7 @@ test("provisional task rings partition the register and reject malformed rosters
   const open = swapped.openWave.findIndex(id => book.tasks.find(task => task.id === id).domain !== book.domains[0]);
   [swapped.openWave[open], swapped.sealedHoldout[holdout]] = [swapped.sealedHoldout[holdout], swapped.openWave[open]];
   assert.throws(() => validateRings(swapped), /two tasks per discipline/);
+  assert.deepEqual(validateRingPlan(swapped, "factory").rings, swapped);
 });
 
 test("the local factory roster takes precedence, and sealed evidence never reaches the projection", () => {

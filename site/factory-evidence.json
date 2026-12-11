@@ -1,0 +1,4 @@
+{
+  "synthetic": {"clean": 5, "mutant": 5, "alternative": 5, "verified": 15, "total": 15, "seconds": 2.234987, "testsPassed": 25},
+  "leakage": {"checkedTaskIds": 29, "checkedPrivateTerms": 50, "matches": 0}
+}

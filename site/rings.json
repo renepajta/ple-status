@@ -1,0 +1,37 @@
+{
+  "anchor": [
+    "data-hall-mep-routing",
+    "data-hall-mep-routing-offset",
+    "data-center-site-model",
+    "mv-conveyance-study",
+    "heat-rejection-life-cycle-cost",
+    "wind-diaphragm-shear",
+    "roof-deck-design",
+    "pre-application-capacity-response"
+  ],
+  "openWave": [
+    "data-hall-device-takeoff",
+    "fire-test-validation-memo",
+    "landscape-sheet-revision",
+    "frame-extension-method",
+    "solar-supplemental-review",
+    "engineers-estimate-check",
+    "eor-review-corrections",
+    "permission-to-operate-memo",
+    "shoring-design-verification",
+    "foundation-strategy",
+    "footing-settlement-verification",
+    "solar-witness-test-package",
+    "les-mesh-resolution"
+  ],
+  "sealedHoldout": [
+    "seismic-diaphragm-shear",
+    "emergency-spillway-check",
+    "fill-compaction-acceptance",
+    "lv-cable-sizing",
+    "division-26-specifications",
+    "backfeed-energization-reply",
+    "cooling-water-flush-plan",
+    "fire-solve-convergence"
+  ]
+}

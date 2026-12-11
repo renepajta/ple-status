@@ -1,7 +1,9 @@
-import {useEffect, useState} from "react";
-import {ArrowRight, Check, CircleDashed, GitBranch, Minus, Plus} from "lucide-react";
+import {useEffect, useRef, useState} from "react";
+import {Check, CircleDashed, GitBranch, Minus, Plus} from "lucide-react";
+import {LoopGraph} from "./loop-graph";
 import type {Book, Chapter} from "./model";
-import {Badge, count, EvidenceTime, LinkArrow, ResearchGoal, SectionHead, StepBadge, utc} from "./ui";
+import {StepInspector} from "./step-inspector";
+import {Badge, count, EvidenceTime, LinkArrow, ResearchGoal, SectionHead} from "./ui";
 
 const center = [125, 375, 625, 875];
 
@@ -25,77 +27,76 @@ function PlanWiring() {
   </div>;
 }
 
-function ChapterCard({chapter, expanded, selected, book, toggle}: {
-  chapter: Chapter; expanded: boolean; selected: string; book: Book; toggle: () => void;
+function ChapterCard({chapter, expanded, toggle}: {
+  chapter: Chapter; expanded: boolean; toggle: () => void;
 }) {
   const primary = chapter.steps.filter(step => !step.reference);
   const recorded = primary.filter(step => (step.update?.status ?? step.report) === "complete").length;
   const waiting = primary.length - recorded;
-  const target = `chapter-${chapter.id}`;
-  const titles = new Map(book.chapters.flatMap(part => part.steps).map(step => [step.id, step.title]));
-  const stepCard = (step: Chapter["steps"][number]) =>
-    <details className="step" key={step.id} id={step.id} open={selected === step.id || undefined}>
-      <summary>{step.title}</summary>
-      <div className="step-body">
-        <div className="flex flex-wrap items-center gap-2"><StepBadge step={step}/><code>PLE:{step.id}</code></div>
-        <p>{step.text}</p>
-        {step.update && <p className="small">Verified {utc(step.update.verifiedAt)}</p>}
-        {step.needs.length > 0 && <div className="dependencies"><b>Prerequisites</b>
-          {step.needs.map(id => <a key={id} href={`#plan/${id}`}>{titles.get(id)} <ArrowRight size={12}/></a>)}
-        </div>}
-      </div>
-    </details>;
-  const references = chapter.steps.filter(step => step.reference);
   return <article className={`chapter-card paper ${expanded ? "chapter-open" : ""}`}>
-    <div className="chapter-head">
-      <div className="chapter-label">{chapter.tag}</div>
-      <h3>{chapter.title}</h3><p>{chapter.description}</p>
-      <div className="chapter-totals">
-        {recorded > 0 && <Badge tone="green"><Check/> {recorded} recorded</Badge>}
+    <button className="chapter-head" type="button" id={`toggle-${chapter.id}`} onClick={toggle}
+      aria-expanded={expanded} aria-controls={expanded ? `chapter-${chapter.id}` : undefined}>
+      <span className="chapter-label">{chapter.tag}</span>
+      <strong className="chapter-title">{chapter.title}</strong><span className="chapter-description">{chapter.description}</span>
+      <span className="chapter-totals">
+        {recorded > 0 && <Badge tone="green"><Check/> {recorded} verified</Badge>}
         {waiting > 0 && <Badge tone="amber"><CircleDashed/> {waiting} open</Badge>}
-      </div>
-      <button className="fold-button" type="button" onClick={toggle} aria-expanded={expanded} aria-controls={target}>
+      </span>
+      <span className="fold-button">
         <span className="fold-mark">{expanded ? <Minus size={14}/> : <Plus size={14}/>}</span>
         {expanded ? "Fold this chapter" : `Show ${count(primary.length, "step")}`}
-      </button>
-    </div>
-    <div className="steps" id={target} hidden={!expanded}>
-      {primary.map(stepCard)}
-      {references.length > 0 && <><p className="reference-label">Checks & references</p>{references.map(stepCard)}</>}
-      {chapter.id === "vault" && <details className="step"><summary>Ten-stream catalog</summary>
-        <ol className="stream-list">{book.streams.map(stream => <li key={stream}>{stream}</li>)}</ol>
-      </details>}
-      {chapter.id === "research" && <a className="text-link inline-block px-4 py-3" href="#runs/coverage">Open the task ring matrix</a>}
-    </div>
+      </span>
+    </button>
   </article>;
 }
 
 export function Plan({book, selected, edition, tasksLink}: {book: Book; selected: string; edition: string; tasksLink: string}) {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
-  const activeChapter = book.chapters.find(chapter => chapter.steps.some(step => step.id === selected))?.id;
+  const pendingScroll = useRef("");
+  const lookup = new Map(book.chapters.flatMap(chapter => chapter.steps.map(step => [step.id, {chapter, step}] as const)));
+  const selection = lookup.get(selected);
+  const activeChapter = selection?.chapter.id;
   useEffect(() => {
+    if (selected === "goal-title") document.getElementById(selected)?.closest(".goal")?.scrollIntoView({block: "start"});
     if (!selected || !activeChapter) return;
     setExpanded(prior => prior.has(activeChapter) ? prior : new Set([...prior, activeChapter]));
-    const element = document.getElementById(selected);
-    if (element && element instanceof HTMLDetailsElement) {
-      element.open = true;
-      requestAnimationFrame(() => element.scrollIntoView({block: "nearest"}));
-    }
+    pendingScroll.current = selected;
   }, [selected, activeChapter]);
+  useEffect(() => {
+    const target = pendingScroll.current;
+    if (!target) return;
+    const tile = document.getElementById(target);
+    if (!tile) return;
+    pendingScroll.current = "";
+    if (tile.closest("details")?.open === false) tile.closest("details")?.setAttribute("open", "");
+    tile.scrollIntoView({block: "start"});
+  }, [expanded, selected]);
 
-  const toggle = (id: string) => setExpanded(prior => {
-    const next = new Set(prior);
-    if (!next.delete(id)) next.add(id);
-    return next;
-  });
+  const toggle = (id: string, fromGraph = false) => {
+    if (!expanded.has(id)) pendingScroll.current = `chapter-${id}`;
+    setExpanded(prior => {
+      const next = new Set(prior);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+    if (fromGraph) document.getElementById(`toggle-${id}`)?.focus();
+  };
+  const dismiss = () => {
+    window.history.replaceState(window.history.state, "", "#plan");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    requestAnimationFrame(() => document.getElementById(selected)?.focus({preventScroll: true}));
+  };
+  const allExpanded = expanded.size === book.chapters.length;
   return <div className="page-frame plan-page">
     <SectionHead title="PLE Solver Factory" id="plan-heading">
       Open a chapter for its steps and handoff. Dashed links show how evidence moves, not what has been cleared.
     </SectionHead>
     <div className="plan-toolbar flex flex-wrap items-center justify-between gap-3">
       <div className="segmented" aria-label="Map controls">
-        <button type="button" aria-pressed={expanded.size === 0} onClick={() => setExpanded(new Set())}>Overview</button>
-        <button type="button" aria-pressed={expanded.size === book.chapters.length} onClick={() => setExpanded(new Set(book.chapters.map(chapter => chapter.id)))}>Expand chapters</button>
+        <button type="button" onClick={() => setExpanded(allExpanded ? new Set() : new Set(book.chapters.map(chapter => chapter.id)))}>
+          {allExpanded ? "Fold all loops" : "Expand all loops"}
+        </button>
+        <a href="#plan/goal-title">Shared goal</a>
         <a href={tasksLink}>Find a step</a>
       </div>
       <EvidenceTime book={book} edition={edition}/>
@@ -104,13 +105,18 @@ export function Plan({book, selected, edition, tasksLink}: {book: Book; selected
       <ResearchGoal book={book}/>
       <PlanWiring/>
       <div className="chapter-grid">
-        {book.chapters.map(chapter => <ChapterCard key={chapter.id} chapter={chapter} book={book}
-          expanded={expanded.has(chapter.id)} toggle={() => toggle(chapter.id)} selected={selected}/>)}
+        {book.chapters.map(chapter => <ChapterCard key={chapter.id} chapter={chapter}
+          expanded={expanded.has(chapter.id)} toggle={() => toggle(chapter.id)}/>)}
+      </div>
+      <div className="expanded-graphs">
+        {book.chapters.filter(chapter => expanded.has(chapter.id)).map(chapter =>
+          <LoopGraph key={chapter.id} chapter={chapter} streams={book.streams} selected={selected} fold={() => toggle(chapter.id, true)}/>)}
       </div>
       <div className="plan-margin">
         <span><GitBranch size={16} aria-hidden="true"/> Diagnose anchors and post-score open-wave misses. No holdout feedback.</span>
         <LinkArrow href="#runs/coverage">Browse the task rings</LinkArrow>
       </div>
     </section>
+    {selection && <StepInspector book={book} lookup={lookup} selection={selection} dismiss={dismiss}/>}
   </div>;
 }
