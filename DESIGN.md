@@ -28,23 +28,23 @@ colors:
 typography:
   cover:
     fontFamily: '"Figtree Variable", "Segoe UI", system-ui, sans-serif'
-    fontSize: "3.75rem"
+    fontSize: "2.85rem"
     fontWeight: 760
   chapter:
     fontSize: "2.65rem"
     fontWeight: 760
-  cover-compact:
-    fontSize: "3rem"
-  cover-narrow:
-    fontSize: "2.5rem"
   chapter-narrow:
     fontSize: "2.15rem"
   result:
     fontSize: "1.85rem"
     fontWeight: 760
+  goal-and-compact-result:
+    fontSize: "1.45rem"
   section:
     fontSize: "1.42rem"
     fontWeight: 740
+  standing:
+    fontSize: "1.2rem"
   body:
     fontFamily: '"Figtree Variable", "Segoe UI", system-ui, sans-serif'
     fontSize: "1rem"
@@ -52,9 +52,11 @@ typography:
   annotation:
     fontSize: ".86rem"
   index-reference:
+    fontFamily: "ui-monospace, Consolas, monospace"
     fontSize: ".775rem"
 rounded:
   binding: "1.65rem"
+  binding-narrow: "1rem"
   paper: ".95rem"
   control: ".65rem"
   skip-target: ".5rem"
@@ -95,7 +97,7 @@ Figtree ships with the page. Headings are semibold to bold with a short line-hei
 
 ## Layout
 
-Content stays on a `76rem` reading measure; the plan may use `91rem` to fit five foldable chapters. Orthogonal dashed routes disappear before they would become ambiguous at narrower sizes. The mobile stack retains the chapter names and all prerequisite links.
+Content stays on a `76rem` reading measure. The Brief uses a two-by-three editorial spread; the plan may use `91rem` to fit three loop cards and a separate readiness card. Orthogonal dashed routes disappear before they would become ambiguous at narrower sizes. The mobile stack retains the chapter names and all prerequisite links.
 
 ## Elevation & Depth
 

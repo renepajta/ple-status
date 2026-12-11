@@ -3,7 +3,7 @@ import {ArrowRight, Check, CircleDashed, GitBranch, Minus, Plus} from "lucide-re
 import type {Book, Chapter} from "./model";
 import {Badge, count, EvidenceTime, LinkArrow, SectionHead, StepBadge, utc} from "./ui";
 
-const center = [100, 300, 500, 700, 900];
+const center = [125, 375, 625, 875];
 
 function PlanWiring() {
   return <div className="wiring" aria-hidden="true">
@@ -12,14 +12,14 @@ function PlanWiring() {
         <path d="M0 0 L6 3.5 L0 7 Z" fill="currentColor"/>
       </marker></defs>
       <circle cx="500" cy="3" r="3" fill="currentColor"/>
-      {center.map(x => <path key={x} className="plan-connector" d={x === 500 ? "M500 3 V96" :
-        `M500 3 V19 Q500 26 ${x < 500 ? 492 : 508} 26 H${x < 500 ? x + 12 : x - 12} Q${x} 26 ${x} 38 V96`}
+      {center.map(x => <path key={x} className="plan-connector"
+        d={`M500 3 V19 Q500 26 ${x < 500 ? 492 : 508} 26 H${x < 500 ? x + 12 : x - 12} Q${x} 26 ${x} 38 V96`}
       markerEnd="url(#plan-arrow)"/>)}
-      <path className="plan-feedback" d="M300 88 V57 Q300 47 312 47 H688 Q700 47 700 59 V96" markerEnd="url(#plan-arrow)"/>
-      <path className="plan-feedback" d="M900 88 V77 Q900 69 888 69 H512 Q500 69 500 81 V96" markerEnd="url(#plan-arrow)"/>
+      <path className="plan-feedback" d="M375 96 V59 Q375 47 388 47 H607 Q620 47 620 60 V96" markerEnd="url(#plan-arrow)"/>
+      <path className="plan-feedback" d="M640 96 V81 Q640 69 627 69 H147 Q134 69 134 81 V96" markerEnd="url(#plan-arrow)"/>
     </svg>
-    <span className="wire-label wire-first">Comparison evidence → curriculum</span>
-    <span className="wire-label wire-second">Coverage gaps → mentor calibration</span>
+    <span className="wire-label wire-first">Evidence · Comparisons inform coverage</span>
+    <span className="wire-label wire-second">Evidence · Coverage gaps inform mentor review</span>
   </div>;
 }
 
@@ -58,7 +58,7 @@ function ChapterCard({chapter, expanded, selected, book, toggle}: {
       {chapter.id === "vault" && <details className="step"><summary>Ten-stream catalog</summary>
         <ol className="stream-list">{book.streams.map(stream => <li key={stream}>{stream}</li>)}</ol>
       </details>}
-      {chapter.id === "coverage" && <a className="text-link inline-block px-4 py-3" href="#runs/coverage">Open the task matrix</a>}
+      {chapter.id === "vault" && <a className="text-link inline-block px-4 py-3" href="#runs/coverage">Open the task matrix</a>}
     </div>
   </article>;
 }

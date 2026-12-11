@@ -18,6 +18,7 @@ test("the complete development register and highlighted signals are grounded in 
   assert.equal(book.tasks.length, 29);
   assert.equal(new Set(book.tasks.map(task => task.id)).size, 29);
   assert.equal(book.streams.length, 10);
+  assert.deepEqual(book.chapters.map(chapter => chapter.id), ["mentor", "harness", "vault", "research"]);
   for (const [name, id] of Object.entries({
     roof: "roof-deck-design", mep: "data-hall-mep-routing", heat: "heat-rejection-life-cycle-cost", site: "data-center-site-model",
   })) {
