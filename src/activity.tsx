@@ -5,6 +5,8 @@ import {Badge, human, LinkArrow, percent, shortDuration, utc} from "./ui";
 const RECENT = 24 * 60 * 60_000;
 const FRESH = 15 * 60_000;
 const live = (state: string, at: string) => state === "running" && Date.now() - Date.parse(at) <= FRESH;
+const runIsLive = (run: ActivityRun) => live(run.state, run.at) &&
+  (run.kind !== "arena" || run.trials.some(trial => live(trial.state, trial.at)));
 const title = (run: ActivityRun) => run.kind === "arena" ? "Synthetic Arena" :
   run.kind === "wave" ? `Matched calibration · Wave ${run.wave}` : "Matched anchors";
 const releaseLabel = (release: ActivityTrial["release"]) => release === "H8.3" ? "H8.3 · c77b48c" : release;
@@ -36,9 +38,10 @@ function trialKey(trial: ActivityTrial) {
 }
 
 export function ActivityBanner({runs}: {runs: ActivityRun[]}) {
-  const recent = runs.filter(run => Date.now() - Date.parse(run.at) <= RECENT);
+  const recent = runs.filter(run => Date.now() - Date.parse(run.at) <= RECENT)
+    .sort((a, b) => Number(runIsLive(b)) - Number(runIsLive(a)));
   if (!recent.length) return null;
-  const running = recent.some(run => live(run.state, run.at));
+  const running = recent.some(runIsLive);
   const summarize = (run: ActivityRun) => run.trials.filter(trial => trial.state !== "queued")
     .sort((a, b) => Number(b.state === "running") - Number(a.state === "running") || b.at.localeCompare(a.at));
   return <section className="activity-banner paper" aria-labelledby="activity-banner-title">
@@ -47,15 +50,18 @@ export function ActivityBanner({runs}: {runs: ActivityRun[]}) {
         <p>Last observed activity, not a launch or promotion decision.</p></div>
       <LinkArrow href="#runs/activity">Open run activity</LinkArrow>
     </div>
-    {recent.slice(0, 2).map(run => <div className="activity-summary" key={run.id}>
-      <div><strong>{title(run)}</strong><small>{utc(run.at)} · {run.state === "running" && !live(run.state, run.at) ? "No recent signal" : run.state}</small></div>
-      <ul>{summarize(run).slice(0, 3).map(trial => <Trial key={trialKey(trial)} run={run} trial={trial}/>)}</ul>
-    </div>)}
+    {recent.slice(0, 2).map((run, index) => {
+      const state = run.state !== "running" ? run.state : !live(run.state, run.at) ? "No recent signal" :
+        runIsLive(run) ? "In progress" : "Awaiting next trial or comparison";
+      return <details className="activity-summary" key={run.id} open={index === 0 || runIsLive(run) || undefined}>
+        <summary><strong>{title(run)}</strong><small>{utc(run.at)} · {state}</small></summary>
+        <ul>{summarize(run).slice(0, 3).map(trial => <Trial key={trialKey(trial)} run={run} trial={trial}/>)}</ul>
+      </details>;
+    })}
   </section>;
 }
 
 export function ActivityInventory({runs}: {runs: ActivityRun[]}) {
-  if (!runs.length) return <p className="paper activity-record">No live-model Arena or executed matched-run receipts recorded.</p>;
   return <section className="activity-inventory" aria-labelledby="activity-inventory-title">
     <div className="section-row"><div><h2 id="activity-inventory-title">Arena and matched trials</h2>
       <p>Synthetic check counts and open-ring trial scores stay out of the historical dev-set matrix.</p></div></div>
@@ -64,5 +70,6 @@ export function ActivityInventory({runs}: {runs: ActivityRun[]}) {
       <ul>{[...run.trials].sort((a, b) => (a.task ?? "").localeCompare(b.task ?? "") || a.slot - b.slot).map(trial =>
         <Trial key={trialKey(trial)} run={run} trial={trial}/>)}</ul>
     </details>)}
+    {!runs.length && <p className="paper activity-record">No recorded runs match this filter.</p>}
   </section>;
 }

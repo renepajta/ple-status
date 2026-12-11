@@ -133,7 +133,7 @@ h3, summary strong { font-weight: 720; line-height: 1.25; }
 .activity-trial div { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .55rem; }
 .activity-trial span:not(.tag) { color: var(--muted); }
 .activity-record { margin-bottom: .65rem; padding: .75rem 1rem; }
-.activity-record summary { cursor: pointer; }
+.activity-record summary, .activity-summary summary { cursor: pointer; }
 .activity-record summary span { margin-inline-start: .55rem; }
 .activity-record ul { margin-top: .5rem; border-top: 1px solid var(--rule); }
 .activity-filter { margin-bottom: 1rem; max-width: 24rem; }

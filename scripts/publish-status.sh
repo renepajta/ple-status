@@ -35,7 +35,13 @@ elif ! "$git" merge-base --is-ancestor origin/main HEAD ||
   fail "Local main diverged or has unpublished non-activity changes"
 fi
 
-[[ -f node_modules/typescript/bin/tsc ]] || "$npm" ci
+if [[ ! -f node_modules/typescript/bin/tsc ]]; then
+  if [[ "$npm" == npm.cmd ]]; then
+    cmd.exe /d /c npm.cmd ci
+  else
+    "$npm" ci
+  fi
+fi
 python3 -B -m unittest discover -s test -p 'test_*.py'
 previous=$(mktemp)
 cp -- site/activity.json "$previous"
