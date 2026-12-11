@@ -1,1 +1,134 @@
-[]
+[
+  {
+    "id": "activity-67588f3f716e1e1c",
+    "kind": "arena",
+    "wave": null,
+    "at": "2026-12-11T13:19:29Z",
+    "state": "running",
+    "trials": [
+      {
+        "arm": "control",
+        "slot": 2,
+        "task": null,
+        "release": "H6",
+        "state": "completed",
+        "at": "2026-12-11T12:53:04Z",
+        "seconds": 707.129385,
+        "dispatches": 13,
+        "tools": 15,
+        "checks": null,
+        "score": null,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "control",
+        "slot": 3,
+        "task": null,
+        "release": "H6",
+        "state": "queued",
+        "at": "2026-12-11T13:19:29Z",
+        "seconds": null,
+        "dispatches": null,
+        "tools": null,
+        "checks": null,
+        "score": null,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 2,
+        "task": null,
+        "release": "H8.3",
+        "state": "completed",
+        "at": "2026-12-11T13:05:59Z",
+        "seconds": 789.471484,
+        "dispatches": 18,
+        "tools": 21,
+        "checks": null,
+        "score": null,
+        "kb": "ready",
+        "toolkit": "observed"
+      },
+      {
+        "arm": "candidate",
+        "slot": 3,
+        "task": null,
+        "release": "H8.3",
+        "state": "failed",
+        "at": "2026-12-11T13:19:29Z",
+        "seconds": 842.849957,
+        "dispatches": 40,
+        "tools": 35,
+        "checks": null,
+        "score": null,
+        "kb": "ready",
+        "toolkit": "observed"
+      }
+    ]
+  },
+  {
+    "id": "activity-6f15049bfe4f3cf9",
+    "kind": "arena",
+    "wave": null,
+    "at": "2026-12-11T12:23:30Z",
+    "state": "interrupted",
+    "trials": [
+      {
+        "arm": "control",
+        "slot": 1,
+        "task": null,
+        "release": "H6",
+        "state": "completed",
+        "at": "2026-12-11T12:23:30Z",
+        "seconds": 585.221452,
+        "dispatches": 23,
+        "tools": 22,
+        "checks": 4,
+        "score": null,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": null,
+        "release": "H8",
+        "state": "completed",
+        "at": "2026-12-11T12:23:30Z",
+        "seconds": 343.624377,
+        "dispatches": 8,
+        "tools": 8,
+        "checks": 4,
+        "score": null,
+        "kb": "unavailable",
+        "toolkit": null
+      }
+    ]
+  },
+  {
+    "id": "activity-b849a1e33c455726",
+    "kind": "arena",
+    "wave": null,
+    "at": "2026-12-11T11:05:30Z",
+    "state": "completed",
+    "trials": [
+      {
+        "arm": "control",
+        "slot": 1,
+        "task": null,
+        "release": "H6",
+        "state": "failed",
+        "at": "2026-12-11T11:05:30Z",
+        "seconds": 182.370449,
+        "dispatches": 13,
+        "tools": 14,
+        "checks": 4,
+        "score": null,
+        "kb": null,
+        "toolkit": null
+      }
+    ]
+  }
+]
