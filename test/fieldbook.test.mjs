@@ -90,6 +90,7 @@ test("retired workflow links resolve to visible steps without borrowing old exec
   assert.equal(resolveStepId("roof-deck-design"), "roof-deck-design");
   const oldUpdate = {...event, node: "freeze-paired-run", status: "complete", execution: "none"};
   const oldFeed = structuredClone(book);
+  for (const step of oldFeed.chapters.flatMap(chapter => chapter.steps)) step.update = null;
   oldFeed.revision = 1;
   oldFeed.chapters[3].steps.push({id: oldUpdate.node, update: oldUpdate});
   const refreshed = parseFeed(oldFeed);

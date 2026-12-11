@@ -1,5 +1,12 @@
 {
   "schema": 1,
-  "revision": 0,
-  "updates": {}
+  "revision": 1,
+  "updates": {
+    "eval-preflight": {
+      "node": "eval-preflight",
+      "status": "blocked",
+      "execution": "none",
+      "verifiedAt": "2026-12-11T14:52:37Z"
+    }
+  }
 }
