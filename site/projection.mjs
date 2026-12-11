@@ -1,6 +1,8 @@
-import {chapters, domains, goal, streams, tasks} from "./workflow.mjs";
+import {chapters, domains, goal, nodeIds, streams, tasks} from "./workflow.mjs";
 import {validateEvidence, validateFactoryEvidence, validateRuns, validateState} from "./schema.mjs";
 import {validateRingPlan, withoutHoldout} from "./rings.mjs";
+
+export {resolveStepId} from "./workflow.mjs";
 
 const scoreMax = rows => rows.reduce((max, row) => row.score !== null && (max === null || row.score > max) ? row.score : max, null);
 
@@ -15,7 +17,7 @@ export function assembleFieldbook(state, inventory, evidence, now = new Date(), 
   const verified = {
     synthetic: !!synthetic && synthetic.clean > 0 && synthetic.mutant > 0 && synthetic.alternative > 0 &&
       synthetic.verified === synthetic.total && synthetic.seconds < 60,
-    leakage: leakage?.checkedTaskIds === 29 && leakage.checkedPrivateTerms > 0 && leakage.matches === 0,
+    leakage: leakage?.checkedTaskIds === tasks.length && leakage.checkedPrivateTerms > 0 && leakage.matches === 0,
   };
   const taskRings = new Map(Object.entries(rings).flatMap(([ring, ids]) => ids.map(id => [id, ring])));
   const runs = withoutHoldout(inventory, rings).sort((a, b) => (b.at ?? "").localeCompare(a.at ?? "") || a.id.localeCompare(b.id));
@@ -41,7 +43,7 @@ export function assembleFieldbook(state, inventory, evidence, now = new Date(), 
     mepControl: scoreMax(runs.filter(row => row.task === "data-hall-mep-routing" && row.role === "control")),
   };
   const verifiedAt = [
-    ...Object.values(state.updates).map(update => update.verifiedAt),
+    ...Object.values(state.updates).filter(update => nodeIds.has(update.node)).map(update => update.verifiedAt),
     ...runs.map(run => run.at).filter(Boolean),
     evidence.mentor.checkedAt, evidence.runner.checkedAt,
   ].filter(Boolean).sort().at(-1) ?? null;

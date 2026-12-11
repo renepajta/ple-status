@@ -3,7 +3,7 @@ import {createRoot} from "react-dom/client";
 import {BookOpenText, CircleAlert} from "lucide-react";
 import "@fontsource-variable/figtree";
 import "./style.css";
-import {parseFeed, mergeLocal} from "../site/projection.mjs";
+import {parseFeed, mergeLocal, resolveStepId} from "../site/projection.mjs";
 import {Brief} from "./brief";
 import {Plan} from "./plan";
 import {Runs} from "./runs";
@@ -21,8 +21,11 @@ const pages: [Page, string][] = [["brief", "Brief"], ["plan", "Plan"], ["tasks",
 function readHash() {
   const [section, selected = ""] = location.hash.slice(1).split("/");
   const page = taskPage ? "tasks" : pages.find(([id]) => id === section)?.[0] ?? "brief";
-  const selection = taskPage ? section.replace(/^(?:task-|PLE:)/, "") : selected;
-  return {page, selected: /^[a-z0-9-]+$/.test(selection) ? selection : ""};
+  const rawSelection = taskPage ? section.replace(/^(?:task-|PLE:)/, "") : selected;
+  const valid = /^[a-z0-9-]+$/.test(rawSelection) ? rawSelection : "";
+  const selection = page === "plan" || page === "tasks" ? resolveStepId(valid) : valid;
+  const redirect = selection === valid ? null : taskPage ? `#${selection}` : `#${page}/${selection}`;
+  return {page, selected: selection, redirect};
 }
 
 function initial() {
@@ -92,10 +95,12 @@ function App() {
     let activePage = readHash().page;
     const read = () => {
       const next = readHash();
+      if (next.redirect) window.history.replaceState(window.history.state, "", next.redirect);
       if (!next.selected && next.page !== activePage) window.scrollTo(0, 0);
       activePage = next.page;
       setRoute(next);
     };
+    read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, []);
@@ -117,7 +122,7 @@ function App() {
       {data && route.page === "brief" && <Brief book={data} edition={edition} tasksLink={tasksLink}/>}
       {data && route.page === "plan" && <Plan book={data} edition={edition} selected={route.selected} tasksLink={tasksLink}/>}
       {data && route.page === "runs" && <Runs book={data} sources={sources} selected={route.selected}/>}
-      {data && route.page === "tasks" && <Tasks book={data} home={home} selected={route.selected}/>}
+      {data && route.page === "tasks" && <Tasks key={route.selected} book={data} home={home} selected={route.selected}/>}
     </main>
     <footer className="page-frame footer">
       <span><BookOpenText size={16} aria-hidden="true"/> PLE Status Fieldbook</span>

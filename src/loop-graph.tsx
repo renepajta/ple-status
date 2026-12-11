@@ -79,11 +79,12 @@ function useWires(chapter: Chapter) {
   return {ref, edges};
 }
 
-export function LoopGraph({chapter, streams, selected, fold}: {
-  chapter: Chapter; streams: string[]; selected: string; fold: () => void;
+export function LoopGraph({chapter, selected, fold}: {
+  chapter: Chapter; selected: string; fold: () => void;
 }) {
   const {ref, edges} = useWires(chapter);
   const steps = new Map(chapter.steps.map(step => [step.id, step]));
+  const references = chapter.steps.filter(step => step.reference);
   const normal = `arrow-${chapter.id}`;
   const dashed = `feedback-${chapter.id}`;
   return <section className="loop-graph" id={`chapter-${chapter.id}`} aria-labelledby={`graph-title-${chapter.id}`}>
@@ -124,12 +125,11 @@ export function LoopGraph({chapter, streams, selected, fold}: {
       <span className="graph-key"><span aria-hidden="true"/> Prerequisite</span>
       <a href={`#plan/${chapter.feedback.to}`} className="feedback-link"><CornerUpLeft size={16} aria-hidden="true"/>{chapter.feedback.label}</a>
     </footer>
-    <details className="graph-references">
-      <summary><FileText size={16} aria-hidden="true"/> Checks and earlier references</summary>
-      <ul>{chapter.steps.filter(step => step.reference).map(step =>
+    {references.length > 0 && <details className="graph-references">
+      <summary><FileText size={16} aria-hidden="true"/> Operating references</summary>
+      <ul>{references.map(step =>
         <li key={step.id}><a href={`#plan/${step.id}`} id={step.id} aria-haspopup="dialog">{step.title}</a></li>)}</ul>
-      {chapter.id === "vault" && <p>Vault streams: {streams.join(" · ")}</p>}
       {chapter.id === "research" && <a className="text-link" href="#runs/coverage">Open the task ring matrix</a>}
-    </details>
+    </details>}
   </section>;
 }

@@ -1,4 +1,4 @@
-import {nodeIds, taskIds} from "./workflow.mjs";
+import {nodeIds, retiredSteps, taskIds} from "./workflow.mjs";
 
 export const models = ["Claude Opus 5.5", "GPT-6.2 Sol", "GPT-6.2 Sol (xhigh)", "GPT-6.2 Astra"];
 export const reports = ["planned", "unverified", "complete", "blocked", "running"];
@@ -33,9 +33,10 @@ function nullable(value, check) {
   return value === null || check(value);
 }
 
-export function validUpdate(event) {
+export function validUpdate(event, {allowRetired = false} = {}) {
   exact(event, ["node", "status", "execution", "verifiedAt"], "Workflow event");
-  if (!nodeIds.has(event.node) || !reports.includes(event.status) || !modes.includes(event.execution) ||
+  if (!(nodeIds.has(event.node) || allowRetired && retiredSteps.has(event.node)) ||
+      !reports.includes(event.status) || !modes.includes(event.execution) ||
       (event.status === "running") !== (event.execution !== "none") || !isInstant(event.verifiedAt)) {
     throw new Error("Workflow event: invalid node, status, execution or timestamp");
   }
@@ -48,7 +49,7 @@ export function validateState(state) {
       typeof state.updates !== "object" || Array.isArray(state.updates) ||
       Object.keys(state.updates).length > state.revision) throw new Error("Invalid workflow state");
   for (const [node, update] of Object.entries(state.updates)) {
-    validUpdate(update);
+    validUpdate(update, {allowRetired: true});
     if (update.node !== node) throw new Error("Workflow update stored under the wrong node");
   }
   return state;

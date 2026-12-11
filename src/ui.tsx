@@ -48,10 +48,10 @@ export function ResearchGoal({book, brief = false}: {book: Book; brief?: boolean
     <p>{book.goal.detail}</p>
     <div className="flex flex-wrap gap-2">
       <Badge tone="amber">Holdout is score-only</Badge>
-      <Badge tone="blue">{book.ringSource === "factory" ? "Factory ring assignments" : "Provisional rings"}</Badge>
+      <Badge tone="blue">General capabilities only</Badge>
     </div>
     <div className="goal-footer">
-      {(Object.keys(ringName) as Ring[]).map(ring => <span key={ring}>{book.rings[ring].length} {ringName[ring].toLowerCase()} tasks</span>)}
+      <span>Open discovery</span><span>Synthetic verification</span><span>Matched comparison</span>
     </div>
   </section>;
 }

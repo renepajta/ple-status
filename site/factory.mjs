@@ -10,18 +10,18 @@ export const factory = {
           "Choose an anchor or eligible open-wave case and state the hypothesis. Fresh waves must score blind before diagnostic intake. Never route a sealed holdout into discovery.", "Task ring matrix"),
       ]},
       {label: "Isolated execution", steps: [
-        step("wt-probe-solve", "Run a clean Harbor probe", "Isolated Solver · D16", ["wt-intake"], "Probe brief and pinned runner configuration", "Saved deliverables and official result summary",
-          "Use the D16 runner with a clean task environment. Use the official evaluator as a black box; no tests, verifiers, canaries, or protected traces.", "Run inventory"),
+        step("wt-probe-solve", "Run an isolated solver probe", "Isolated Solver", ["wt-intake"], "Probe brief and pinned runner configuration", "Saved deliverables and official result summary",
+          "Start from a clean task environment and record the solver configuration. Read only the official result; never inspect evaluator tests, verifiers, canaries, or protected traces.", "Run inventory"),
       ]},
       {label: "Parallel forensic sessions", steps: [
         step("wt-saved-byte-audit", "Reopen the saved deliverables", "Artifact Forensics", ["wt-probe-solve"], "Saved native files from an open probe", "Byte-level audit with reproducible observations",
-          "For workbooks, reopen the saved Calc cache. For geometry, inspect IFC solids with geom.iterate and review DXF checkprint PNGs. Evaluate the exported bytes, not solver claims.", "Open-run artifacts stay local"),
-        step("wt-4verdict-redpen", "Apply the independent red pen", "Cold-Eyes Mentor", ["wt-probe-solve"], "Open deliverable and its engineering claim", "Four separate Mentor verdicts",
-          "Review report fidelity, method applicability, physical margin, and authority traceability independently of the solver narrative.", "Existing Mentor fixture baseline"),
+          "Reopen the exported files independently. Check formula caches in workbooks, inspect geometry for clearance and connectivity, and review rendered drawings for legibility. Verify the saved bytes, not solver claims.", "Open-run artifacts stay local"),
+        step("wt-4verdict-redpen", "Review the engineering claim independently", "Cold-Eyes Mentor", ["wt-probe-solve"], "Open deliverable and its engineering claim", "Independent Mentor verdicts",
+          "Review report fidelity, method applicability, physical margin, and authority traceability independently of the solver narrative.", "Factory workflow"),
       ]},
       {label: "Synthesis", steps: [
         step("wt-cliff-reconcile", "Reconcile the score and gate", "Synthesis", ["wt-saved-byte-audit", "wt-4verdict-redpen"], "Official result and both forensic notes", "Gate blocker or explicit unknown",
-          "When an official gate verdict exists, reconcile it separately from the normalized score (0.4p + 0.6 × G × O′). Do not infer G from the score alone.", "40/60 gate note"),
+          "Compare the forensic observations with the official gate verdict separately from the score. If no verdict was reported, record it as unknown rather than inferring it from a score.", "Run inventory"),
       ]},
       {label: "Transfer filter", steps: [
         step("wt-bitter-lesson-filter", "Filter for transferable mechanisms", "Architect Gate", ["wt-cliff-reconcile"], "Reconciled open-case findings", "Reusable mechanism with case details removed",
@@ -37,7 +37,7 @@ export const factory = {
   mentor: {
     lanes: [
       {label: "Intake", steps: [
-        step("syn-intake", "Specify a fictional room", "Mentor Lead", ["wt-next-probe"], "Case-Free Failure Brief", "Fictional spec and measurable invariant",
+        step("syn-intake", "Specify a synthetic engineering case", "Mentor Lead", ["wt-next-probe"], "Case-Free Failure Brief", "Fictional spec and measurable invariant",
           "Author a standalone problem around the failure class. No benchmark identifiers, prompt text, artifacts, or evaluator logic may enter the spec.", "Fictional suite receipt"),
       ]},
       {label: "Parallel fixture authors", steps: [
@@ -49,12 +49,12 @@ export const factory = {
           "Meet the same requirement using a different engineering choice. It must pass so the gate does not enforce one preferred solution.", "Fictional suite receipt"),
       ]},
       {label: "Join the fixtures", steps: [
-        step("syn-verifier-export", "Export the verifier and blind prompt", "Verifier Session", ["syn-build-clean", "syn-build-mutant", "syn-build-alt"], "Three fictional packages", "Task-neutral verifier and standalone solver prompt",
+        step("syn-verifier-export", "Export the verifier and blind prompt", "Verifier Session", ["syn-build-clean", "syn-build-mutant", "syn-build-alt"], "Clean, mutant, and valid-alternative fixtures", "Task-neutral verifier and standalone solver prompt",
           "Check the shared invariant. Export a solver prompt separately from expected verdicts and fixture keys.", "Fictional suite receipt"),
       ]},
       {label: "Discrimination check", steps: [
-        step("syn-discrimination-gate", "Verify all three variants", "Automated Gate", ["syn-verifier-export"], "Clean, mutant, and alternative packages", "Discrimination receipt",
-          "Require all clean and valid alternatives to pass and all mutants to fail. The measured result applies only to the fictional fixture set.", "gate_report.json", {receipt: "synthetic"}),
+        step("syn-discrimination-gate", "Verify the synthetic gate", "Automated Gate", ["syn-verifier-export"], "Clean, mutant, and alternative packages", "Discrimination receipt",
+          "Require all clean and valid alternatives to pass and all mutants to fail. Run the gate offline and fast enough for repeated checks. The measured result applies only to the fictional fixture set.", "gate_report.json", {receipt: "synthetic"}),
       ]},
       {label: "Leakage check", steps: [
         step("syn-leakage-lock", "Audit for benchmark leakage", "Audit Gate", ["syn-discrimination-gate"], "Fictional fixture and prompt bundle", "Leakage audit receipt",
@@ -70,26 +70,26 @@ export const factory = {
   vault: {
     lanes: [
       {label: "Intake", steps: [
-        step("distill-hypothesis", "Choose one lever on H6", "Architect", ["syn-calibrate-loop"], "Fictional benchmark and 600-second H6 baseline", "One transferable hypothesis",
-          "Keep H6 as the quiet control. Pick exactly one lever for the candidate; the three component lanes are alternatives, not three changes to combine.", "Stock Hermes release history"),
+        step("distill-hypothesis", "Formulate a single-lever hypothesis", "Architect", ["syn-calibrate-loop"], "Synthetic benchmark and pinned incumbent baseline", "One transferable hypothesis",
+          "Keep the incumbent baseline unchanged. Choose one component lane and name the improvement you expect to measure. Do not combine changes.", "Run inventory"),
       ]},
       {label: "Component lanes · choose one", steps: [
-        step("distill-mindset", "Distill the five reflexes", "Prompt Lane", ["distill-hypothesis"], "One approved mindset hypothesis", "SOUL.md proposal of at most 300 words",
-          "Keep five reusable engineering reflexes. Remove task-specific cues, redundant rules, and instructions that inflate turns.", "Factory workflow"),
-        step("distill-kb-v2", "Prune the knowledge chapters", "Knowledge Lane", ["distill-hypothesis"], "General failure class and corpus inventory", "About 35 deduplicated chapters and a brief TOC",
-          "Keep trap, governing model, and verification together. Keep the TOC at 50 lines or fewer, use a universal constants sheet, and test at least 90% Top-3 retrieval. No static task-specific table patches.", "Vault inventory"),
-        step("distill-pe-toolkit", "Consolidate five mechanical verifiers", "Tooling Lane", ["distill-hypothesis"], "One mechanical verification hypothesis", "Self-tested extract, workbook, checkprint, optimize, or vv improvement",
-          "Exercise tool ergonomics with Anthropic: unambiguous calls, usable outputs, and no misuse. Do not add a new runtime tool merely to cover a one-off case.", "Factory workflow"),
+        step("distill-mindset", "Distill core engineering mindset", "Prompt Lane", ["distill-hypothesis"], "One approved mindset hypothesis", "Concise, reusable solver guidance",
+          "Keep only guidance that improves a repeatable engineering decision. Remove task-specific cues, redundant rules, and instructions that inflate turns.", "Factory workflow"),
+        step("distill-kb-v2", "Curate model-selection and failure-trap chapters", "Knowledge Lane", ["distill-hypothesis"], "General failure class and corpus inventory", "Deduplicated chapters with a concise index",
+          "Keep the trap, governing model, and verification together. Test retrieval against representative queries and keep the broader catalog separate from the solver package. Do not patch in task-specific tables.", "Factory workflow"),
+        step("distill-pe-toolkit", "Maintain consolidated mechanical verifiers", "Tooling Lane", ["distill-hypothesis"], "One mechanical verification hypothesis", "A self-tested verifier improvement",
+          "Check tool ergonomics with the runtime solver: unambiguous calls, usable outputs, and no misuse. Do not add a new tool merely to cover a one-off case.", "Factory workflow"),
       ]},
       {label: "Build and verify", steps: [
-        step("distill-package-build", "Build a pinned candidate", "Build Session", ["distill-mindset", "distill-kb-v2", "distill-pe-toolkit"], "The one chosen component change", "Validated candidate and Git SHA",
-          "Mount the corpus read-only, validate the kit, pin the commit, and confirm zero leakage. The incoming branches are one-of choices.", "H7 package check", {join: "one"}),
+        step("distill-package-build", "Build a pinned candidate", "Build Session", ["distill-mindset", "distill-kb-v2", "distill-pe-toolkit"], "The one chosen component change", "Validated candidate and immutable revision",
+          "Mount the corpus read-only, validate the kit, pin the revision, and confirm zero leakage. The incoming branches are one-of choices.", "Factory workflow", {join: "one"}),
       ]},
       {label: "Matched comparison", steps: [
-        step("distill-fictional-ab", "Compare with H6 on fictional tasks", "Offline Runner", ["distill-package-build"], "Pinned candidate, H6, and standalone fictional prompts", "Matched score and turn/time comparison",
-          "Run the same fictional cases for both arms. Record the score difference, turns, timeouts, and any tool misuse, separate from PLE evaluator scores.", "Fictional suite receipt"),
+        step("distill-fictional-ab", "Compare candidate against incumbent on synthetic cases", "Offline Runner", ["distill-package-build"], "Pinned candidate, pinned incumbent, and standalone synthetic prompts", "Matched score and turn/time comparison",
+          "Run the same synthetic cases under the same conditions. Record score difference, turns, timeouts, and misuse separately from official benchmark outcomes.", "Fictional suite receipt"),
         step("distill-ergonomics", "Check tool use and retrieval", "Cold-Eyes Reviewer", ["distill-package-build"], "Candidate tool and retrieval observations", "Independent ergonomics verdict",
-          "Check Top-3 retrieval on 30 queries when applicable, no tool misuse, and no new excessive turns or timeouts.", "Factory workflow"),
+          "When retrieval changes, measure whether the right guidance surfaces on a representative query set. Check for tool misuse, excess turns, and new timeouts.", "Factory workflow"),
       ]},
       {label: "Cycle decision", steps: [
         step("distill-prune-gate", "Prune ties; advance wins", "Prune / Advance Gate", ["distill-fictional-ab", "distill-ergonomics"], "Matched comparison and ergonomics verdict", "Pinned candidate or revert decision",
@@ -101,30 +101,30 @@ export const factory = {
   research: {
     lanes: [
       {label: "Release intake", steps: [
-        step("eval-preflight", "Verify the pin and execution guards", "Automated Guard", ["distill-prune-gate"], "Pinned candidate, official rings, manifest, and green synthetic receipt", "Preflight receipt for allowed stages",
-          "Verify the official roster digest, holdout guard, manifest, and synthetic receipt. A provisional roster is for planning, not execution.", "Factory preflight.py and rings.sha256"),
+        step("eval-preflight", "Pin the matched comparison and verify guards", "Automated Guard", ["distill-prune-gate", "dev-register"], "Candidate and incumbent revisions, approved roster, manifest, and synthetic receipt", "Preflight receipt for allowed stages",
+          "Pin both solver revisions and the evaluator parameters. Verify the roster digest, holdout guard, manifest, and synthetic receipt. A provisional roster is for planning, not execution.", "Evaluation preflight"),
       ]},
-      {label: "Parallel Stage A runner lanes", steps: [
-        step("eval-stage-a1-anchors", "A1 · Match on cliff anchors", "Runner Batch A", ["eval-preflight"], "Candidate and H6 on the anchor ring", "Paired scores and allowed anchor diagnostics",
-          "Run a matched subset of the eight anchors on the D16 runner. Check score differences, known cliffs, and regressions without inventing a gate verdict.", "Task ring matrix"),
-        step("eval-stage-a2-waves", "A2 · Score fresh waves blind", "Runner Batch B", ["eval-preflight"], "Candidate and H6 on a fresh open wave", "First-shot matched score and post-score eligible misses",
-          "Score waves of three or four blind first. Only after scoring may open-wave misses route back to Loop 1 for the next candidate.", "Task ring matrix"),
+      {label: "Parallel open-ring runner lanes", steps: [
+        step("eval-stage-a1-anchors", "Anchor Ring", "Anchor Runner", ["eval-preflight"], "Candidate and incumbent on approved anchors", "Paired scores and allowed anchor diagnostics",
+          "Run matched comparisons on approved anchors. Check score changes and known regressions; treat gate verdicts as separate evidence.", "Task ring matrix"),
+        step("eval-stage-a2-waves", "Calibration Wave Ring", "Calibration Runner", ["eval-preflight"], "Candidate and incumbent on a fresh calibration wave", "First-shot matched score and post-score eligible misses",
+          "Score each fresh wave blind before examining misses. Only after scoring may eligible open-wave misses route back to discovery for the next candidate.", "Task ring matrix"),
       ]},
       {label: "Promotion check", steps: [
         step("eval-rc-gate", "Decide whether to promote", "Promotion Check", ["eval-stage-a1-anchors", "eval-stage-a2-waves"], "Anchor and fresh-wave comparisons", "Go/no-go release-candidate decision",
-          "Require positive net score change across both Stage A rings without material regressions. Record a no-go separately from a holdout decision.", "Factory workflow"),
+          "Require a net improvement across both open rings without material regressions. Record a no-go separately from a holdout decision.", "Factory workflow"),
       ]},
       {label: "Sealed boundary", steps: [
-        step("eval-stage-b-holdout", "B · Run the sealed blind holdout", "Guarded Runner", ["eval-rc-gate"], "Approved major release candidate and pinned sealed roster", "Aggregate numeric score only",
-          "Use explicit --confirm-sealed-holdout approval. Do not inspect prompts, workspaces, task-level results, or traces. No results feed discovery.", "guard_holdout.py", {guarded: true}),
+        step("eval-stage-b-holdout", "Sealed Holdout Ring", "Guarded Runner", ["eval-rc-gate"], "Approved major release candidate and pinned sealed roster", "Aggregate numeric score only",
+          "Require explicit holdout authorization. Do not inspect prompts, workspaces, task-level results, or traces. No results feed discovery.", "Holdout policy", {guarded: true}),
       ]},
       {label: "Score-only review", steps: [
         step("eval-score-only-review", "Review the aggregate result", "Score-only Reviewer", ["eval-stage-b-holdout"], "Aggregate holdout score", "Freeze or stop decision",
-          "Use only the aggregate score and the release criterion. A no-go stops promotion; it does not mint a diagnosis, adaptation, or retry plan based on sealed tasks.", "guard_holdout.py", {guarded: true}),
+          "Use only the aggregate score and the release criterion. A no-go stops promotion; it does not authorize diagnosis, adaptation, or a retry based on sealed tasks.", "Holdout policy", {guarded: true}),
       ]},
       {label: "Release freeze", steps: [
-        step("eval-stage-c-freeze", "C · Freeze the 29-task submission", "Release Builder", ["eval-score-only-review"], "Approved pinned kit and manifest", "Immutable submission archive",
-          "Use run_dev_export.py for the development export, run kit validate, verify the manifest digest, and archive the pinned submission. Keep sealed details out of the archive evidence summary.", "Factory preflight.py"),
+        step("eval-stage-c-freeze", "Freeze the verified release package", "Release Builder", ["eval-score-only-review"], "Approved pinned kit and manifest", "Immutable release archive",
+          "Export the approved package, validate the kit, verify the manifest digest, and archive the pinned release. Keep sealed details out of the evidence summary.", "Release validation"),
       ]},
     ],
     feedback: {from: "eval-stage-a2-waves", to: "wt-intake", label: "Post-score open-wave feedback → Loop 1"},

@@ -20,7 +20,7 @@ GitHub Pages is configured for **GitHub Actions**. The workflow uses Node 24, va
 The owner may feed one approved event to `node scripts/update.mjs` on standard input. Example only:
 
 ```text
-PLE_STATUS_V1 {"node":"freeze-paired-run","status":"planned","execution":"none","verifiedAt":"2026-01-01T00:00:00Z"}
+PLE_STATUS_V1 {"node":"eval-preflight","status":"planned","execution":"none","verifiedAt":"2026-01-01T00:00:00Z"}
 ```
 
 Unknown nodes, extra fields, stale timestamps, and conflicting equal-time reports are rejected. An exact replay does nothing. Commit the reviewed projection to trigger publication. No dashboard action starts work or clears a gate.
@@ -29,6 +29,8 @@ Unknown nodes, extra fields, stale timestamps, and conflicting equal-time report
 
 ## Solver Factory task rings
 
-The four chapters expand into session maps. Solid arrows show prerequisites; the purple dashed arrow shows a separate feedback route. A step opens an inspector with its actor, inputs, outputs, and evidence. Only reviewed evidence marks a step verified. The pinned 29-task register labels 8 anchors, 13 open-wave tasks, and 8 sealed holdouts, stratified across all four disciplines (2 CE, 3 EE, 2 ME, 1 SE). The Fieldbook withholds every holdout's task-level results and provenance. If the roster is missing, the deterministic **provisional** partition is for browsing, not scheduling.
+The four chapters describe a reusable factory, independent of the current solver, tool brands, or task counts. Brief's **Now** and **Working notes**, and the **Runs** views, show the current snapshot. Solid arrows show prerequisites; dashed arrows show feedback. A step inspector shows the actor, inputs, outputs, and evidence. Only reviewed evidence marks a step verified. Retired workflow links resolve to the relevant current step without copying old execution status.
+
+The task ring matrix shows the reviewed roster and its discipline mix. The Fieldbook withholds every holdout's task-level results and provenance. If the roster is missing, the deterministic **provisional** partition is for browsing, not scheduling.
 
 The local collector reloads the Factory `rings.json` on refresh. To publish assignments to Pages or bundle them offline, prepare a reviewed JSON file with exactly `anchor`, `openWave`, and `sealedHoldout` arrays of public dev-task slugs. Run `node scripts/sync-rings.mjs REVIEWED_RINGS_JSON --reviewed-public`, review the generated `site/rings.json`, and commit it. The build automatically uses that file when present. Do not copy raw metadata, holdout scores, or diagnostics.

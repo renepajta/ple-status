@@ -100,6 +100,10 @@ function Matrix({book}: {book: Book}) {
   const baseline = book.tasks.filter(task => task.coverage === "baseline").length;
   const sealed = book.rings.sealedHoldout.length;
   const noScore = book.tasks.length - sealed - pilot - baseline;
+  const ringTotals = (["anchor", "openWave", "sealedHoldout"] as const).map(key =>
+    `${book.rings[key].length} ${ringName[key].toLowerCase()}`);
+  const holdoutMix = book.domains.map((domain, i) =>
+    `${book.tasks.filter(task => task.domain === domain && task.ring === "sealedHoldout").length} ${["CE", "EE", "ME", "SE"][i]}`);
   return <section aria-labelledby="matrix-title">
     <div className="section-row"><div><h2 id="matrix-title">Dev-set coverage matrix</h2>
       <p>{pilot} pilot-scored, {baseline} baseline-only, {noScore} without a score in the open rings; {sealed} holdouts withheld.</p></div>
@@ -123,8 +127,8 @@ function Matrix({book}: {book: Book}) {
           <option value={id} key={id}>{name}</option>)}
       </select></label>
     </div>
-    <p className="matrix-note">{book.ringSource === "factory" ? "Assignments from the Solver Factory." : "Provisional ring assignments are for planning only, not for launching runs."}
-      {" "}Where shown, baseline is the best recorded control; delta is not a matched comparison.</p>
+    <p className="matrix-note">{book.ringSource === "factory" ? "Pinned roster" : "Provisional roster (planning only)"}: {ringTotals.join(" · ")}.
+      {" "}Sealed holdout mix: {holdoutMix.join(", ")}. Baseline is the best recorded control; delta is not a matched comparison.</p>
     {visible.length ? <div className="paper matrix">
       <div className="matrix-labels" aria-hidden="true"><span>Task / discipline</span><span>Coverage</span><span>Best</span><span>Baseline</span><span>Delta</span><span>G gate</span></div>
       {visible.map(task => <details className="matrix-row" key={task.id} data-task-row data-ring={task.ring}>
@@ -154,7 +158,7 @@ export function Runs({book, selected, sources}: {book: Book; selected: string; s
     </div>
     <div className="segmented runs-tabs" aria-label="Evidence views">
       <a href="#runs" aria-current={!matrix ? "page" : undefined}><History size={16}/> Run inventory</a>
-      <a href="#runs/coverage" aria-current={matrix ? "page" : undefined}><ChartNoAxesColumn size={16}/> 29-task matrix</a>
+      <a href="#runs/coverage" aria-current={matrix ? "page" : undefined}><ChartNoAxesColumn size={16}/> Task ring matrix</a>
     </div>
     {matrix ? <Matrix book={book}/> : <Attempts key={selected} book={book} selected={selected} sources={sources}/>}
   </div>;

@@ -2,16 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFieldbook, readJson} from "../scripts/fieldbook-data.mjs";
 import {applyEnvelope} from "../scripts/update.mjs";
-import {assembleFieldbook, mergeLocal, parseFeed, reviewedProjection} from "../site/projection.mjs";
+import {assembleFieldbook, mergeLocal, parseFeed, resolveStepId, reviewedProjection} from "../site/projection.mjs";
 import {provisionalRings, validateRingPlan, validateRings} from "../site/rings.mjs";
 import {validateEvidence, validateRuns} from "../site/schema.mjs";
+import {retiredSteps} from "../site/workflow.mjs";
 
 const root = new URL("../", import.meta.url);
 const book = readFieldbook(root);
 const evidence = readJson(new URL("site/evidence.json", root));
 const initial = {schema: 1, revision: 0, updates: {}};
 const event = {
-  node: "freeze-paired-run", status: "running", execution: "chat", verifiedAt: "2026-12-11T00:00:00Z",
+  node: "eval-preflight", status: "running", execution: "chat", verifiedAt: "2026-12-11T00:00:00Z",
 };
 const line = data => `PLE_STATUS_V1 ${JSON.stringify(data)}`;
 
@@ -43,7 +44,6 @@ test("factory steps have stable references, in sequence, without dependency cycl
     byId.get(id).needs.forEach(need => visit(need, [...path, id]));
   }
   steps.forEach(step => visit(step.id));
-  assert(byId.has("freeze-paired-run"));
   for (const chapter of book.chapters) {
     const rank = new Map(chapter.lanes.flatMap((lane, i) => lane.ids.map(id => [id, i])));
     assert.deepEqual([...rank.keys()], chapter.steps.filter(step => !step.reference).map(step => step.id));
@@ -59,6 +59,45 @@ test("factory steps have stable references, in sequence, without dependency cycl
   assert.equal(book.chapters[3].feedback.from, "eval-stage-a2-waves");
   assert.equal(book.chapters[3].feedback.to, "wt-intake");
   assert.equal(byId.get("distill-package-build").join, "one");
+});
+
+test("the public goal, chapter copy, and visible step guidance are independent of the current snapshot", () => {
+  const snapshotTerms = /\b(?:H\d+|Stock Hermes|ghcp|Harbor|kb-v\d+|pe[_ -]toolkit|D16\w*|29|13|10|8|5|twenty[- ]nine|thirteen|ten|eight|five)\b|\$\s*0\b|\b40\s*\/\s*60\b/i;
+  for (const [field, text] of Object.entries(book.goal)) assert.doesNotMatch(text, snapshotTerms, `goal.${field}`);
+  for (const chapter of book.chapters) {
+    for (const text of [chapter.title, chapter.tag, chapter.description, chapter.feedback.label, ...chapter.lanes.map(lane => lane.label)]) {
+      assert.doesNotMatch(text, snapshotTerms, `${chapter.id}: ${text}`);
+    }
+    for (const step of chapter.steps) {
+      for (const text of [step.title, step.text, ...Object.values(step.session ?? {})]) {
+        assert.doesNotMatch(text, snapshotTerms, `${step.id}: ${text}`);
+      }
+    }
+  }
+});
+
+test("retired workflow links resolve to visible steps without borrowing old execution status", () => {
+  const visible = new Set(book.chapters.flatMap(chapter => chapter.steps.map(step => step.id)));
+  assert.equal(visible.size, 31);
+  for (const [old, target] of retiredSteps) {
+    assert(!visible.has(old), `Retired step still visible: ${old}`);
+    assert(visible.has(target), `Redirect target missing: ${target}`);
+    assert.equal(resolveStepId(old), target);
+  }
+  assert.equal(resolveStepId("single-lever-h6"), "distill-hypothesis");
+  assert.equal(resolveStepId("h7-readiness"), "distill-package-build");
+  assert.equal(resolveStepId("stock-hermes"), "distill-hypothesis");
+  assert.equal(resolveStepId("roof-deck-design"), "roof-deck-design");
+  const oldUpdate = {...event, node: "freeze-paired-run", status: "complete", execution: "none"};
+  const oldFeed = structuredClone(book);
+  oldFeed.revision = 1;
+  oldFeed.chapters[3].steps.push({id: oldUpdate.node, update: oldUpdate});
+  const refreshed = parseFeed(oldFeed);
+  const preflight = refreshed.chapters[3].steps.find(step => step.id === "eval-preflight");
+  assert.equal(preflight.update, null);
+  assert.equal(preflight.report, "planned");
+  assert.equal(refreshed.revision, 1);
+  assert.throws(() => applyEnvelope(initial, line(oldUpdate)), /invalid node/);
 });
 
 test("only the narrow fictional receipts mark their steps verified", () => {

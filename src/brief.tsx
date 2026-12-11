@@ -8,15 +8,13 @@ export function Brief({book, edition, tasksLink}: {book: Book; edition: string; 
   const pilot = book.tasks.filter(task => task.coverage === "pilot").length;
   const baseline = book.tasks.filter(task => task.coverage === "baseline").length;
   const verdict = book.runs.some(run => run.gate === "pass" || run.gate === "fail");
-  const {passed, total} = evidence.mentor;
   const loopBadges = [
     {tone: "blue", text: "Open tasks only"},
-    {tone: total === 0 ? "stone" : passed === total ? "green" : "amber",
-      text: total === 0 ? "No fixture checks recorded" : `${passed}/${total} fixture checks passed`},
-    {tone: "amber", text: "One lever on H6"},
+    {tone: "green", text: "Accept valid alternatives"},
+    {tone: "amber", text: "One change at a time"},
   ] as const;
   const measures = [
-    ["Roof deck · Stock Hermes H6", percent(meter.roof?.score), "Normalized roof pilot score", meter.roof?.id],
+    [`Roof deck · Stock Hermes${meter.roof?.version ? ` ${meter.roof.version}` : ""}`, percent(meter.roof?.score), "Normalized roof pilot score", meter.roof?.id],
     ["Hall routing · ghcp", points(lift), "Against the best recorded control", meter.mep?.id],
     ["Heat rejection · ghcp", percent(meter.heat?.score), "Best recorded Wind Tunnel result", meter.heat?.id],
     ["Site model · ghcp", percent(meter.site?.score), "Best recorded Wind Tunnel result", meter.site?.id],
@@ -33,8 +31,8 @@ export function Brief({book, edition, tasksLink}: {book: Book; edition: string; 
       </div>
       <div className="brief-spread" aria-label="Current standing">
         <article className="paper spread-card standing">
-          <div className="spread-header"><h2>Now</h2><Badge tone="green">Measured pilots</Badge></div>
-          <p className="standing-lede">Stock Hermes H6 roof: <strong>{percent(meter.roof?.score)}</strong>. In the ghcp Wind Tunnel: hall MEP <strong>{points(lift)}</strong> vs. the best recorded control; heat <strong>{percent(meter.heat?.score)}</strong>; site <strong>{percent(meter.site?.score)}</strong>.</p>
+          <div className="spread-header"><h2>Now</h2><Badge tone="green">Current comparison</Badge></div>
+          <p className="standing-lede">Incumbent: <strong>H6</strong>. Active candidate: <strong>H8</strong>.</p>
           <div className="flex flex-wrap gap-2">
             <Badge tone="blue">{book.runs.length} official records</Badge>
             <Badge tone="green">{pilot} of {book.tasks.length} pilot-scored</Badge>
@@ -43,25 +41,25 @@ export function Brief({book, edition, tasksLink}: {book: Book; edition: string; 
         </article>
         <article className="paper spread-card standing">
           <div className="spread-header"><h2>Not cleared</h2><Badge tone="purple">Admission separate</Badge></div>
-          <p className="standing-lede">{verdict ? "A historical gate verdict is on record." : "No official gate verdict is recorded."} Existing fixture and H7 package checks do not clear a new candidate or open the holdout.</p>
-          <LinkArrow href="#plan/characterize-gate">Open gate review in the plan</LinkArrow>
+          <p className="standing-lede">{verdict ? "A historical gate verdict is on record." : "No official gate verdict is recorded."} Passing a synthetic gate does not clear a candidate for the sealed holdout.</p>
+          <LinkArrow href="#plan/eval-rc-gate">Open the promotion check</LinkArrow>
         </article>
         <aside className="ink-panel spread-card decision">
           <div className="spread-header"><h2>Next decision</h2></div>
-          <p className="decision-point">Test one change against H6.</p>
-          <p>Start with the fictional gate. A candidate that improves on H6 can then enter matched comparisons on the cliff anchors and a fresh open wave.</p>
+          <p className="decision-point">Compare one change against the incumbent.</p>
+          <p>Start with the synthetic gate. Advance only a candidate that improves under matched conditions without making the solver harder to use.</p>
           <LinkArrow href="#plan/distill-hypothesis" solid>Open this step in the plan</LinkArrow>
           <a className="ink-link" href="#plan">See the whole map</a>
         </aside>
       </div>
     </div>
 
-    <section aria-labelledby="evidence-heading">
+    <section aria-labelledby="readiness-heading" className="brief-notes">
       <div className="section-row">
-        <div><h2 id="evidence-heading">What the runs show</h2><p>Four recorded signals, not a head-to-head leaderboard.</p></div>
-        <LinkArrow href="#runs">Read the run inventory</LinkArrow>
+        <div><h2 id="readiness-heading">Working notes</h2><p>Reviewed pilot signals and operational checks, not release clearance.</p></div>
+        <LinkArrow href={tasksLink}>Search the fieldbook</LinkArrow>
       </div>
-      <div className="evidence-strip">
+      <div className="evidence-strip" aria-label="Recorded run highlights">
         {measures.map(([title, value, note, id]) => <article key={title}>
           <h3>{title}</h3>
           <p className="measure">{value}</p>
@@ -69,20 +67,16 @@ export function Brief({book, edition, tasksLink}: {book: Book; edition: string; 
           {id && <a className="source-link" href={`#runs/${id}`}>View result <ArrowUpRight size={13} aria-hidden="true"/></a>}
         </article>)}
       </div>
-    </section>
-
-    <section aria-labelledby="readiness-heading" className="brief-notes">
-      <div className="section-row">
-        <div><h2 id="readiness-heading">In the working notes</h2><p>Operational checks do not substitute for evaluator evidence.</p></div>
-        <LinkArrow href={tasksLink}>Search the fieldbook</LinkArrow>
-      </div>
-      <div className="paper signal-grid">
+      <div className="mt-4"><LinkArrow href="#runs">Read the run inventory</LinkArrow></div>
+      <div className="paper signal-grid mt-4">
         <article><ShieldCheck aria-hidden="true"/><div><h3>Principal Engineer Mentor</h3>
-          <p>{evidence.mentor.passed}/{evidence.mentor.total} fixture tests passed across {evidence.mentor.modules} coverage areas; four independent verdicts.</p></div></article>
+          <p>{evidence.mentor.passed}/{evidence.mentor.total} fixture tests passed across {evidence.mentor.modules} coverage areas; four independent verdicts.</p>
+          {book.factoryEvidence && <p>Synthetic leakage audit: {book.factoryEvidence.leakage.matches} matches across {book.factoryEvidence.leakage.checkedTaskIds} task IDs and {book.factoryEvidence.leakage.checkedPrivateTerms} private terms.</p>}</div></article>
         <article><Cpu aria-hidden="true"/><div><h3>H7 package</h3>
           <p>{evidence.submission.present}/{evidence.submission.total} package checks. No freeze, submission or gate decision implied.</p></div></article>
         <article><Database aria-hidden="true"/><div><h3>Knowledge Vault</h3>
-          <p>{evidence.vault.cards} documented cards and {evidence.vault.markdownFiles} Markdown files. A ten-stream plan is tracked separately.</p></div></article>
+          <p>{evidence.vault.cards} documented cards and {evidence.vault.markdownFiles} Markdown files. Inventory does not establish runtime adoption.</p>
+          <details className="mt-1"><summary className="cursor-pointer">Corpus workstreams</summary><p>{book.streams.join(" · ")}</p></details></div></article>
         <article><Server aria-hidden="true"/><div><h3>Azure runner</h3>
           <p>{evidence.runner.size ?? "Size not verified"}. Last power report: {evidence.runner.power} · {utc(evidence.runner.checkedAt)}. Not a worker heartbeat.</p></div></article>
       </div>

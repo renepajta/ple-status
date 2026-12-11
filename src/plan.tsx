@@ -110,7 +110,7 @@ export function Plan({book, selected, edition, tasksLink}: {book: Book; selected
       </div>
       <div className="expanded-graphs">
         {book.chapters.filter(chapter => expanded.has(chapter.id)).map(chapter =>
-          <LoopGraph key={chapter.id} chapter={chapter} streams={book.streams} selected={selected} fold={() => toggle(chapter.id, true)}/>)}
+          <LoopGraph key={chapter.id} chapter={chapter} selected={selected} fold={() => toggle(chapter.id, true)}/>)}
       </div>
       <div className="plan-margin">
         <span><GitBranch size={16} aria-hidden="true"/> Diagnose anchors and post-score open-wave misses. No holdout feedback.</span>
