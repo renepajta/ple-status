@@ -16,9 +16,11 @@ import {
 import {provisionalRings, validateRingPlan, validateRings} from "../site/rings.mjs";
 import {validateActivity, validateEvidence, validateRuns} from "../site/schema.mjs";
 import {retiredSteps} from "../site/workflow.mjs";
+import {withLiveBenchmarkScores} from "../site/benchmarks.mjs";
 
 const root = new URL("../", import.meta.url);
-const book = readFieldbook(root);
+const publishedBook = readFieldbook(root);
+const book = {...publishedBook, activity: publishedBook.activity.filter(run => run.kind !== "open")};
 const evidence = readJson(new URL("site/evidence.json", root));
 const initial = {schema: 1, revision: 0, updates: {}};
 const event = {
@@ -81,7 +83,7 @@ test("benchmark observation reports survive build inputs and feed round-trips wi
     const loaded = readFieldbook(temporaryRoot);
     assert.deepEqual(loaded.benchmarkObservations, report);
     assert.deepEqual(parseFeed(JSON.parse(JSON.stringify(loaded))).benchmarkObservations, report);
-    assert.deepEqual(computeOpen21Benchmarks(loaded).summary, computeOpen21Benchmarks(book).summary);
+    assert.deepEqual(computeOpen21Benchmarks(loaded).summary, computeOpen21Benchmarks(publishedBook).summary);
     // Minimal report omitting optional interview signal fields also round-trips cleanly.
     const minimalReport = {
       ...report,
@@ -163,9 +165,11 @@ test("three brief views separate progression, tasks, provenance and live cost te
     const {Benchmarks} = await server.ssrLoadModule("/src/benchmarks.tsx");
     const payload = {
       schema_version: 1, vm_size: "Standard_D48s_v5", vcpus: 48, ram_gib: 188,
-      status: "running", cycle: "Example sweep", model_name: "Pinned solver", solve_effort: "high", fix_effort: "medium",
+      status: "running", cycle: "Example F20 sweep", model_name: "Pinned solver", solve_effort: "high", fix_effort: "medium",
       captured_at_utc: "2026-12-15T16:00:00Z",
-      lanes: ["roof-deck-design", "engineers-estimate-check"].map(lane => ({
+      lanes: ["roof-deck-design", "engineers-estimate-check"].map((lane, i) => ({
+        score_a: i ? 0.230769 : 0, score_ab: i ? 0.230769 : 1,
+        repair_outcome: i ? "noop_reuses_a" : "repaired_gain",
         lane, discipline: "Engineering", mode: cohortForTask(lane), stage: 1, phase: "solve",
         completed_calls: 2, cumulative_input_tokens: 1000, cumulative_output_tokens: 500, compactions: 0,
         stage_wall_sec: 5, total_wall_sec: 10, queue_sec: 0, model_sec: 5, tool_sec: 0,
@@ -203,6 +207,9 @@ test("three brief views separate progression, tasks, provenance and live cost te
       book, edition: "test", page: "live", liveTelemetry: {telemetry, endpointConfigured: true, connected: true},
     }));
     assert.match(live, /data-live-view="compact"/);
+    assert.match(live, /0.0% → 100.0% \(\+100.0 pp\)/);
+    assert.match(live, /23.1% \(reused A\)/);
+    assert.match(live, /Live Scored Mean \[A\+B\][\s\S]*61.5%[\s\S]*2\/21 done/);
     assert.match(live, /data-live-view-toggle="compact" aria-pressed="true"/);
     assert.match(live, /data-live-view-toggle="full" aria-pressed="false"/);
     assert.match(live, /File Rooms: 1 \/ 13.*MCP Rooms: 1 \/ 8/);
@@ -212,13 +219,19 @@ test("three brief views separate progression, tasks, provenance and live cost te
     const matrix = renderToStaticMarkup(createElement(Benchmarks, {book, edition: "test", page: "tasks"}));
     assert.equal((matrix.match(/data-benchmark-row=/g) ?? []).length, 21);
     assert.equal((matrix.match(/data-benchmark-task-cost=/g) ?? []).length, 21);
-    assert.equal((matrix.match(/<details/g) ?? []).length, 1);
+    assert.equal((matrix.match(/<details/g) ?? []).length, 0);
     assert.match(matrix, /Historical Pre-F2.0 Attempt Inventory \(53 records\)/);
+    assert.match(matrix, /36.32%[\s\S]*35.04%/);
+    const liveMatrix = renderToStaticMarkup(createElement(Benchmarks, {
+      book, edition: "test", page: "tasks", liveTelemetry: {telemetry, endpointConfigured: true, connected: true},
+    }));
+    assert.match(liveMatrix, /Live F2.0/);
+    assert.match(liveMatrix, /data-task="roof-deck-design"[\s\S]*?0.00%[\s\S]*?100.0%/);
     assert.match(matrix, /8 Sealed Holdouts/);
     assert.doesNotMatch(matrix, /data-stage-card|data-live-runner|data-benchmark-observations/);
     const liveHeader = live.match(/<table class="bench-table live-lanes-table"><thead>(.*?)<\/thead>/)?.[1];
     assert(liveHeader);
-    assert.equal((liveHeader.match(/<th(?: |>)/g) ?? []).length, 5);
+    assert.equal((liveHeader.match(/<th(?: |>)/g) ?? []).length, 6);
     const absent = renderToStaticMarkup(createElement(Benchmarks, {
       book: parseFeed({...book, benchmarkObservations: null}), edition: "test",
     }));
@@ -227,6 +240,65 @@ test("three brief views separate progression, tasks, provenance and live cost te
   } finally {
     await server.close();
   }
+});
+
+test("live scores decode relay-v1 envelopes, normalize percentages and exclude unmeasured or sealed lanes", () => {
+  const payload = {
+    schema_version: 1, status: "running", cycle: "F20 (1968399)", captured_at_utc: "2026-12-15T20:00:00Z",
+    lanes: [
+      {lane: "data-center-site-model", phase: "s1:0.000000:1.000000:v"},
+      {lane: "pre-application-capacity-response", phase: "s1:0.230769:0.230769:n"},
+      {lane: "roof-deck-design", score_a: 0, score_ab: 0, repair_outcome: "repaired_verified"},
+      {lane: "wind-diaphragm-shear", score_a: 50, score_ab: 75, repair_outcome: "repaired_gain"},
+      {lane: "foundation-strategy", score_a: 1, score_ab: 1, ab_measured: false},
+      {lane: "frame-extension-method", score_ab: NaN},
+      {lane: book.rings.sealedHoldout[0], score_a: 1, score_ab: 1},
+      {lane: "unknown-task", score_a: 1, score_ab: 1},
+    ], totals: {scored_count: 21, scored_mean_ab: 1},
+  };
+  const telemetry = mergeLiveTelemetrySnapshot(null, payload, Date.parse(payload.captured_at_utc), {sealedIds: book.rings.sealedHoldout});
+  assert.equal(telemetry.lanes.length, 6);
+  assert.equal(telemetry.totals.scored_count, 4);
+  assert.equal(telemetry.totals.scored_mean_ab, 0.495192);
+  assert.equal(telemetry.lanes[1].repair_outcome, "clean_verified");
+  assert.equal(telemetry.lanes[3].score_ab, 0.75);
+  const projected = withLiveBenchmarkScores(book, telemetry);
+  const view = computeOpen21Benchmarks(projected);
+  assert.equal(view.summary.scoredCount, 4);
+  assert.equal(view.rows.find(row => row.id === "data-center-site-model").snapshotAScore, 0);
+  assert.equal(view.rows.find(row => row.id === "pre-application-capacity-response").cellStateAB.reusesSnapshotA, true);
+  assert.equal(computeOpen21Benchmarks(projected, {arm: "control"}).summary.scoredCount, 0);
+  const trends = computeScoreTrends(projected);
+  const live = trends.open21Sweeps.find(point => point.id === "live-f20");
+  assert.equal(live.state, "partial");
+  assert.equal(live.scoredCount, 4);
+  assert.equal(live.afterMean, 0.495192);
+  for (const invalid of [{...telemetry, isStale: true}, {...telemetry, standby: true},
+    {...telemetry, cycle: "F21 new bundle"}, {...telemetry, ageSec: 181}]) {
+    assert.equal(withLiveBenchmarkScores(book, invalid), book);
+  }
+  const stale = mergeLiveTelemetrySnapshot(null, payload, Date.parse(payload.captured_at_utc) + 181000);
+  assert.equal(stale.isStale, true);
+  const completed = mergeLiveTelemetrySnapshot(null, {...payload, status: "completed"}, Date.parse(payload.captured_at_utc));
+  assert.equal(completed.standby, false);
+  assert.equal(completed.totals.scored_count, 4);
+  assert.equal(validateLiveTelemetryPayload({...payload, lanes: [payload.lanes[0], payload.lanes[0]]}), null);
+  const abOnly = mergeLiveTelemetrySnapshot(null, {...payload, lanes: [
+    {lane: "data-center-site-model", phase: "s1:x:0.500000:v"},
+    {lane: "roof-deck-design", score_a: 0.8, score_ab: 0.2, repair_outcome: "repaired_regressed"},
+    {lane: "wind-diaphragm-shear", score_a: 0, score_ab: 0, repair_outcome: "repaired_neutral"},
+  ]}, Date.parse(payload.captured_at_utc));
+  assert.equal(abOnly.totals.scored_count, 3);
+  const abRow = computeOpen21Benchmarks(withLiveBenchmarkScores(book, abOnly)).rows.find(row => row.id === "data-center-site-model");
+  assert.equal(abRow.snapshotAScore, null);
+  assert.equal(abRow.finalABScore, 0.5);
+  assert.equal(abRow.repairDelta, null);
+  assert.equal(abRow.cellStateAB.displayValue, "50.0%");
+  assert.equal(abRow.cellStateA.state, "unmeasured_hold");
+  const explicitNull = validateLiveTelemetryPayload({...payload, lanes: [
+    {...payload.lanes[0], score_a: null, score_ab: null},
+  ]});
+  assert.equal(explicitNull.totals.scored_count, 0);
 });
 
 test("run provenance distinguishes loop changes, preserves candidate pins and records the verified canary", () => {

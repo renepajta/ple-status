@@ -190,6 +190,25 @@ class SyncBenchmarkTests(unittest.TestCase):
         )
         return run_dir
 
+    def test_scores_only_preserves_observations_and_dry_run_is_read_only(self) -> None:
+        run_dir = self._sample_run_dir("canary2-f20-example")
+        (run_dir / "benchmark_observations.json").unlink()
+        obs_target = self.fieldbook / "site" / "benchmark_observations.json"
+        obs_target.write_text('{"existing":"preserved"}', encoding="utf-8")
+        activity_target = self.fieldbook / "site" / "activity.json"
+        before = activity_target.read_bytes()
+        receipt = sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook, scores_only=True, dry_run=True)
+        self.assertEqual(activity_target.read_bytes(), before)
+        self.assertEqual(receipt["scored_open_tasks"], 20)
+        self.assertEqual(receipt["updated_files"], ["site/activity.json"])
+        sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook, scores_only=True)
+        self.assertEqual(obs_target.read_text(encoding="utf-8"), '{"existing":"preserved"}')
+        runs = json.loads(activity_target.read_text(encoding="utf-8"))
+        self.assertIn("Canary", runs[-1]["factoryLoop"])
+        for kwargs in ({"observations_only": True}, {"clear": True}):
+            with self.assertRaises(BenchmarkSyncError):
+                sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook, scores_only=True, **kwargs)
+
     def test_single_command_sync_enriches_interviews_and_projects_four_cell_states(self) -> None:
         run_dir = self._sample_run_dir()
         prior_activity = json.loads((self.fieldbook / "site" / "activity.json").read_text(encoding="utf-8"))

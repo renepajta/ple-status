@@ -28,7 +28,9 @@ export function commandGraphHealth(graph: CommandGraph): {
 };
 export const CURRENT_PROVENANCE: RunProvenance;
 export function runProvenance(run?: object, legacyLabel?: string | null): RunProvenance;
+export function withLiveBenchmarkScores(book: Book, telemetry?: LiveTelemetryState | null): Book;
 export const REPAIR_OUTCOMES: RepairOutcome[];
+export const REUSED_A_OUTCOMES: Set<RepairOutcome>;
 export const STAGE_STATES: StageState[];
 export const CELL_STATES: BenchmarkCellState[];
 export const BENCHMARK_COHORTS: BenchmarkCohort[];

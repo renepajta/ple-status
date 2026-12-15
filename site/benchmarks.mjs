@@ -672,23 +672,22 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
         finalABDigest = entries.map(e => e.finalABDigest).join("|");
       }
 
-      const allCompletedAndScored =
+      const allCompletedAndABScored =
         runApproved &&
         entries.length > 0 &&
         entries.every(
           e =>
             e.state === "completed" &&
             SCORE_BEARING_OUTCOMES.has(e.repairOutcome) &&
-            typeof e.snapshotAScore === "number" &&
-            Number.isFinite(e.snapshotAScore) &&
             typeof e.finalABScore === "number" &&
             Number.isFinite(e.finalABScore),
         );
 
-      if (allCompletedAndScored) {
-        snapshotAScore = meanOf(entries.map(e => e.snapshotAScore));
+      if (allCompletedAndABScored) {
+        snapshotAScore = entries.every(e => typeof e.snapshotAScore === "number" && Number.isFinite(e.snapshotAScore))
+          ? meanOf(entries.map(e => e.snapshotAScore)) : null;
         finalABScore = meanOf(entries.map(e => e.finalABScore));
-        repairDelta = round6(finalABScore - snapshotAScore);
+        repairDelta = snapshotAScore === null ? null : round6(finalABScore - snapshotAScore);
         if (entries.some(e => e.repairOutcome === "rolled_back_to_A")) {
           repairOutcome = "rolled_back_to_A";
         } else if (entries.some(e => e.repairOutcome === "repaired_verified")) {
@@ -1144,6 +1143,44 @@ function nonNegInt(val, fallback = 0) {
   return Number.isInteger(val) && val >= 0 ? val : Math.max(0, Math.floor(nonNegNum(val, fallback)));
 }
 
+function normalizedScore(value) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100
+    ? value > 1 ? value / 100 : value : null;
+}
+
+function normalizedRepairOutcome(outcome) {
+  if (["noop_reuses_a", "rollback_reuses_a"].includes(outcome)) {
+    return outcome === "noop_reuses_a" ? "clean_verified" : "rolled_back_to_A";
+  }
+  if (["repaired_gain", "repaired_regression", "repaired_unchanged", "repaired_regressed",
+    "repaired_neutral", "repaired_unmeasured_a"].includes(outcome)) return "repaired_verified";
+  if (outcome === "unmeasured_hold") return "hold";
+  return REPAIR_OUTCOMES.includes(outcome) ? outcome : "pending";
+}
+
+export function withLiveBenchmarkScores(book, telemetry) {
+  if (!telemetry || telemetry.standby || telemetry.isStale ||
+      telemetry.ageSec > LIVE_TELEMETRY_STALE_SEC ||
+      !/f20|f2\.0/i.test(telemetry.cycle ?? "") ||
+      !/f20|f2\.0/i.test(telemetry.harnessBundle?.label ?? "")) return book;
+  const allowed = new Set([...(book.rings.anchor ?? []), ...(book.rings.openWave ?? [])]);
+  const sealed = new Set(book.rings.sealedHoldout ?? []);
+  const entries = telemetry.lanes.filter(lane => allowed.has(lane.lane) && !sealed.has(lane.lane) &&
+    lane.score_ab != null && SCORE_BEARING_OUTCOMES.has(lane.repair_outcome))
+    .map(lane => ({
+      task: lane.lane, arm: "candidate", state: "completed",
+      snapshotAScore: lane.score_a, finalABScore: lane.score_ab,
+      repairOutcome: lane.repair_outcome, compactions: lane.compactions,
+      inputTokens: lane.cumulative_input_tokens, outputTokens: lane.cumulative_output_tokens,
+      calls: lane.completed_calls,
+    }));
+  if (!entries.length) return book;
+  return {...book, activity: [...book.activity, {
+    ...runProvenance(telemetry), id: "live-f20", kind: "open", state: "completed",
+    at: telemetry.captured_at_utc, trials: [], abBenchmarks: entries,
+  }]};
+}
+
 export function validateLiveTelemetryPayload(payload, sealedIds = []) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return null;
@@ -1151,7 +1188,7 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
   if (payload.schema_version !== 1) {
     return null;
   }
-  if (payload.status !== "running" && payload.status !== "idle") {
+  if (!["running", "idle", "completed"].includes(payload.status)) {
     return null;
   }
   if (typeof payload.captured_at_utc !== "string" || Number.isNaN(Date.parse(payload.captured_at_utc))) {
@@ -1173,20 +1210,32 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
     if (sealedSet.has(laneId)) {
       continue;
     }
+    if (!LIVE_MCP_SET.has(laneId) && !STANDALONE_SET.has(laneId)) continue;
+    if (lanes.some(lane => lane.lane === laneId)) return null;
     const mode =
       raw.mode === "live-mcp" || raw.mode === "standalone"
         ? raw.mode
         : cohortForTask(laneId);
     const stageNum = Number.isInteger(raw.stage) && raw.stage >= 0 && raw.stage <= 5 ? raw.stage : 0;
     const compactions = nonNegInt(raw.compactions, 0);
+    // Relay-v1 compatibility envelope; direct score keys take precedence.
+    const encoded = typeof raw.phase === "string"
+      ? raw.phase.match(/^s1:(0\.\d{6}|1\.000000|x):(0\.\d{6}|1\.000000):([vnr])$/) : null;
+    const repairOutcome = normalizedRepairOutcome(raw.repair_outcome ??
+      (encoded ? {v: "repaired_verified", n: "clean_verified", r: "rolled_back_to_A"}[encoded[3]] : null));
     lanes.push({
+      score_a: raw.a_measured === false ? null : normalizedScore(Object.hasOwn(raw, "score_a") ? raw.score_a
+        : encoded && encoded[1] !== "x" ? Number(encoded[1]) : null),
+      score_ab: raw.ab_measured === false || repairOutcome === "hold" ? null
+        : normalizedScore(Object.hasOwn(raw, "score_ab") ? raw.score_ab : encoded ? Number(encoded[2]) : null),
+      repair_outcome: repairOutcome,
       lane: laneId,
       discipline: typeof raw.discipline === "string" && raw.discipline ? raw.discipline : disciplineForTask(laneId),
       mode,
       modeBadge: cohortMeta(mode),
       stage: stageNum,
       stageMeta: liveStageMeta(stageNum),
-      phase: typeof raw.phase === "string" && raw.phase ? raw.phase : "solve",
+      phase: encoded ? "completed" : typeof raw.phase === "string" && raw.phase ? raw.phase : "solve",
       completed_calls: nonNegInt(raw.completed_calls, 0),
       cumulative_input_tokens: nonNegInt(raw.cumulative_input_tokens, 0),
       cumulative_output_tokens: nonNegInt(raw.cumulative_output_tokens, 0),
@@ -1204,6 +1253,7 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
   }
 
   const rawTotals = payload.totals;
+  const scored = lanes.filter(lane => lane.score_ab !== null);
   const totalCompactions = nonNegInt(rawTotals.compactions, 0);
   const text = value => typeof value === "string" && value.trim() ? value.trim() : null;
   const factoryLoop = text(payload.factory_loop) ?? "Open21-AB-v2 · Dual-Snapshot A→A+B · 14-Lane LPT";
@@ -1246,6 +1296,8 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
       compactions: totalCompactions,
       host_cpu_pct: nonNegNum(rawTotals.host_cpu_pct, 0),
       host_ram_used_gib: nonNegNum(rawTotals.host_ram_used_gib, 0),
+      scored_count: scored.length,
+      scored_mean_ab: meanOf(scored.map(lane => lane.score_ab)),
     },
   };
 }
@@ -1337,13 +1389,15 @@ export function mergeLiveTelemetrySnapshot(prevState, nextPayload, nowMs = Date.
       ),
       host_cpu_pct: normalized.totals.host_cpu_pct,
       host_ram_used_gib: normalized.totals.host_ram_used_gib,
+      scored_count: normalized.totals.scored_count,
+      scored_mean_ab: normalized.totals.scored_mean_ab,
     };
 
     return {
       ...normalized,
       cycleKey,
       ageSec,
-      isStale: false,
+      isStale: ageSec > LIVE_TELEMETRY_STALE_SEC,
       standby: false,
       lanes: visibleLanes,
       totals: retainedTotals,
@@ -1414,7 +1468,8 @@ export function computeScoreTrends(book = {}) {
   const runInventory = Array.isArray(book?.runs) ? book.runs : [];
 
   const openRuns = activityList
-    .filter(run => run && run.kind === "open" && run.state === "completed")
+    .filter(run => run && run.kind === "open" && run.state === "completed" &&
+      !/canary/i.test(run.factoryLoop ?? ""))
     .slice()
     .sort((a, b) => String(a.at ?? "").localeCompare(String(b.at ?? "")) || String(a.id ?? "").localeCompare(String(b.id ?? "")));
 
@@ -1447,7 +1502,7 @@ export function computeScoreTrends(book = {}) {
   const unlabelledRuns = openRuns.filter(run => !sweepCode(run));
   const assigned = new Set();
   const scheduled = plannedSweeps.map(slot => {
-    const run = openRuns.find(run => sweepCode(run) === slot.code) ?? unlabelledRuns.shift() ?? null;
+    const run = openRuns.filter(run => sweepCode(run) === slot.code).at(-1) ?? unlabelledRuns.shift() ?? null;
     if (run) assigned.add(run.id);
     return {...slot, run};
   });
@@ -1524,7 +1579,7 @@ export function computeScoreTrends(book = {}) {
       label: slot.label,
       subtitle: slot.subtitle,
       scope: "open21",
-      state: scoredCount > 0 ? "completed" : "pending_gate",
+      state: scoredCount > 0 ? matchedRun.id === "live-f20" && scoredCount < openCount ? "partial" : "completed" : "pending_gate",
       timestamp: matchedRun.at ?? null,
       beforeMean,
       afterMean,
@@ -1699,18 +1754,29 @@ export function computeScoreTrends(book = {}) {
     });
   });
 
+  const canaryRun = activityList.filter(run => run.kind === "open" && /canary/i.test(run.factoryLoop ?? ""))
+    .sort((a, b) => String(a.at).localeCompare(String(b.at))).at(-1);
+  const canaryScores = canaryRun ? computeOpen21Benchmarks({...book, activity: [canaryRun]}).summary : null;
   const canary = {
     ...CURRENT_PROVENANCE,
     factoryLoop: "Open21-AB-v2 (Dual-Snapshot A→A+B · ReplayAgent)",
     harnessBundle: {...CURRENT_PROVENANCE.harnessBundle,
       label: "FreeHand-5Stage F2.0 (1968399 · Modalities v2 + Physics Stage-0)"},
-    id: "canary-f20-20261215", code: "Canary F2.0", scope: "2/2 open tasks · stratified canary",
+    id: "canary-f20-20261215", code: "Canary F2.0", scope: "2/2 canary · not Open-21",
     timestamp: "2026-12-15T17:09:00Z", state: "completed",
-    beforeMean: 0.1154, afterMean: 0.6154, deltaMean: 0.5,
+    beforeMean: canaryScores?.beforeRepairMean ?? 0.1154,
+    afterMean: canaryScores?.afterRepairMean ?? 0.6154, deltaMean: canaryScores?.netRepairDeltaMean ?? 0.5,
     estCostUsd: 6.08, compactions: 0,
     note: "data-center-site-model 0% → 100% · $6.08 est. · Compactions = 0; probe, not full-ring evidence.",
   };
   const milestones = [
+    ...anchorProbes.filter(probe => probe.isFullAnchor8 && probe.controlMean !== null).map(probe => ({
+      ...probe, id: `${probe.id}-control`, code: probe.controlLabel,
+      ...runProvenance({}, probe.controlLabel),
+      scope: `${probe.comparableCount}/${probe.totalTasks} anchors · single-snapshot H2H control`,
+      beforeMean: null, afterMean: probe.controlMean, deltaMean: null,
+      note: `Measured ${probe.controlLabel} control arm from ${probe.label}; not a repair checkpoint.`,
+    })),
     ...anchorProbes.map(probe => ({
       ...probe, scope: `${probe.scoredCount}/${probe.totalTasks} anchors · single-snapshot${probe.isPaired ? " H2H" : ""}`,
       beforeMean: null, afterMean: probe.candidateMean, deltaMean: null,

@@ -1,5 +1,143 @@
 [
   {
+    "factoryLoop": "Open21-AB-v2 (Dual-Snapshot A→A+B · ReplayAgent) · Canary",
+    "harnessBundle": {
+      "label": "freehand-opus-candidate-f20",
+      "commit": "196839925ca9bb4748de0c1c14879a87ce50b423",
+      "image": "plebench-serve:481fd8f9dde4213c",
+      "packs": []
+    },
+    "modelConfig": {
+      "model": "Not recorded",
+      "solveEffort": "Not recorded",
+      "fixEffort": "Not recorded"
+    },
+    "id": "activity-59a731daf7c4ff5c",
+    "kind": "open",
+    "wave": null,
+    "state": "completed",
+    "at": "2026-12-15T17:09:23Z",
+    "trials": [
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "data-center-site-model",
+        "release": null,
+        "state": "completed",
+        "at": "2026-12-15T17:09:23Z",
+        "seconds": 1094.165,
+        "dispatches": null,
+        "tools": null,
+        "checks": null,
+        "score": 1,
+        "kb": "ready",
+        "toolkit": "observed"
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "pre-application-capacity-response",
+        "release": null,
+        "state": "completed",
+        "at": "2026-12-15T17:09:23Z",
+        "seconds": 1669.374,
+        "dispatches": null,
+        "tools": null,
+        "checks": null,
+        "score": 0.230769,
+        "kb": "ready",
+        "toolkit": "observed"
+      }
+    ],
+    "stageTelemetry": {
+      "currentStage": 5,
+      "compactions": 0,
+      "compactionViolation": false,
+      "zeroCompactionBadge": "verified_zero_compactions",
+      "atomicRollback": "clean_locked",
+      "stages": [
+        {
+          "stage": 0,
+          "name": "Compile",
+          "state": "completed",
+          "seconds": null,
+          "compactions": 0
+        },
+        {
+          "stage": 1,
+          "name": "Solve (Snapshot A)",
+          "state": "completed",
+          "seconds": null,
+          "compactions": 0
+        },
+        {
+          "stage": 2,
+          "name": "Mechanical Check",
+          "state": "completed",
+          "seconds": null,
+          "compactions": 0
+        },
+        {
+          "stage": 3,
+          "name": "Surgical Repair",
+          "state": "completed",
+          "seconds": null,
+          "compactions": 0
+        },
+        {
+          "stage": 4,
+          "name": "Source-Arbitrated Review",
+          "state": "completed",
+          "seconds": null,
+          "compactions": 0
+        },
+        {
+          "stage": 5,
+          "name": "Regression Lock (Final A+B)",
+          "state": "completed",
+          "seconds": 1672.5,
+          "compactions": 0
+        }
+      ]
+    },
+    "abBenchmarks": [
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "data-center-site-model",
+        "state": "completed",
+        "snapshotAScore": 0,
+        "finalABScore": 1,
+        "repairDelta": 1,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "repaired_verified",
+        "stageTelemetry": null,
+        "inputTokens": 414279,
+        "outputTokens": 74818,
+        "calls": 20
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "pre-application-capacity-response",
+        "state": "completed",
+        "snapshotAScore": 0.230769,
+        "finalABScore": 0.230769,
+        "repairDelta": 0,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "clean_verified",
+        "stageTelemetry": null,
+        "inputTokens": 2156459,
+        "outputTokens": 74067,
+        "calls": 53
+      }
+    ]
+  },
+  {
     "id": "activity-c2000130690ad514",
     "kind": "anchor",
     "wave": null,

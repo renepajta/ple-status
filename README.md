@@ -1,5 +1,24 @@
 # PLE Status Fieldbook
 
+Live scores retain measured zeroes and distinguish reused A from independent
+repair grading. The Live Runner and Tasks matrix refresh completed pairs every
+five seconds; partial Open-21 means always show their `N/21` denominator.
+Anchor-8, two-task canary and Open-21 evidence remain separate.
+
+Telemetry publishes normalized `score_a`, `score_ab`, `repair_outcome` lane keys
+and `scored_mean_ab`, `scored_count` totals. The deployed relay-v1 allowlist
+currently strips new keys. For compatibility, completed lanes also carry the
+strict phase envelope `s1:<A to six decimals>:<AB to six decimals>:<v|n|r>`
+(`v` = independently graded, `n` = reused A, `r` = rollback; `x` replaces an
+unmeasured A). The client decodes
+this public-only envelope and computes the completed mean from validated open
+lanes; direct score keys take precedence when the relay supports them.
+No authentication or relay safety checks are bypassed.
+
+`python3 scripts/sync_benchmark_to_fieldbook.py RUN_DIR --scores-only --dry-run`
+validates measured summary pairs without requiring an observations report.
+Omit `--dry-run` to persist scores while preserving existing observations.
+
 A read-only competition fieldbook for the development task matrix, public evaluator results, research plan, and next decision. Built from original Vite, React, TypeScript, Tailwind, Lucide, and locally bundled Figtree components. It follows the publication pattern of the public [PLE Status Fieldbook](https://erjadi.github.io/ple-status/) without using its source, data, or assets.
 
 The **Arena & matched** view keeps fictional check counts and executed open-ring replicas separate from the historical dev-set matrix. The banner reports recent activity, not process liveness: an old heartbeat is shown as stale. Staged knowledge is not proof of retrieval or runtime qualification.

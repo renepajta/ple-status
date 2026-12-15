@@ -704,12 +704,15 @@ def sync_benchmark_to_fieldbook(
     ab_summary_path: Path | None = None,
     blind_interviews_path: Path | None = None,
     observations_only: bool = False,
+    scores_only: bool = False,
     arm: str = "candidate",
     explicit_at: str | None = None,
     clear: bool = False,
     dry_run: bool = False,
 ) -> dict[str, Any]:
     root = root.resolve()
+    if scores_only and (observations_only or clear):
+        raise BenchmarkSyncError("--scores-only cannot be combined with --observations-only or --clear")
     open_ordered, open_ids, sealed_ids = _load_rings(root)
     obs_target = root / "site" / "benchmark_observations.json"
     activity_target = root / "site" / "activity.json"
@@ -741,9 +744,17 @@ def sync_benchmark_to_fieldbook(
     else:
         obs_source = source
 
-    raw_obs = _read_json(obs_source, "benchmark_observations.json")
+    raw_ab = _read_json(ab_summary_path, "benchmarks_ab_summary.json") if ab_summary_path is not None and not observations_only else None
+    raw_obs = ({
+        "schema": SCHEMA_ID,
+        "run_id": raw_ab.get("run_id") if isinstance(raw_ab, dict) else None,
+        "recipe": raw_ab.get("recipe") if isinstance(raw_ab, dict) else None,
+        "observations": [], "interviews": [],
+    } if scores_only else _read_json(obs_source, "benchmark_observations.json"))
+    if scores_only and raw_ab is None:
+        raise BenchmarkSyncError("--scores-only requires benchmarks_ab_summary.json")
     blind_signals: dict[str, dict[str, Any]] | None = None
-    if blind_interviews_path is not None:
+    if blind_interviews_path is not None and not scores_only:
         raw_interviews = _read_json(blind_interviews_path, "blind_interviews_21.json")
         blind_signals = _extract_blind_interview_signals(
             raw_interviews,
@@ -764,8 +775,7 @@ def sync_benchmark_to_fieldbook(
     merged_activity: list[dict[str, Any]] | None = None
 
     if ab_summary_path is not None and not observations_only:
-        raw_ab = _read_json(ab_summary_path, "benchmarks_ab_summary.json")
-        at_utc = _resolve_iso_utc(explicit_at, raw_ab if isinstance(raw_ab, dict) else None, obs_source)
+        at_utc = _resolve_iso_utc(explicit_at, raw_ab if isinstance(raw_ab, dict) else None, ab_summary_path if scores_only else obs_source)
         open_run = build_open_activity_run(
             raw_ab,
             expected_run_id=validated_obs["run_id"],
@@ -775,6 +785,8 @@ def sync_benchmark_to_fieldbook(
             arm=arm,
             at_utc=at_utc,
         )
+        if scores_only and "canary" in validated_obs["run_id"].lower():
+            open_run["factoryLoop"] += " · Canary"
         existing_activity = _read_json(activity_target, "site/activity.json")
         merged_activity = merge_activity_run(existing_activity, open_run)
         updated_activity_id = open_run["id"]
@@ -782,7 +794,8 @@ def sync_benchmark_to_fieldbook(
         unmeasured_tasks = sum(1 for item in open_run["abBenchmarks"] if item["state"] != "completed")
 
     if not dry_run:
-        _atomic_write_json(obs_target, validated_obs)
+        if not scores_only:
+            _atomic_write_json(obs_target, validated_obs)
         if merged_activity is not None:
             _atomic_write_json(activity_target, merged_activity)
 
@@ -798,7 +811,7 @@ def sync_benchmark_to_fieldbook(
         "scored_open_tasks": scored_tasks,
         "unmeasured_open_tasks": unmeasured_tasks,
         "updated_files": [
-            "site/benchmark_observations.json",
+            *([] if scores_only else ["site/benchmark_observations.json"]),
             *(["site/activity.json"] if merged_activity is not None else []),
         ],
     }
@@ -838,6 +851,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Sync only site/benchmark_observations.json without modifying site/activity.json",
     )
     parser.add_argument(
+        "--scores-only",
+        action="store_true",
+        help="Sync measured pairs from benchmarks_ab_summary.json without requiring or changing observations",
+    )
+    parser.add_argument(
         "--arm",
         choices=("candidate", "control"),
         default="candidate",
@@ -867,6 +885,7 @@ def main(argv: list[str] | None = None) -> int:
             ab_summary_path=args.ab_summary,
             blind_interviews_path=args.blind_interviews,
             observations_only=args.observations_only,
+            scores_only=args.scores_only,
             arm=args.arm,
             explicit_at=args.at,
             clear=args.clear,

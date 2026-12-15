@@ -93,6 +93,9 @@ export type LiveRunnerStageMeta = {
 };
 
 export type LiveTelemetryLane = {
+  score_a: number | null;
+  score_ab: number | null;
+  repair_outcome: RepairOutcome;
   lane: string;
   discipline: string;
   mode: BenchmarkCohort;
@@ -116,6 +119,8 @@ export type LiveTelemetryLane = {
 };
 
 export type LiveTelemetryTotals = {
+  scored_count: number;
+  scored_mean_ab: number | null;
   active_lanes: number;
   completed_lanes: number;
   completed_calls: number;
@@ -140,7 +145,7 @@ export type LiveTelemetryPayload = {
   vm_size: string;
   vcpus: number;
   ram_gib: number;
-  status: "running" | "idle";
+  status: "running" | "idle" | "completed";
   cycle: string;
   model_name: string;
   solve_effort: string;
@@ -178,7 +183,7 @@ export type Open21SweepTrendPoint = RunProvenance & {
   label: string;
   subtitle: string;
   scope: "open21";
-  state: "pending_gate" | "completed";
+  state: "pending_gate" | "partial" | "completed";
   timestamp: string | null;
   beforeMean: number | null;
   afterMean: number | null;

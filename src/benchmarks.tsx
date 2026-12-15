@@ -5,7 +5,7 @@ import {
   computeOpen21Benchmarks, computeScoreTrends, estimateOpusCostUsd,
   formatBenchmarkScore, formatRepairDelta, formatUsdCost, liveStageMeta,
 } from "../site/projection.mjs";
-import {CURRENT_PROVENANCE, runProvenance} from "../site/benchmarks.mjs";
+import {CURRENT_PROVENANCE, REUSED_A_OUTCOMES, runProvenance, withLiveBenchmarkScores} from "../site/benchmarks.mjs";
 import type {BenchmarkCellClassification, Book, RunProvenance} from "./model";
 import type {LiveTelemetryFeed} from "./telemetry";
 import {Badge, Empty, EvidenceTime, human, shortDuration, utc} from "./ui";
@@ -41,16 +41,17 @@ function LiveRunnerPanel({liveFeed}: {liveFeed?: LiveTelemetryFeed}) {
     <div className="live-runner-head">
       <div>
         <small>Real-Time 5-Second Telemetry{telemetry && ` · Captured ${utc(telemetry.captured_at_utc)}`}</small>
-        <h2 id="live-runner-title">Live Runner · {telemetry?.status === "running" ? telemetry.cycle : "Standby"}</h2>
+        <h2 id="live-runner-title">Live Runner · {visible ? `${telemetry.cycle}${telemetry.status === "completed" ? " · Completed" : ""}` : "Standby"}</h2>
         <p>{liveFeed?.endpointConfigured && !liveFeed.connected ? "Telemetry unavailable; retrying every 5 seconds." : telemetry?.isStale ? "Telemetry is stale; last valid snapshot shown." : "Public-safe telemetry · refreshes every 5 seconds while visible"}</p>
       </div>
       <div className="segmented" role="group" aria-label="Live runner column density">
-        <button data-live-view-toggle="compact" aria-pressed={density === "compact"} onClick={() => setDensity("compact")}>Compact (5-col)</button>
+        <button data-live-view-toggle="compact" aria-pressed={density === "compact"} onClick={() => setDensity("compact")}>Compact (6-col)</button>
         <button data-live-view-toggle="full" aria-pressed={density === "full"} onClick={() => setDensity("full")}>Full</button>
       </div>
     </div>
     <div className="live-totals-strip" data-live-totals>
       <div className="live-total-chip"><span>Active / Done Lanes</span><strong>{telemetry?.totals.active_lanes ?? 0} / {telemetry?.totals.completed_lanes ?? 0}</strong></div>
+      <div className="live-total-chip" data-live-scored-mean><span>Live Scored Mean [A+B]</span><strong>{formatBenchmarkScore(telemetry?.totals.scored_mean_ab)}</strong><small>across {telemetry?.totals.scored_count ?? 0}/21 done</small></div>
       <div className="live-total-chip"><span>Calls · Input / Output</span><strong>{telemetry?.totals.completed_calls ?? 0} · {tokens(telemetry?.totals.cumulative_input_tokens ?? 0)} / {tokens(telemetry?.totals.cumulative_output_tokens ?? 0)}</strong></div>
       <div className="live-total-chip"><span>Est. Sweep Cost (USD)</span><strong data-live-sweep-cost>{formatUsdCost(telemetry?.estCostUsd)} est.</strong></div>
       <div className="live-total-chip"><span>Zero-Compaction Gate</span><Badge tone={telemetry?.compactionViolation ? "red" : "green"}>Compactions = {telemetry?.totals.compactions ?? 0}{!telemetry && " · awaiting telemetry"}</Badge></div>
@@ -64,13 +65,18 @@ function LiveRunnerPanel({liveFeed}: {liveFeed?: LiveTelemetryFeed}) {
     </div>
     {visible && telemetry.lanes.length ? <div className="bench-table-wrap">
       <table className="bench-table live-lanes-table">
-        <thead><tr><th>Task / Room</th><th>Stage</th><th>Stage / Total Clock</th><th>Calls</th><th>Tokens · $ Est. · Compactions</th>
+        <thead><tr><th>Task / Room</th><th>Stage</th><th>Score (A → A+B)</th><th>Stage / Total Clock</th><th>Calls</th><th>Tokens · $ Est. · Compactions</th>
           {density === "full" && <><th>Queue / Model / Tool</th><th>Worker CPU / RAM</th></>}</tr></thead>
         <tbody>{telemetry.lanes.map(lane => {
           const stage = liveStageMeta(lane.stage);
           return <tr key={lane.lane} data-live-lane={lane.lane}>
             <th scope="row">{human(lane.lane)}<small className="row-sub">{cohortMeta(lane.mode).shortLabel} · {lane.discipline}</small></th>
             <td><span className={`stage-pill ${stage.pillClass}`} data-stage-pill={stage.stage}>{stage.shortLabel}</span></td>
+            <td data-live-score>{lane.score_ab !== null ? <strong className={REUSED_A_OUTCOMES.has(lane.repair_outcome) ? "live-score-reused" : "live-score-verified"}>
+              {REUSED_A_OUTCOMES.has(lane.repair_outcome)
+                ? `${(lane.score_ab * 100).toFixed(1)}% (reused A)`
+                : `${lane.score_a === null ? "N/E" : `${(lane.score_a * 100).toFixed(1)}%`} → ${(lane.score_ab * 100).toFixed(1)}% (${formatRepairDelta(lane.score_a === null ? null : lane.score_ab - lane.score_a)})`}
+            </strong> : "In progress…"}</td>
             <td>{shortDuration(lane.stage_wall_sec)} / {shortDuration(lane.total_wall_sec)}</td>
             <td>{lane.completed_calls}</td>
             <td>{tokens(lane.cumulative_input_tokens)} / {tokens(lane.cumulative_output_tokens)}
@@ -92,8 +98,9 @@ function LiveRunnerPanel({liveFeed}: {liveFeed?: LiveTelemetryFeed}) {
 function Progress({book, liveTelemetry}: {book: Book; liveTelemetry?: LiveTelemetryFeed}) {
   const score = (value: number | null) => formatBenchmarkScore(value, 2);
   const lift = (value: number | null) => formatRepairDelta(value, 2);
-  const trends = useMemo(() => computeScoreTrends(book), [book]);
-  const view = useMemo(() => computeOpen21Benchmarks(book), [book]);
+  const scoredBook = useMemo(() => withLiveBenchmarkScores(book, liveTelemetry?.telemetry), [book, liveTelemetry?.telemetry]);
+  const trends = useMemo(() => computeScoreTrends(scoredBook), [scoredBook]);
+  const view = useMemo(() => computeOpen21Benchmarks(scoredBook), [scoredBook]);
   const completed = trends.milestones.filter(point => point.state === "completed" && point.beforeMean !== null && point.afterMean !== null);
   const latest = completed.at(-1)!;
   const telemetry = liveTelemetry?.telemetry;
@@ -101,7 +108,7 @@ function Progress({book, liveTelemetry}: {book: Book; liveTelemetry?: LiveTeleme
   const notes = book.benchmarkObservations;
   const latestSweep = trends.open21Sweeps.filter(point => point.state === "completed" && point.beforeMean !== null)
     .sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp))).at(-1);
-  const latestCount = latestSweep?.scoredCount ?? 2;
+  const latestCount = telemetry && !telemetry.isStale ? telemetry.totals.scored_count : latestSweep?.scoredCount ?? 2;
   const latestCost = latestSweep ? view.summary.estCostUsd : latest.estCostUsd;
   const compactions = running ? telemetry.totals.compactions : latestSweep ? view.summary.totalCompactions : 0;
   const compactionViolation = running ? telemetry.compactionViolation : view.summary.zeroCompactionViolation;
@@ -110,7 +117,7 @@ function Progress({book, liveTelemetry}: {book: Book; liveTelemetry?: LiveTeleme
     <section className="progress-summary" aria-label="Four-card progress summary">
       <article className="paper"><small>Latest Verified [A+B] Mean</small><strong>{score(latest.afterMean)}</strong>
         <span>{score(latest.beforeMean)} → {score(latest.afterMean)} · {lift(latest.deltaMean)}</span><small>{latest.code} · {latest.scope}</small></article>
-      <article className="paper"><small>Scored Coverage</small><strong>{latestCount}/21 <small>Open Tasks</small></strong><span>8 Holdouts Sealed Untouched</span><small>{latestSweep ? "Latest completed sweep" : "Verified canary only; full sweep pending"}</small></article>
+      <article className="paper"><small>Scored Coverage</small><strong>{latestCount}/21 <small>Open Tasks</small></strong><span>8 Holdouts Sealed Untouched</span><small>{running ? "Live F2.0 · completed lanes only" : latestSweep ? "Latest completed sweep" : "Verified canary only; full sweep pending"}</small></article>
       <article className="paper" data-benchmark-sweep-cost><small>Est. Sweep Cost</small><strong>{formatUsdCost(running ? telemetry.estCostUsd : latestCost)}</strong>
         <span>{running ? "Active sweep estimate · not billed usage" : latestSweep ? "Token-based estimate · not billed usage" : "$6.08 canary est. · full sweep pending"}</span>
         <Badge tone={compactionViolation ? "red" : "green"}>Compactions = {compactions ?? "N/E"} Gate</Badge></article>
@@ -124,7 +131,7 @@ function Progress({book, liveTelemetry}: {book: Book; liveTelemetry?: LiveTeleme
         {trends.milestones.map(point => <div key={point.id}>
           <strong>{point.afterMean === null ? "Pending" : score(point.afterMean)}</strong>
           <span className="milestone-track"><i style={{height: `${point.afterMean === null ? 0 : point.afterMean * 100}%`}}/></span>
-          <small>{point.code}</small>
+          <small>{point.code}<br/>{point.scope}</small>
         </div>)}
       </div>
       <div className="bench-table-wrap"><table className="bench-table milestone-ledger" data-milestone-ledger>
@@ -135,8 +142,8 @@ function Progress({book, liveTelemetry}: {book: Book; liveTelemetry?: LiveTeleme
             <th scope="row">{point.code}<small className="row-sub">{point.timestamp ? utc(point.timestamp) : "Pending"}</small></th>
             <td title={point.factoryLoop}>{point.factoryLoop.split(/[ (·]/)[0]}</td>
             <td title={`${point.harnessBundle.image} · ${point.harnessBundle.packs.join(" + ")} · ${point.modelConfig.model} ${point.modelConfig.solveEffort}/${point.modelConfig.fixEffort}`}>
-              {point.harnessBundle.label}<small className="row-sub">{point.harnessBundle.commit}</small></td>
-            <td>{point.scope}</td><td>{legacy ? "—" : score(point.beforeMean)}</td>
+              {point.harnessBundle.label}<small className="row-sub">{point.harnessBundle.commit} · {point.modelConfig.model}</small></td>
+            <td><Badge tone="stone">{point.scope}</Badge>{point.state === "partial" && <Badge tone="green">Live F2.0 · partial</Badge>}</td><td>{legacy ? "N/A · single snapshot" : score(point.beforeMean)}</td>
             <td>{score(point.afterMean)}{legacy && <small className="row-sub">Candidate · single snapshot, not A+B</small>}</td>
             <td>{lift(point.deltaMean)}</td><td><Badge tone={point.deltaType === "Loop + Harness changed" ? "amber" : "stone"}>{point.deltaType}</Badge></td>
             <td className="takeaway-cell">{point.note}</td>
@@ -164,19 +171,22 @@ function Progress({book, liveTelemetry}: {book: Book; liveTelemetry?: LiveTeleme
   </div>;
 }
 
-function TaskMatrix({book}: {book: Book}) {
+function TaskMatrix({book, liveTelemetry}: {book: Book; liveTelemetry?: LiveTelemetryFeed}) {
   const [query, setQuery] = useState("");
   const [ring, setRing] = useState("");
   const [cohort, setCohort] = useState("");
   const [discipline, setDiscipline] = useState("");
   const [state, setState] = useState("");
   const [arm, setArm] = useState<"candidate" | "control">("candidate");
-  const view = useMemo(() => computeOpen21Benchmarks(book, {arm}), [book, arm]);
+  const scoredBook = useMemo(() => withLiveBenchmarkScores(book, liveTelemetry?.telemetry), [book, liveTelemetry?.telemetry]);
+  const view = useMemo(() => computeOpen21Benchmarks(scoredBook, {arm}), [scoredBook, arm]);
   const hasControl = book.activity.some(run => run.abBenchmarks?.some(entry => entry.arm === "control"));
   const rows = view.rows.filter(row => (!query || `${row.id} ${human(row.id)}`.toLowerCase().includes(query.toLowerCase())) &&
     (!ring || row.ring === ring) && (!cohort || row.cohort === cohort) && (!discipline || row.discipline === discipline) &&
     (!state || row.cellStateAB.state === state));
   const identities = new Set(view.rows.filter(row => row.runId).map(row => JSON.stringify([row.factoryLoop, row.harnessBundle, row.modelConfig])));
+  const historical = useMemo(() => computeScoreTrends(book).milestones.filter(point =>
+    point.factoryLoop.startsWith("Hermes")), [book]);
   return <>
     <h1 id="tasks-heading">Tasks <small>21-task A → A+B &amp; $ Est. Cost Matrix</small></h1>
     <BundleStrip compact bundle={view} uniform={identities.size <= 1}/>
@@ -197,7 +207,7 @@ function TaskMatrix({book}: {book: Book}) {
       <thead><tr><th>Open Task</th><th>Room Type</th><th>Ring</th><th>Discipline</th><th>Draft [A]</th><th>Verified [A+B]</th><th>Lift</th><th>Compactions</th><th>$ Est. Cost</th></tr></thead>
       <tbody>{rows.map(row => <tr key={row.id} data-benchmark-row data-task={row.id} data-ring={row.ring} data-cohort={row.cohort} data-cell-state={row.cellStateAB.state}>
         <th scope="row" title={`${row.id} · Factory Loop: ${row.factoryLoop} · Harness Bundle: ${row.harnessBundle.label} · ${row.harnessBundle.commit} · ${row.harnessBundle.image}`}>
-          {human(row.id)}{identities.size > 1 && <small className="row-sub">{row.harnessBundle.label} · {row.harnessBundle.commit}</small>}</th>
+          {human(row.id)}{row.runId === "live-f20" ? <Badge tone="green">Live F2.0</Badge> : /canary/i.test(row.factoryLoop) && <Badge tone="blue">Canary F2.0 · 2/2 canary</Badge>}{identities.size > 1 && <small className="row-sub">{row.harnessBundle.label} · {row.harnessBundle.commit}</small>}</th>
         <td><Badge tone={row.cohortBadge.tone}>{row.cohortBadge.shortLabel}</Badge></td>
         <td>{row.ringLabel}</td><td title={row.discipline}>{row.discipline.split(" / ")[0]}</td>
         <td><Cell cell={row.cellStateA}/></td><td><Cell cell={row.cellStateAB}/></td><td>{formatRepairDelta(row.repairDelta)}</td>
@@ -210,15 +220,21 @@ function TaskMatrix({book}: {book: Book}) {
       <small>$ = token-based estimate, not billed usage · N/E ≠ zero</small>
     </div>
     <aside className="paper sealed-holdout-strip" data-sealed-holdout-strip data-cell-state="sealed_holdout"><Lock size={15}/><strong>8 Sealed Holdouts</strong> · Untouched · aggregate-only, never task rows</aside>
-    <details className="paper historical-inventory"><summary>Historical Pre-F2.0 Attempt Inventory ({book.runs.length} records)</summary>
+    <section className="paper historical-inventory" data-historical-scores><h2>Historical Pre-F2.0 Runs · Measured Scores</h2>
+      <div className="bench-table-wrap"><table className="bench-table"><thead><tr><th>Run</th><th>Score</th><th>Denominator</th><th>Harness Bundle</th><th>Model</th></tr></thead>
+        <tbody>{historical.map(point => <tr key={point.id}><th>{point.code}</th><td><strong>{formatBenchmarkScore(point.afterMean, 2)}</strong></td>
+          <td><Badge tone="stone">{point.scope}</Badge></td><td>{point.harnessBundle.label} · {point.harnessBundle.commit}</td><td>{point.modelConfig.model}</td></tr>)}</tbody>
+      </table></div>
+    </section>
+    <section className="paper historical-inventory"><h2>Historical Pre-F2.0 Attempt Inventory ({book.runs.length} records)</h2>
       <div className="bench-table-wrap"><table className="bench-table"><thead><tr><th>Task</th><th>Candidate</th><th>Factory Loop</th><th>Harness Bundle</th><th>Model</th><th>Score</th><th>State</th></tr></thead>
         <tbody>{book.runs.filter(run => !book.rings.sealedHoldout.includes(run.task)).map(run => {
           const provenance = runProvenance({}, run.version ?? run.track);
           return <tr key={run.id} data-run-card><th>{human(run.task)}</th><td>{run.version ?? run.track}</td>
-            <td>{provenance.factoryLoop}</td><td>{provenance.harnessBundle.label} · commit/image not recorded</td>
+            <td>{run.track === "hermes" ? provenance.factoryLoop : `${human(run.track)} historical · single snapshot`}</td><td>{provenance.harnessBundle.label} · commit/image not recorded</td>
             <td>{run.model ?? "Not recorded"}</td><td>{formatBenchmarkScore(run.score)}</td><td>{run.state}</td></tr>;
         })}</tbody></table></div>
-    </details>
+    </section>
   </>;
 }
 
@@ -228,7 +244,7 @@ export function Benchmarks({book, edition, page = "progress", liveTelemetry}: {
   return <div className={`page-frame benchmarks-page distilled-page ${page}-page`}>
     <EvidenceTime book={book} edition={edition}/>
     {page === "progress" ? <Progress book={book} liveTelemetry={liveTelemetry}/>
-      : page === "tasks" ? <TaskMatrix book={book}/>
+      : page === "tasks" ? <TaskMatrix book={book} liveTelemetry={liveTelemetry}/>
       : <><h1 id="live-heading">Live <small>Open-21 sweep telemetry</small></h1>
         <CommandGraphPanel graph={liveTelemetry?.telemetry?.command_graph ?? liveTelemetry?.commandGraph ?? book.command_graph}
           sealedIds={book.rings.sealedHoldout} liveConnected={Boolean(liveTelemetry?.graphConnected || (liveTelemetry?.connected && liveTelemetry.telemetry?.command_graph))}/>
