@@ -2,135 +2,75 @@
   "schema": "PLE_COMMAND_GRAPH_V1",
   "nodes": [
     {
-      "id": "session:2efc83ca-d56b-45b2-8505-507266d24650",
+      "id": "session:strategy-desktop",
       "kind": "session",
-      "session_id": "2efc83ca-d56b-45b2-8505-507266d24650",
-      "topic": "Meta-Factory",
-      "status": "persistent"
+      "topic": "strategy/desktop",
+      "label": "Desktop Strategy & Review Hub",
+      "session_id": "4e165b5c-f90b-4229-b8fa-ea7364951a58",
+      "role": "Steering",
+      "status": "active",
+      "heartbeat_age_sec": null,
+      "current_action": "Desktop Strategy & Review Hub active - remote heartbeat unavailable"
     },
     {
-      "id": "session:56954e65-39fc-46e3-a41a-910f15e246d9",
+      "id": "session:phone-checkin",
       "kind": "session",
-      "session_id": "56954e65-39fc-46e3-a41a-910f15e246d9",
-      "topic": "Persistent session 56954e65",
-      "status": "running"
+      "topic": "strategy/mobile · Phone Check-In",
+      "label": "Phone Check-In",
+      "session_id": "f11cb9e0-5fcb-46ed-bc5e-f3941f8e09b0",
+      "role": "Steering",
+      "status": "active",
+      "heartbeat_age_sec": null,
+      "current_action": "On-the-Go Steering active - session heartbeat unavailable",
+      "recent_steps": [
+        "ple-copilot-environment.service: active"
+      ]
     },
     {
-      "id": "session:6eaa648f-aa8e-458f-a176-925eb03d2f0d",
+      "id": "session:wwrs-afk",
       "kind": "session",
-      "session_id": "6eaa648f-aa8e-458f-a176-925eb03d2f0d",
-      "topic": "Persistent session 6eaa648f",
-      "status": "running"
-    },
-    {
-      "id": "session:8eea66a8-3d0b-45f7-9b06-b3ac398ed9ea",
-      "kind": "session",
-      "session_id": "8eea66a8-3d0b-45f7-9b06-b3ac398ed9ea",
-      "topic": "Persistent session 8eea66a8",
-      "status": "persistent"
-    },
-    {
-      "id": "session:98515ee0-621d-4944-bac2-0d382c8f9603",
-      "kind": "session",
-      "session_id": "98515ee0-621d-4944-bac2-0d382c8f9603",
-      "topic": "Persistent session 98515ee0",
-      "status": "running"
-    },
-    {
-      "id": "session:9d5fc35d-6084-43e9-966b-566a41ef798c",
-      "kind": "session",
-      "session_id": "9d5fc35d-6084-43e9-966b-566a41ef798c",
-      "topic": "Persistent session 9d5fc35d",
-      "status": "persistent"
-    },
-    {
-      "id": "session:cafe516f-fbb2-44c2-8fca-34874f58f5b5",
-      "kind": "session",
-      "session_id": "cafe516f-fbb2-44c2-8fca-34874f58f5b5",
-      "topic": "Persistent session cafe516f",
-      "status": "persistent"
-    },
-    {
-      "id": "session:cd8f9dfa-2c97-447f-a7dc-b9b17db48eee",
-      "kind": "session",
-      "session_id": "cd8f9dfa-2c97-447f-a7dc-b9b17db48eee",
-      "topic": "Phone Check-In",
-      "status": "persistent"
-    },
-    {
-      "id": "session:dd520b45-c786-49bf-b64a-82d7e05c160d",
-      "kind": "session",
-      "session_id": "dd520b45-c786-49bf-b64a-82d7e05c160d",
-      "topic": "Master Session",
-      "status": "blocked_steering"
-    },
-    {
-      "id": "session:ee9a6f8b-aaa4-4fac-b114-f0353541c736",
-      "kind": "session",
+      "topic": "strategy/afk · WWRS (45m)",
+      "label": "WWRS",
       "session_id": "ee9a6f8b-aaa4-4fac-b114-f0353541c736",
-      "topic": "WWRS",
-      "status": "persistent"
+      "role": "AFK Proxy",
+      "status": "active",
+      "heartbeat_age_sec": 462,
+      "current_action": "WWRS 45m AFK Proxy: last cycle completed - last tick 462s ago",
+      "recent_steps": [
+        "ple-wwrs.timer: active, enabled",
+        "WWRS 45m AFK Proxy: last cycle completed - last tick 462s ago"
+      ]
     },
     {
-      "id": "session:f50872f3-dcdd-4c97-bea0-5cd08febd13f",
+      "id": "session:meta-factory",
       "kind": "session",
-      "session_id": "f50872f3-dcdd-4c97-bea0-5cd08febd13f",
-      "topic": "Persistent session f50872f3",
-      "status": "running"
+      "topic": "ops/meta-factory",
+      "label": "Meta-Factory",
+      "session_id": "2efc83ca-d56b-45b2-8505-507266d24650",
+      "role": "Learnings Chronicler",
+      "status": "active",
+      "heartbeat_age_sec": null,
+      "current_action": "Meta-Factory 90m Chronicler: no tick recorded - last tick unknown Latest learning: Snapshot fingerprints",
+      "recent_steps": [
+        "ple-meta-playbook.timer: active, enabled",
+        "Meta-Factory 90m Chronicler: no tick recorded - last tick unknown",
+        "Latest learning: Snapshot fingerprints"
+      ]
     },
     {
-      "id": "flock:renepajta:DESKTOP-PSCVM1T",
-      "kind": "collaborator",
-      "flock": "renepajta",
-      "machine": "DESKTOP-PSCVM1T",
-      "status": "offline",
-      "epoch": 4,
-      "heartbeat_age_sec": 2951187
-    },
-    {
-      "id": "flock:renepajta:DESKTOP-HNNVR3D",
-      "kind": "collaborator",
-      "flock": "renepajta",
-      "machine": "DESKTOP-HNNVR3D",
-      "status": "offline",
-      "epoch": 4,
-      "heartbeat_age_sec": 108050
-    },
-    {
-      "id": "flock:renepajta:ple-ghcp-runner",
-      "kind": "collaborator",
-      "flock": "renepajta",
-      "machine": "ple-ghcp-runner",
-      "status": "offline",
-      "epoch": 4,
-      "heartbeat_age_sec": 3
-    },
-    {
-      "id": "flock:renepajta/work:DESKTOP-PSCVM1T",
-      "kind": "collaborator",
-      "flock": "renepajta/work",
-      "machine": "DESKTOP-PSCVM1T",
-      "status": "offline",
-      "epoch": 4,
-      "heartbeat_age_sec": 2951187
-    },
-    {
-      "id": "flock:renepajta/work:DESKTOP-HNNVR3D",
-      "kind": "collaborator",
-      "flock": "renepajta/work",
-      "machine": "DESKTOP-HNNVR3D",
-      "status": "offline",
-      "epoch": 4,
-      "heartbeat_age_sec": 108054
-    },
-    {
-      "id": "flock:renepajta/work:ple-ghcp-runner",
-      "kind": "collaborator",
-      "flock": "renepajta/work",
-      "machine": "ple-ghcp-runner",
-      "status": "offline",
-      "epoch": 4,
-      "heartbeat_age_sec": 2
+      "id": "session:guardian",
+      "kind": "session",
+      "topic": "ops/guardian",
+      "label": "Session Guardian",
+      "role": "5m Remote Watchdog",
+      "status": "active",
+      "heartbeat_age_sec": 232,
+      "current_action": "Guardian probes healthy - last check 232s ago",
+      "recent_steps": [
+        "ple-session-guardian.timer: active, enabled",
+        "Guardian 5m Remote Watchdog: running - last tick 0s ago",
+        "Guardian probes healthy - last check 232s ago"
+      ]
     },
     {
       "id": "flock:erjadi/kaggle-ple:vmEricCopilot",
@@ -139,7 +79,7 @@
       "machine": "vmEricCopilot",
       "status": "offline",
       "epoch": 23,
-      "heartbeat_age_sec": 8
+      "heartbeat_age_sec": 6
     },
     {
       "id": "flock:erjadi/kaggle-ple:DESKTOP-2R3PAUG",
@@ -148,34 +88,7 @@
       "machine": "DESKTOP-2R3PAUG",
       "status": "offline",
       "epoch": 23,
-      "heartbeat_age_sec": 3
-    },
-    {
-      "id": "flock:erjadi/kaggle-ple:LAPTOP-Q3JLH8RQ",
-      "kind": "collaborator",
-      "flock": "erjadi/kaggle-ple",
-      "machine": "LAPTOP-Q3JLH8RQ",
-      "status": "offline",
-      "epoch": 23,
-      "heartbeat_age_sec": 108080
-    },
-    {
-      "id": "flock:erjadi/kaggle-ple:reachys-brain",
-      "kind": "collaborator",
-      "flock": "erjadi/kaggle-ple",
-      "machine": "reachys-brain",
-      "status": "offline",
-      "epoch": 23,
-      "heartbeat_age_sec": 26201
-    },
-    {
-      "id": "flock:erjadi/kaggle-ple:starlight-byte",
-      "kind": "collaborator",
-      "flock": "erjadi/kaggle-ple",
-      "machine": "starlight-byte",
-      "status": "offline",
-      "epoch": 23,
-      "heartbeat_age_sec": 26201
+      "heartbeat_age_sec": 1
     },
     {
       "id": "flock:erjadi/kaggle-ple:DESKTOP-UE3B1TD",
@@ -184,7 +97,7 @@
       "machine": "DESKTOP-UE3B1TD",
       "status": "offline",
       "epoch": 23,
-      "heartbeat_age_sec": 18351
+      "heartbeat_age_sec": 634
     },
     {
       "id": "flock:erjadi/kaggle-ple:NEXUS-V2",
@@ -193,178 +106,316 @@
       "machine": "NEXUS-V2",
       "status": "offline",
       "epoch": 23,
-      "heartbeat_age_sec": 26200
+      "heartbeat_age_sec": 632
     },
     {
-      "id": "flock:erjadi/kaggle-ple:DESKTOP-HNNVR3D",
-      "kind": "collaborator",
-      "flock": "erjadi/kaggle-ple",
-      "machine": "DESKTOP-HNNVR3D",
-      "status": "offline",
-      "epoch": 23,
-      "heartbeat_age_sec": 108054
-    },
-    {
-      "id": "flock:erjadi/kaggle-ple:STUDIO-LAPTOP",
-      "kind": "collaborator",
-      "flock": "erjadi/kaggle-ple",
-      "machine": "STUDIO-LAPTOP",
-      "status": "offline",
-      "epoch": 23,
-      "heartbeat_age_sec": 238748
-    },
-    {
-      "id": "flock:erjadi/kaggle-ple:ple-ghcp-runner",
-      "kind": "collaborator",
-      "flock": "erjadi/kaggle-ple",
-      "machine": "ple-ghcp-runner",
-      "status": "offline",
-      "epoch": 23,
-      "heartbeat_age_sec": 3
-    },
-    {
-      "id": "worker:aimd-resume-runner",
+      "id": "worker:factory/aimd-pacing",
       "kind": "worker",
-      "lane": "aimd-resume-runner",
-      "topic": "aimd-resume-runner",
+      "lane": "factory/aimd-pacing",
+      "area": "factory",
+      "topic": "factory/aimd-pacing",
       "repo_scope": "solver-factory",
       "depends_on": [],
       "state": "completed",
       "status": "completed",
-      "heartbeat_age_sec": 964,
-      "exit_code": 0
+      "heartbeat_age_sec": 2963,
+      "exit_code": 0,
+      "commit_sha": "",
+      "current_action": "Implemented all three upgrades in run_open21_ab.py with regression coverage in test_open21_runner.py: independent worker/LLM limits...",
+      "recent_steps": [
+        "Edit solver-factory/run_open21_ab.py",
+        "Edit solver-factory/test_open21_runner.py",
+        "Shell: Verify final AIMD and resume regression tests",
+        "Search files",
+        "Implemented all three upgrades in run_open21_ab.py with regression coverage in test_open21_runner.py: independent worker/LLM limits..."
+      ]
     },
     {
-      "id": "worker:cos-fieldbook-live-dag",
+      "id": "worker:ui/live-dag",
       "kind": "worker",
-      "lane": "cos-fieldbook-live-dag",
-      "topic": "cos-fieldbook-live-dag",
+      "lane": "ui/live-dag",
+      "area": "ui",
+      "topic": "ui/live-dag",
       "repo_scope": "ple-status",
       "depends_on": [],
-      "state": "running",
-      "status": "running",
-      "heartbeat_age_sec": 10,
-      "exit_code": null
+      "state": "completed",
+      "status": "completed",
+      "heartbeat_age_sec": 1546,
+      "exit_code": 0,
+      "commit_sha": "28f65aa",
+      "current_action": "Commit 28f65aa: Refresh Fieldbook run activity",
+      "recent_steps": [
+        "Shell: Verify latest public Pages deployment with full headless Chromium checks (finished)",
+        "Stop shell command",
+        "Shell: Confirm clean committed publisher, remove temporary browser dependencies, and check upstream limitation (finished)",
+        "Published d8946ea with the three tabs intact and benchmark data unchanged. Passed 30 Node tests, 20 Python tests, and deployed Chromium...",
+        "Commit 28f65aa: Refresh Fieldbook run activity"
+      ]
     },
     {
-      "id": "worker:cos-telemetry-graph",
+      "id": "worker:factory/graph-telemetry",
       "kind": "worker",
-      "lane": "cos-telemetry-graph",
-      "topic": "cos-telemetry-graph",
+      "lane": "factory/graph-telemetry",
+      "area": "factory",
+      "topic": "factory/graph-telemetry",
       "repo_scope": "ple-competition",
       "depends_on": [],
       "state": "completed",
       "status": "completed",
-      "heartbeat_age_sec": 197,
-      "exit_code": 0
+      "heartbeat_age_sec": 2195,
+      "exit_code": 0,
+      "commit_sha": "",
+      "current_action": "Edit [path]",
+      "recent_steps": [
+        "Shell: Exercise graph sanitization, collisions, steering detection, and spawn compatibility (finished)",
+        "Shell: Verify actual steering warnings and relay acceptance of upgraded payload (finished)",
+        "Shell: Restart publisher, verify graph refresh and live relay, and check tamper rejection",
+        "Shell: Verify CLI compatibility and atomic publisher failure handling (finished)",
+        "Edit [path]"
+      ]
     },
     {
-      "id": "worker:f11-modalities",
+      "id": "worker:harness/modalities-f11",
       "kind": "worker",
-      "lane": "f11-modalities",
-      "topic": "f11-modalities",
+      "lane": "harness/modalities-f11",
+      "area": "harness",
+      "topic": "harness/modalities-f11",
       "repo_scope": "freehand-opus-candidate-f11",
       "depends_on": [],
       "state": "completed",
       "status": "completed",
-      "heartbeat_age_sec": 10195,
-      "exit_code": 0
+      "heartbeat_age_sec": 12193,
+      "exit_code": 0,
+      "commit_sha": "af3ee58",
+      "current_action": "Commit af3ee58: Test packaged validator against a clean reference tree",
+      "recent_steps": [
+        "Create .workers/f11-modalities.summary.md",
+        "Shell: Verify persistent F1.1 release artifacts",
+        "Update work tracking",
+        "F1.1 complete: commit 773c467, clean worktree. Four toolkit modules bundled PNG readback uses only session.read_file, returns inline...",
+        "Commit af3ee58: Test packaged validator against a clean reference tree"
+      ]
     },
     {
-      "id": "worker:f20-integrate",
+      "id": "worker:harness/integrate-f20",
       "kind": "worker",
-      "lane": "f20-integrate",
-      "topic": "f20-integrate",
+      "lane": "harness/integrate-f20",
+      "area": "harness",
+      "topic": "harness/integrate-f20",
       "repo_scope": "freehand-opus-candidate-f20",
       "depends_on": [],
       "state": "completed",
       "status": "completed",
-      "heartbeat_age_sec": 8556,
-      "exit_code": 0
+      "heartbeat_age_sec": 10554,
+      "exit_code": 0,
+      "commit_sha": "1968399",
+      "current_action": "Commit 1968399: Integrate optional Stage-0 physics checks with verified rollback",
+      "recent_steps": [
+        "Shell: Verify packaged image and exact container physics CLI",
+        "Shell: git status (finished)",
+        "Shell: git status (finished)",
+        "Committed as 1968399 on freehand-opus-candidate-f20 worktree is clean. The packaged container physics CLI also returns PASS. Dry-run...",
+        "Commit 1968399: Integrate optional Stage-0 physics checks with verified rollback"
+      ]
     },
     {
-      "id": "worker:f20-physics-stage0",
+      "id": "worker:harness/physics-stage0",
       "kind": "worker",
-      "lane": "f20-physics-stage0",
-      "topic": "f20-physics-stage0",
+      "lane": "harness/physics-stage0",
+      "area": "harness",
+      "topic": "harness/physics-stage0",
       "repo_scope": "stage0-physics-pack",
       "depends_on": [],
       "state": "completed",
       "status": "completed",
-      "heartbeat_age_sec": 9685,
-      "exit_code": 0
+      "heartbeat_age_sec": 11684,
+      "exit_code": 0,
+      "commit_sha": "",
+      "current_action": "Implemented stage0_physics_bindings.py and test_stage0_physics_bindings.py all 27 tests pass. Summary written to...",
+      "recent_steps": [
+        "Shell: Verify physics and arbitration run on standard-library Python (finished)",
+        "Create .workers/f20-physics-stage0.summary.md",
+        "Shell: Verify persistent deliverables and temporary-file cleanup",
+        "Update work tracking",
+        "Implemented stage0_physics_bindings.py and test_stage0_physics_bindings.py all 27 tests pass. Summary written to..."
+      ]
     },
     {
-      "id": "worker:f20-relaunch-coord",
+      "id": "worker:factory/workstream-feed",
       "kind": "worker",
-      "lane": "f20-relaunch-coord",
-      "topic": "f20-relaunch-coord",
+      "lane": "factory/workstream-feed",
+      "area": "factory",
+      "topic": "Purge ghost sessions & emit live session steps",
+      "repo_scope": "ple-competition",
+      "depends_on": [],
+      "state": "completed",
+      "status": "completed",
+      "heartbeat_age_sec": 31,
+      "exit_code": 0,
+      "commit_sha": "",
+      "current_action": "Blocked by concurrent edits. The publisher recovered and persisted 14 enriched workers, but the final graph violates the single-hub...",
+      "recent_steps": [
+        "Shell: Check the current public graph without reading private activity (finished)",
+        "Read [path]",
+        "Shell: Confirm conflicting dispatcher state and publisher health without exposing raw metadata",
+        "Shell: Check final read-only UI compatibility status (finished)",
+        "Blocked by concurrent edits. The publisher recovered and persisted 14 enriched workers, but the final graph violates the single-hub..."
+      ]
+    },
+    {
+      "id": "worker:factory/align-standing-crew",
+      "kind": "worker",
+      "lane": "factory/align-standing-crew",
+      "area": "factory",
+      "topic": "Keep Phone Check-In, WWRS, Meta-Factory & Guardian active",
+      "repo_scope": "ple-competition",
+      "depends_on": [],
+      "state": "running",
+      "status": "running",
+      "heartbeat_age_sec": 20,
+      "exit_code": null,
+      "commit_sha": "",
+      "current_action": "Shell: Wait for existing graph and UI owners to complete their handoff",
+      "recent_steps": [
+        "Shell: Verify actual graph has exactly five named standing roles (finished)",
+        "Edit [path]",
+        "Update work tracking",
+        "Shell: Verify persistent timer contracts and mission control consistency",
+        "Shell: Wait for existing graph and UI owners to complete their handoff"
+      ]
+    },
+    {
+      "id": "worker:ui/cost-clarity",
+      "kind": "worker",
+      "lane": "ui/cost-clarity",
+      "area": "ui",
+      "topic": "ui/cost-clarity",
+      "repo_scope": "ple-status",
+      "depends_on": [],
+      "state": "completed",
+      "status": "completed",
+      "heartbeat_age_sec": 8558,
+      "exit_code": 0,
+      "commit_sha": "28f65aa",
+      "current_action": "Commit 28f65aa: Refresh Fieldbook run activity",
+      "recent_steps": [
+        "Shell: Check Pages workflow for the released commit (finished)",
+        "Shell: Verify requested cost and room labels in the live Pages bundle",
+        "Shell: Confirm deployment status and final source checks (finished)",
+        "Published and verified live at [url] (b736266). GitHub Pages deployment and ./publish_status.sh completed successfully.",
+        "Commit 28f65aa: Refresh Fieldbook run activity"
+      ]
+    },
+    {
+      "id": "worker:ui/distill-3tabs",
+      "kind": "worker",
+      "lane": "ui/distill-3tabs",
+      "area": "ui",
+      "topic": "ui/distill-3tabs",
+      "repo_scope": "ple-status",
+      "depends_on": [],
+      "state": "completed",
+      "status": "completed",
+      "heartbeat_age_sec": 3231,
+      "exit_code": 0,
+      "commit_sha": "28f65aa",
+      "current_action": "Commit 28f65aa: Refresh Fieldbook run activity",
+      "recent_steps": [
+        "Shell: Review deployed route delta and final publication status",
+        "Update work tracking",
+        "Shell: Clean temporary browser dependencies and confirm published revision (finished)",
+        "Published [Fieldbook]([url] in commit f3d3d1d Pages deployment succeeded. Run provenance and the verified F2.0 canary are live. The...",
+        "Commit 28f65aa: Refresh Fieldbook run activity"
+      ]
+    },
+    {
+      "id": "worker:ui/observations",
+      "kind": "worker",
+      "lane": "ui/observations",
+      "area": "ui",
+      "topic": "ui/observations",
+      "repo_scope": "ple-status",
+      "depends_on": [],
+      "state": "completed",
+      "status": "completed",
+      "heartbeat_age_sec": 12262,
+      "exit_code": 0,
+      "commit_sha": "28f65aa",
+      "current_action": "Commit 28f65aa: Refresh Fieldbook run activity",
+      "recent_steps": [
+        "Create .workers/fieldbook-obs.summary.md",
+        "Shell: npm test (finished)",
+        "Shell: Remove Python test caches and confirm summary persists (finished)",
+        "Wired observations and expandable grouped interviews, preserving 5-second Compact/Full telemetry and explicit 13/8 cohort denominators....",
+        "Commit 28f65aa: Refresh Fieldbook run activity"
+      ]
+    },
+    {
+      "id": "worker:factory/obs-clusters",
+      "kind": "worker",
+      "lane": "factory/obs-clusters",
+      "area": "factory",
+      "topic": "factory/obs-clusters",
       "repo_scope": "solver-factory",
       "depends_on": [],
       "state": "completed",
       "status": "completed",
-      "heartbeat_age_sec": 866,
-      "exit_code": 0
+      "heartbeat_age_sec": 2965,
+      "exit_code": 0,
+      "commit_sha": "",
+      "current_action": "Updated only build_benchmark_observations.py with gateway/rate-limit totals, affected open-task lists, and ranked Stage-2/4 failure...",
+      "recent_steps": [
+        "Shell: Check dry-run input handling and existing Python lint configuration (finished)",
+        "Edit solver-factory/build_benchmark_observations.py",
+        "Shell: Validate synthetic Open-21 observations through publisher dry-run",
+        "Shell: Re-run focused self-tests after schema-safe title change (finished)",
+        "Updated only build_benchmark_observations.py with gateway/rate-limit totals, affected open-task lists, and ranked Stage-2/4 failure..."
+      ]
     },
     {
-      "id": "worker:fieldbook-cost-clarity",
+      "id": "worker:harness/fix-stage0",
       "kind": "worker",
-      "lane": "fieldbook-cost-clarity",
-      "topic": "fieldbook-cost-clarity",
-      "repo_scope": "ple-status",
-      "depends_on": [],
-      "state": "completed",
-      "status": "completed",
-      "heartbeat_age_sec": 6559,
-      "exit_code": 0
-    },
-    {
-      "id": "worker:fieldbook-distill-3tabs",
-      "kind": "worker",
-      "lane": "fieldbook-distill-3tabs",
-      "topic": "fieldbook-distill-3tabs",
-      "repo_scope": "ple-status",
-      "depends_on": [],
-      "state": "completed",
-      "status": "completed",
-      "heartbeat_age_sec": 1233,
-      "exit_code": 0
-    },
-    {
-      "id": "worker:fieldbook-obs",
-      "kind": "worker",
-      "lane": "fieldbook-obs",
-      "topic": "fieldbook-obs",
-      "repo_scope": "ple-status",
-      "depends_on": [],
-      "state": "completed",
-      "status": "completed",
-      "heartbeat_age_sec": 10263,
-      "exit_code": 0
-    },
-    {
-      "id": "worker:obs-failure-clusters",
-      "kind": "worker",
-      "lane": "obs-failure-clusters",
-      "topic": "obs-failure-clusters",
-      "repo_scope": "solver-factory",
-      "depends_on": [],
-      "state": "completed",
-      "status": "completed",
-      "heartbeat_age_sec": 966,
-      "exit_code": 0
-    },
-    {
-      "id": "worker:stage0-hotfix",
-      "kind": "worker",
-      "lane": "stage0-hotfix",
-      "topic": "stage0-hotfix",
+      "lane": "harness/fix-stage0",
+      "area": "harness",
+      "topic": "harness/fix-stage0",
       "repo_scope": "freehand-opus-candidate-f11",
       "depends_on": [],
       "state": "completed",
       "status": "completed",
-      "heartbeat_age_sec": 8687,
-      "exit_code": 0
+      "heartbeat_age_sec": 10686,
+      "exit_code": 0,
+      "commit_sha": "af3ee58",
+      "current_action": "Commit af3ee58: Test packaged validator against a clean reference tree",
+      "recent_steps": [
+        "Create .workers/stage0-hotfix.summary.md",
+        "Shell: git branch",
+        "Update work tracking",
+        "Delivered commit [redacted] on freehand-opus-candidate-f11. Rebuilt image passed 24/24 container tests and WebSocket startup. Exact...",
+        "Commit af3ee58: Test packaged validator against a clean reference tree"
+      ]
+    },
+    {
+      "id": "worker:ui/workstream-feed",
+      "kind": "worker",
+      "lane": "ui/workstream-feed",
+      "area": "ui",
+      "topic": "Flat Workstreams table + expandable 5-step log",
+      "repo_scope": "ple-status",
+      "depends_on": [
+        "factory/workstream-feed"
+      ],
+      "state": "running",
+      "status": "running",
+      "heartbeat_age_sec": 12,
+      "exit_code": null,
+      "commit_sha": "28f65aa",
+      "current_action": "Edit ple-status/test/command-graph.test.mjs",
+      "recent_steps": [
+        "Shell: Validate real producer handoff and identify exact schema mismatch",
+        "Read ple-status/.receipts/workstream-screenshots/live-mobile.png",
+        "Edit ple-status/site/benchmarks.mjs",
+        "Edit ple-status/test/command-graph.test.mjs"
+      ]
     },
     {
       "id": "benchmark:sweep",
@@ -374,12 +425,228 @@
       "run_id": "open21-f20-bench1-aimd",
       "active_lanes": 14,
       "completed_lanes": 2,
-      "effective_llm_limit": 3,
-      "slot_429_signals": 6
+      "effective_llm_limit": 2,
+      "slot_429_signals": 15
     }
   ],
-  "edges": [],
+  "edges": [
+    {
+      "source": "session:strategy-desktop",
+      "target": "worker:factory/aimd-pacing",
+      "kind": "runs"
+    },
+    {
+      "source": "session:phone-checkin",
+      "target": "worker:factory/aimd-pacing",
+      "kind": "runs"
+    },
+    {
+      "source": "session:wwrs-afk",
+      "target": "worker:factory/aimd-pacing",
+      "kind": "runs"
+    },
+    {
+      "source": "session:strategy-desktop",
+      "target": "worker:ui/live-dag",
+      "kind": "runs"
+    },
+    {
+      "source": "session:phone-checkin",
+      "target": "worker:ui/live-dag",
+      "kind": "runs"
+    },
+    {
+      "source": "session:wwrs-afk",
+      "target": "worker:ui/live-dag",
+      "kind": "runs"
+    },
+    {
+      "source": "session:strategy-desktop",
+      "target": "worker:factory/graph-telemetry",
+      "kind": "runs"
+    },
+    {
+      "source": "session:phone-checkin",
+      "target": "worker:factory/graph-telemetry",
+      "kind": "runs"
+    },
+    {
+      "source": "session:wwrs-afk",
+      "target": "worker:factory/graph-telemetry",
+      "kind": "runs"
+    },
+    {
+      "source": "session:strategy-desktop",
+      "target": "worker:harness/modalities-f11",
+      "kind": "runs"
+    },
+    {
+      "source": "session:phone-checkin",
+      "target": "worker:harness/modalities-f11",
+      "kind": "runs"
+    },
+    {
+      "source": "session:wwrs-afk",
+      "target": "worker:harness/modalities-f11",
+      "kind": "runs"
+    },
+    {
+      "source": "session:strategy-desktop",
+      "target": "worker:harness/integrate-f20",
+      "kind": "runs"
+    },
+    {
+      "source": "session:phone-checkin",
+      "target": "worker:harness/integrate-f20",
+      "kind": "runs"
+    },
+    {
+      "source": "session:wwrs-afk",
+      "target": "worker:harness/integrate-f20",
+      "kind": "runs"
+    },
+    {
+      "source": "session:strategy-desktop",
+      "target": "worker:harness/physics-stage0",
+      "kind": "runs"
+    },
+    {
+      "source": "session:phone-checkin",
+      "target": "worker:harness/physics-stage0",
+      "kind": "runs"
+    },
+    {
+      "source": "session:wwrs-afk",
+      "target": "worker:harness/physics-stage0",
+      "kind": "runs"
+    },
+    {
+      "source": "session:strategy-desktop",
+      "target": "worker:factory/workstream-feed",
+      "kind": "runs"
+    },
+    {
+      "source": "session:phone-checkin",
+      "target": "worker:factory/workstream-feed",
+      "kind": "runs"
+    },
+    {
+      "source": "session:wwrs-afk",
+      "target": "worker:factory/workstream-feed",
+      "kind": "runs"
+    },
+    {
+      "source": "session:strategy-desktop",
+      "target": "worker:factory/align-standing-crew",
+      "kind": "runs"
+    },
+    {
+      "source": "session:phone-checkin",
+      "target": "worker:factory/align-standing-crew",
+      "kind": "runs"
+    },
+    {
+      "source": "session:wwrs-afk",
+      "target": "worker:factory/align-standing-crew",
+      "kind": "runs"
+    },
+    {
+      "source": "session:strategy-desktop",
+      "target": "worker:ui/cost-clarity",
+      "kind": "runs"
+    },
+    {
+      "source": "session:phone-checkin",
+      "target": "worker:ui/cost-clarity",
+      "kind": "runs"
+    },
+    {
+      "source": "session:wwrs-afk",
+      "target": "worker:ui/cost-clarity",
+      "kind": "runs"
+    },
+    {
+      "source": "session:strategy-desktop",
+      "target": "worker:ui/distill-3tabs",
+      "kind": "runs"
+    },
+    {
+      "source": "session:phone-checkin",
+      "target": "worker:ui/distill-3tabs",
+      "kind": "runs"
+    },
+    {
+      "source": "session:wwrs-afk",
+      "target": "worker:ui/distill-3tabs",
+      "kind": "runs"
+    },
+    {
+      "source": "session:strategy-desktop",
+      "target": "worker:ui/observations",
+      "kind": "runs"
+    },
+    {
+      "source": "session:phone-checkin",
+      "target": "worker:ui/observations",
+      "kind": "runs"
+    },
+    {
+      "source": "session:wwrs-afk",
+      "target": "worker:ui/observations",
+      "kind": "runs"
+    },
+    {
+      "source": "session:strategy-desktop",
+      "target": "worker:factory/obs-clusters",
+      "kind": "runs"
+    },
+    {
+      "source": "session:phone-checkin",
+      "target": "worker:factory/obs-clusters",
+      "kind": "runs"
+    },
+    {
+      "source": "session:wwrs-afk",
+      "target": "worker:factory/obs-clusters",
+      "kind": "runs"
+    },
+    {
+      "source": "session:strategy-desktop",
+      "target": "worker:harness/fix-stage0",
+      "kind": "runs"
+    },
+    {
+      "source": "session:phone-checkin",
+      "target": "worker:harness/fix-stage0",
+      "kind": "runs"
+    },
+    {
+      "source": "session:wwrs-afk",
+      "target": "worker:harness/fix-stage0",
+      "kind": "runs"
+    },
+    {
+      "source": "session:strategy-desktop",
+      "target": "worker:ui/workstream-feed",
+      "kind": "runs"
+    },
+    {
+      "source": "session:phone-checkin",
+      "target": "worker:ui/workstream-feed",
+      "kind": "runs"
+    },
+    {
+      "source": "session:wwrs-afk",
+      "target": "worker:ui/workstream-feed",
+      "kind": "runs"
+    },
+    {
+      "source": "worker:factory/workstream-feed",
+      "target": "worker:ui/workstream-feed",
+      "kind": "depends_on"
+    }
+  ],
   "collisions": [],
-  "updated_at_utc": "2026-12-15T18:59:27Z",
+  "updated_at_utc": "2026-12-15T19:32:46Z",
   "source_errors": []
 }

@@ -579,6 +579,10 @@ export type CommandGraphNode = {
   id: string;
   kind: "strategy" | "collaborator" | "coordinator" | "session" | "worker" | "benchmark";
   label?: string;
+  area?: string;
+  current_action?: string;
+  commit_sha?: string | null;
+  recent_steps?: string[];
   lane?: string;
   topic?: string;
   repo_scope?: string;

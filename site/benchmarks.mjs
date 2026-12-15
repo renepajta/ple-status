@@ -1073,15 +1073,19 @@ export function validateCommandGraph(graph, sealedIds = []) {
       graph.nodes.length > 300 || graph.edges.length > 1000) return null;
   const ids = new Set();
   const textFields = ["label", "lane", "topic", "repo_scope", "status", "state", "session_id", "commit",
-    "run_id", "started_at", "finished_at", "flock", "machine", "service_status", "role", "reports_to"];
+    "run_id", "started_at", "finished_at", "flock", "machine", "service_status", "role", "reports_to",
+    "area", "current_action", "commit_sha"];
   const numericFields = ["heartbeat_age_sec", "runtime_sec", "active_lanes", "completed_lanes",
     "effective_llm_limit", "slot_429_signals", "epoch"];
   for (const node of graph.nodes) {
     if (!record(node) || typeof node.id !== "string" || !node.id.trim() || ids.has(node.id) ||
         !["strategy", "collaborator", "coordinator", "session", "worker", "benchmark"].includes(node.kind) ||
-        Object.keys(node).some(key => !["id", "kind", "depends_on", "exit_code", ...textFields, ...numericFields].includes(key))) return null;
+        Object.keys(node).some(key => !["id", "kind", "depends_on", "exit_code", "recent_steps", ...textFields, ...numericFields].includes(key))) return null;
     ids.add(node.id);
     if (textFields.some(key => node[key] != null && typeof node[key] !== "string")) return null;
+    if (node.commit_sha != null && node.commit_sha !== "" && !/^[a-f0-9]{7,40}$/i.test(node.commit_sha)) return null;
+    if (node.recent_steps !== undefined && (!Array.isArray(node.recent_steps) ||
+        node.recent_steps.length > 5 || !node.recent_steps.every(step => typeof step === "string" && step.trim()))) return null;
     if (node.status !== undefined && node.state !== undefined && node.status !== node.state) return null;
     if (node.exit_code != null && !Number.isInteger(node.exit_code)) return null;
     if (node.depends_on !== undefined &&

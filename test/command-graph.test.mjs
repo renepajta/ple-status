@@ -33,6 +33,44 @@ test("command graph accepts producer fields, clones data, and detects collisions
   assert.equal(commandGraphHealth(validateCommandGraph(raw)).collisions.length, 0);
 });
 
+test("workstream actions, commits and up to five session steps survive public validation", () => {
+  const raw = fixture();
+  Object.assign(raw.nodes[1], {
+    area: "ui", current_action: "Rendering the flat workstream feed", commit_sha: "abcdef1234567",
+    recent_steps: ["Tool: inspect renderer", "Edit: flatten workstreams", "Test: graph validation",
+      "Test: Chromium compact state", "Commit: publish workstream feed"],
+  });
+  const graph = validateCommandGraph(raw);
+  assert.deepEqual(graph, raw);
+  graph.nodes[1].recent_steps.push("Only the cloned data changes");
+  assert.equal(raw.nodes[1].recent_steps.length, 5);
+  assert.deepEqual(validateCommandGraph({...raw, nodes: [{...raw.nodes[1], recent_steps: []}], edges: []}).nodes[0].recent_steps, []);
+  raw.nodes[1].commit_sha = "";
+  assert.equal(validateCommandGraph(raw).nodes[1].commit_sha, "");
+});
+
+test("workstream metadata fails closed for unsafe actions and steps, sealed IDs and malformed values", () => {
+  for (const text of [
+    "/ho" + "me/private/project", "192.0." + "2.1", "token=" + "private",
+    "Bearer " + "credential", "stage_b_" + "sealed_holdout", "SEALED-PRIVATE-TASK",
+  ]) {
+    for (const field of ["area", "current_action", "commit_sha", "recent_steps"]) {
+      const graph = fixture();
+      graph.nodes[1][field] = field === "recent_steps" ? [`Tool: ${text}`] : text;
+      assert.equal(validateCommandGraph(graph, ["sealed-private-task"]), null, `${field} must reject unsafe text`);
+    }
+  }
+  for (const fields of [
+    {area: {}}, {current_action: 1}, {commit_sha: "not-a-commit"}, {commit_sha: "a".repeat(41)},
+    {recent_steps: "not-an-array"}, {recent_steps: [""]}, {recent_steps: ["   "]},
+    {recent_steps: [null]}, {recent_steps: [{tool: "edit"}]}, {recent_steps: Array(6).fill("Tool: inspect")},
+  ]) {
+    const graph = fixture();
+    Object.assign(graph.nodes[1], fields);
+    assert.equal(validateCommandGraph(graph), null);
+  }
+});
+
 test("command graph rejects unsafe nested strings, unknown fields, malformed nodes and dangling edges", () => {
   const forbidden = [
     "/ho" + "me/private/project", "192.0." + "2.1",
