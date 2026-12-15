@@ -76,6 +76,7 @@ export function CommandGraphPanel({graph: input, sealedIds, liveConnected}: {
     {Boolean(graph?.source_errors?.length) && <p className="command-collision" role="status">Partial workstream feed: {graph?.source_errors?.join(" · ")}</p>}
     {graph && <section data-standing-crew aria-label="Standing crew">
       <h3>Standing Crew · 3 Steering Hubs + 2 Always-On Daemons</h3>
+      <small className="command-updated">Updated {utc(graph.updated_at_utc)} · {liveConnected ? "Live · 5-second updates" : "Published snapshot · live graph unavailable"}</small>
       <div className="command-table-scroll" tabIndex={0} role="region" aria-label="Standing crew status table">
         <table className="workstream-table">
           <thead><tr><th scope="col">Standing Role</th><th scope="col">Live Action / Last Run</th><th scope="col">Status / Heartbeat</th></tr></thead>
