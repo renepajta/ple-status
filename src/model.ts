@@ -104,6 +104,8 @@ export type LiveTelemetryLane = {
   stageMeta?: LiveRunnerStageMeta;
   phase: string;
   completed_calls: number;
+  turns: number;
+  http_429s: number;
   cumulative_input_tokens: number;
   cumulative_output_tokens: number;
   compactions: number;
@@ -285,6 +287,7 @@ export type StageTelemetry = {
 };
 
 export type ABBenchmarkEntry = {
+  toolAudit?: {mcp?: string; toolkit?: string};
   inputTokens?: number | null;
   outputTokens?: number | null;
   calls?: number | null;
@@ -321,6 +324,7 @@ export type ActivityTrial = {
 };
 
 export type ActivityRun = {
+  benchmarkRunId?: string;
   factoryLoop?: string;
   harnessBundle?: RunProvenance["harnessBundle"];
   modelConfig?: RunProvenance["modelConfig"];

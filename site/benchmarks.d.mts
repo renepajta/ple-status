@@ -17,6 +17,7 @@ import type {
   RunProvenance,
   CommandGraph,
   CommandGraphNode,
+  ActivityRun,
 } from "../src/model";
 
 export const OBSERVATION_FORBIDDEN_RE: RegExp;
@@ -27,6 +28,8 @@ export function commandGraphHealth(graph: CommandGraph): {
   collisions: CommandGraph["collisions"];
 };
 export const CURRENT_PROVENANCE: RunProvenance;
+export function completedBenchmarkRuns(book: Pick<Book, "rings" | "activity">): ActivityRun[];
+export function benchmarkRelease(run: ActivityRun): string;
 export function runProvenance(run?: object, legacyLabel?: string | null): RunProvenance;
 export function withLiveBenchmarkScores(book: Book, telemetry?: LiveTelemetryState | null): Book;
 export const REPAIR_OUTCOMES: RepairOutcome[];

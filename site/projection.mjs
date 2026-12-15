@@ -113,7 +113,7 @@ export function mergeActivity(earlier, latest) {
     const prior = byId.get(run.id);
     if (!prior || run.at >= prior.at) {
       const provenance = {};
-      for (const key of ["factoryLoop", "harnessBundle", "modelConfig"]) {
+      for (const key of ["factoryLoop", "harnessBundle", "modelConfig", "benchmarkRunId"]) {
         if (prior?.[key] !== undefined) provenance[key] = prior[key];
       }
       byId.set(run.id, {...provenance, ...run});

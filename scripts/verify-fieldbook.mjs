@@ -1,0 +1,232 @@
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {existsSync} from "node:fs";
+import {mkdir, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
+import {join, resolve} from "node:path";
+import {setTimeout as delay} from "node:timers/promises";
+import {pathToFileURL} from "node:url";
+import {parseFeed} from "../site/projection.mjs";
+
+const [site, offlinePath, output = ".receipts/fieldbook-screenshots"] = process.argv.slice(2);
+assert(site && offlinePath, "Usage: node verify_fieldbook.mjs URL OFFLINE_INDEX [SCREENSHOTS]");
+const base = await (await fetch(new URL("fieldbook.json", site))).json();
+const open = [...base.rings.anchor, ...base.rings.openWave];
+await mkdir(output, {recursive: true});
+const profile = await mkdtemp(join(resolve(output), ".chromium-"));
+const chrome = spawn(process.env.CHROME_BIN || "chromium", [
+  "--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run",
+  "--disable-background-networking", "--disable-extensions",
+  `--user-data-dir=${profile}`, "--remote-debugging-port=0", "about:blank",
+], {stdio: "ignore"});
+let launchError;
+chrome.on("error", error => {launchError = error;});
+let socket;
+let closeBrowser;
+try {
+  const ready = join(profile, "DevToolsActivePort");
+  for (let i = 0; i < 100 && !existsSync(ready) && !launchError; i++) await delay(100);
+  if (launchError) throw launchError;
+  assert(existsSync(ready), "Chromium did not start");
+  const [port] = (await readFile(ready, "utf8")).split(/\r?\n/);
+  const targets = await (await fetch(`http://localhost:${port}/json/list`)).json();
+  socket = new WebSocket(targets.find(row => row.type === "page").webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    socket.addEventListener("open", resolve, {once: true});
+    socket.addEventListener("error", reject, {once: true});
+  });
+  let seq = 0;
+  let count = 0;
+  let running = false;
+  let missingTokens = false;
+  let telemetryRequests = 0;
+  let visits = 0;
+  const pending = new Map();
+  const failures = [];
+  const offlineRequests = [];
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const id = ++seq;
+    const timer = setTimeout(() => {pending.delete(id); reject(new Error(`${method} timed out`));}, 12000);
+    pending.set(id, {resolve, reject, timer});
+    socket.send(JSON.stringify({id, method, params}));
+  });
+  closeBrowser = () => send("Browser.close");
+  const run = index => ({
+    id: `activity-${index.toString(16).padStart(16, "0")}`, benchmarkRunId: `open21-f2${index}-benchmark${index}`,
+    kind: "open", wave: null, at: `2026-12-${15 + index}T20:00:00Z`, state: "completed",
+    factoryLoop: "Open21-AB-v2",
+    harnessBundle: {label: `FreeHand F2.${index}`, commit: "abcdef0", image: "serve:example", packs: []},
+    modelConfig: {model: "Pinned model", solveEffort: "high", fixEffort: "medium"},
+    trials: open.map(task => ({
+      arm: "candidate", slot: 1, task, release: null, state: "completed", at: `2026-12-${15 + index}T20:00:00Z`,
+      seconds: 100, dispatches: 7, tools: 12, checks: null, score: index === 1 ? 0.75 : 0.8, kb: null, toolkit: "observed",
+    })),
+    abBenchmarks: open.map(task => ({
+      arm: "candidate", slot: 1, task, state: "completed", snapshotAScore: 0.5,
+      finalABScore: index === 1 ? 0.75 : 0.8, repairDelta: index === 1 ? 0.25 : 0.3,
+      compactions: 0, compactionViolation: false, zeroCompactionBadge: "verified_zero_compactions",
+      repairOutcome: "repaired_verified", stageTelemetry: null, inputTokens: 1000, outputTokens: 500, calls: 7,
+    })),
+  });
+  const feed = () => ({
+    ...base,
+    activity: Array.from({length: count}, (_, i) => run(i + 1)),
+    benchmarkObservations: count ? {
+      schema: "PLE_BENCHMARK_OBSERVATIONS_V1", run_id: `open21-f2${count}-benchmark${count}`, recipe: "Full Open-21",
+      observations: [{kind: "Repair", title: "Completed sweep finding", summary: "All open lanes finished."}],
+      interviews: [{kind: "Coverage", title: "Exit interviews", summary: "Captured before scoring."}],
+    } : null,
+  });
+  const fixture = () => ({
+    schema_version: 1, vm_size: "Standard_D48s_v5", vcpus: 48, ram_gib: 189,
+    status: running ? "running" : "idle", cycle: missingTokens ? "open21-unknown-usage" : "open21-f21-browser",
+    captured_at_utc: new Date().toISOString(), factory_loop: "Open21-AB-v2",
+    harness_bundle: {name: "FreeHand F2.1", commit: "abcdef0", image: "serve:example"},
+    model_name: "Pinned model", solve_effort: "high", fix_effort: "medium",
+    lanes: running ? [
+      {lane: "data-center-site-model", phase: "completed", score_a: 0, score_ab: 1, repair_outcome: "repaired_verified"},
+      {lane: "pre-application-capacity-response", phase: "held"},
+      {lane: "roof-deck-design", phase: "queued", completed_calls: 0, turns: 0, total_wall_sec: 0},
+      {lane: "foundation-strategy", phase: "fix", queue_sec: 65},
+    ].map(lane => ({
+      stage: 5, completed_calls: 99, turns: 7, http_429s: 99, total_wall_sec: 1094, stage_wall_sec: 60,
+      cumulative_input_tokens: missingTokens ? 0 : 1000, cumulative_output_tokens: missingTokens ? 0 : 500,
+      compactions: 0, ...lane,
+    })) : [],
+    totals: {active_lanes: running ? 1 : 0, completed_lanes: running ? 1 : 0, completed_calls: running ? 21 : 0,
+      cumulative_input_tokens: missingTokens ? 0 : 3000, cumulative_output_tokens: missingTokens ? 0 : 1500, compactions: 0},
+  });
+  socket.addEventListener("message", event => {
+    const message = JSON.parse(event.data);
+    if (pending.has(message.id)) {
+      const {resolve, reject, timer} = pending.get(message.id);
+      clearTimeout(timer);
+      pending.delete(message.id);
+      if (message.error) reject(new Error(message.error.message)); else resolve(message.result);
+    } else if (message.method === "Runtime.exceptionThrown") {
+      failures.push(message.params.exceptionDetails.exception?.description ?? message.params.exceptionDetails.text);
+    } else if (message.method === "Network.requestWillBeSent") {
+      const {documentURL, request} = message.params;
+      if (documentURL.startsWith("file:") && /^https?:/.test(request.url)) offlineRequests.push(request.url);
+    } else if (message.method === "Fetch.requestPaused") {
+      const telemetry = message.params.request.url.includes("telemetry");
+      if (telemetry) telemetryRequests++;
+      void send("Fetch.fulfillRequest", {
+        requestId: message.params.requestId, responseCode: 200,
+        responseHeaders: [{name: "Content-Type", value: "application/json"}, {name: "Access-Control-Allow-Origin", value: "*"}],
+        body: Buffer.from(JSON.stringify(telemetry ? fixture() : feed())).toString("base64"),
+      }).catch(error => failures.push(error.message));
+    }
+  });
+  const evaluate = async expression => {
+    const result = await send("Runtime.evaluate", {expression, awaitPromise: true, returnByValue: true});
+    if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
+    return result.result.value;
+  };
+  const until = async expression => {
+    for (let i = 0; i < 120; i++) {
+      if (await evaluate(`Boolean(${expression})`)) return;
+      await delay(75);
+    }
+    throw new Error(`Not observed: ${expression}; ${failures.join("; ")}`);
+  };
+  const input = (selector, value) => evaluate(`(() => {
+    const control = document.querySelector(${JSON.stringify(selector)});
+    const type = control instanceof HTMLInputElement ? HTMLInputElement : HTMLSelectElement;
+    Object.getOwnPropertyDescriptor(type.prototype, "value").set.call(control, ${JSON.stringify(value)});
+    control.dispatchEvent(new Event(type === HTMLInputElement ? "input" : "change", {bubbles: true}));
+  })()`);
+  await Promise.all(["Page", "Network", "Runtime"].map(domain => send(`${domain}.enable`)));
+  await send("Fetch.enable", {patterns: [{urlPattern: "*telemetry*"}, {urlPattern: "*fieldbook.json"}]});
+  await mkdir(output, {recursive: true});
+  const pure = async () => {
+    assert.deepEqual(await evaluate("[...document.querySelectorAll('.mast nav a')].map(a => a.firstChild.textContent.trim())"), ["Benchmarks", "Live"]);
+    assert.equal(await evaluate("document.querySelectorAll('svg, .mast svg, .badge svg, .tag svg, .stage-pill svg').length"), 0);
+    assert(!await evaluate("/[✓✔✕✖●⏳]|[\\u{1F300}-\\u{1FAFF}]/u.test(document.body.innerText)"));
+    assert(!await evaluate("/Active Workstreams|Command Graph|Standing Crew|Historical Pre-F2|Canary F2.0/.test(document.body.innerText)"));
+    assert(await evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), "Page overflow");
+  };
+  const visit = async (hash, selector, width = 1440) => {
+    await send("Emulation.setDeviceMetricsOverride", {width, height: 1000, deviceScaleFactor: 1, mobile: false});
+    const url = new URL(hash, site);
+    url.searchParams.set("verification", String(++visits));
+    await send("Page.navigate", {url: url.href});
+    await until(`!!document.querySelector(${JSON.stringify(selector)})`);
+    await evaluate("document.fonts.ready.then(() => true)");
+    await pure();
+  };
+  const screenshot = async name => {
+    const shot = await send("Page.captureScreenshot", {format: "png"});
+    await writeFile(join(output, name), Buffer.from(shot.data, "base64"));
+  };
+  await visit("", "[data-benchmark-empty]");
+  assert.equal(await evaluate("document.querySelectorAll('[data-benchmark-row]').length"), 21);
+  assert.equal(await evaluate("document.querySelectorAll('[data-benchmark-row] td:nth-child(5)').length"), 21);
+  for (const old of ["progress", "tasks", "brief", "plan", "runs", "trends", "benchmarks/trends"]) {
+    await evaluate(`location.hash = '#${old}'`);
+    await until("location.hash === '#benchmarks' && !!document.querySelector('[data-benchmark-empty]')");
+  }
+  await screenshot("benchmarks-empty.png");
+  await visit("#live", "[data-live-standby]");
+  assert.match(await evaluate("document.querySelector('[data-live-standby]').textContent"), /No active Open-21 sweep running.*48 vCPU \/ 189 GiB ready/);
+  assert.equal(await evaluate("document.querySelectorAll('[data-live-lane]').length"), 0);
+  await screenshot("live-standby.png");
+  running = true;
+  await visit("#live", "[data-live-lane]");
+  await until("document.querySelector('.nav-live-pill')?.textContent === '1 active'");
+  assert.equal(await evaluate("document.querySelectorAll('.live-totals-strip > div').length"), 4);
+  assert.equal(await evaluate("document.querySelectorAll('.live-lanes-table thead th').length"), 6);
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.stage-pill')].map(p => p.textContent)"), ["Finished", "Held", "Queued", "5 Arbitrated Fix [A+B]"]);
+  assert.match(await evaluate("document.querySelector('[data-live-score]').textContent"), /0.0% → 100.0% \(\+100.0 pp\)/);
+  assert.equal(await evaluate("document.querySelector('[data-live-turns]').textContent"), "7");
+  assert.equal(await evaluate("(document.querySelector('[data-live-runner]').innerText.match(/Compactions/g) || []).length"), 1);
+  await evaluate("document.querySelector('[data-live-view-toggle=full]').click()");
+  await until("document.querySelectorAll('.live-lanes-table thead th').length === 9");
+  assert.match(await evaluate("document.querySelector('.live-lanes-table').textContent"), /HTTP 429s: 99/);
+  await screenshot("live-running.png");
+  const polls = telemetryRequests;
+  missingTokens = true;
+  await until("document.querySelector('[data-live-sweep-cost]').textContent === '—'");
+  assert(telemetryRequests > polls, "Telemetry did not poll");
+  assert.equal(await evaluate("document.querySelector('[data-live-task-cost]').textContent"), "—");
+  running = false;
+  await until("!!document.querySelector('[data-live-standby]')");
+  count = 1;
+  parseFeed(feed());
+  await visit("#benchmarks", ".benchmark-selector");
+  await until("document.querySelector('.benchmark-selector').textContent.includes('Benchmark #1 · F2.1')");
+  assert.equal(await evaluate("document.querySelectorAll('[data-benchmark-row]').length"), 21);
+  assert.match(await evaluate("document.querySelector('[data-benchmark-observations]').textContent"), /Completed sweep finding/);
+  assert.equal(await evaluate("document.querySelectorAll('.progress-summary > article').length"), 4);
+  count = 2;
+  await visit("#benchmarks", ".benchmark-selector");
+  await until("document.querySelectorAll('.benchmark-selector option').length === 2");
+  await input(".benchmark-selector select", run(1).id);
+  await until("document.querySelector('.progress-summary').textContent.includes('75.00%')");
+  await input(".benchmark-selector select", run(2).id);
+  await until("document.querySelector('.progress-summary').textContent.includes('80.00%')");
+  await evaluate("document.querySelector('.benchmark-selector button').click()");
+  assert.match(await evaluate("document.querySelector('.progress-summary').textContent"), /Previous benchmark: \+5.00 pp/);
+  for (const [cohort, expected] of [["standalone", 13], ["live-mcp", 8], ["", 21]]) {
+    await input(".benchmark-filters label:nth-child(2) select", cohort);
+    await until(`document.querySelectorAll('[data-benchmark-row]').length === ${expected}`);
+  }
+  await input("input[type=search]", "roof-deck");
+  await until("document.querySelectorAll('[data-benchmark-row]').length === 1");
+  await input("input[type=search]", "");
+  await pure();
+  await screenshot("benchmarks-completed.png");
+  for (const hash of ["#benchmarks", "#live"]) await visit(hash, hash === "#live" ? "[data-live-standby]" : ".benchmark-selector", 390);
+  await screenshot("mobile.png");
+  await send("Page.navigate", {url: pathToFileURL(resolve(offlinePath)).href});
+  await until("!!document.querySelector('#benchmarks-heading')");
+  await pure();
+  assert.deepEqual(offlineRequests, []);
+  assert.deepEqual(failures, []);
+  console.log("Verified two pure tabs, redirects, empty/full21 benchmarks, selector/compare, live/standby, mobile and offline.");
+} finally {
+  if (socket?.readyState === WebSocket.OPEN) await closeBrowser();
+  socket?.close();
+  const exited = new Promise(resolve => chrome.once("exit", resolve));
+  if (chrome.exitCode === null) {chrome.kill("SIGTERM"); await exited;}
+  await rm(profile, {recursive: true, force: true, maxRetries: 10, retryDelay: 200});
+}

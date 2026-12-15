@@ -1,5 +1,10 @@
 [
   {
+    "id": "activity-59a731daf7c4ff5c",
+    "kind": "open",
+    "wave": null,
+    "state": "completed",
+    "at": "2026-12-15T17:09:23Z",
     "factoryLoop": "Open21-AB-v2 (Dual-Snapshot A→A+B · ReplayAgent) · Canary",
     "harnessBundle": {
       "label": "freehand-opus-candidate-f20",
@@ -12,11 +17,6 @@
       "solveEffort": "Not recorded",
       "fixEffort": "Not recorded"
     },
-    "id": "activity-59a731daf7c4ff5c",
-    "kind": "open",
-    "wave": null,
-    "state": "completed",
-    "at": "2026-12-15T17:09:23Z",
     "trials": [
       {
         "arm": "candidate",
@@ -99,43 +99,7 @@
           "compactions": 0
         }
       ]
-    },
-    "abBenchmarks": [
-      {
-        "arm": "candidate",
-        "slot": 1,
-        "task": "data-center-site-model",
-        "state": "completed",
-        "snapshotAScore": 0,
-        "finalABScore": 1,
-        "repairDelta": 1,
-        "compactions": 0,
-        "compactionViolation": false,
-        "zeroCompactionBadge": "verified_zero_compactions",
-        "repairOutcome": "repaired_verified",
-        "stageTelemetry": null,
-        "inputTokens": 414279,
-        "outputTokens": 74818,
-        "calls": 20
-      },
-      {
-        "arm": "candidate",
-        "slot": 1,
-        "task": "pre-application-capacity-response",
-        "state": "completed",
-        "snapshotAScore": 0.230769,
-        "finalABScore": 0.230769,
-        "repairDelta": 0,
-        "compactions": 0,
-        "compactionViolation": false,
-        "zeroCompactionBadge": "verified_zero_compactions",
-        "repairOutcome": "clean_verified",
-        "stageTelemetry": null,
-        "inputTokens": 2156459,
-        "outputTokens": 74067,
-        "calls": 53
-      }
-    ]
+    }
   },
   {
     "id": "activity-c2000130690ad514",

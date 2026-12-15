@@ -1142,7 +1142,7 @@ export function liveStageMeta(stage, lane = {}) {
   }
   if (lane.phase === "completed" ||
       (lane.score_ab != null && SCORE_BEARING_OUTCOMES.has(lane.repair_outcome))) {
-    return {...meta, shortLabel: "✓ Finished", label: "Finished", tone: "green", pillClass: "stage-pill-finished"};
+    return {...meta, shortLabel: "Finished", label: "Finished", tone: "green", pillClass: "stage-pill-finished"};
   }
   if (lane.phase === "queued" && lane.completed_calls === 0 && lane.total_wall_sec === 0) {
     return {...meta, shortLabel: "Queued", label: "Queued", tone: "stone", pillClass: "stage-pill-queued"};
@@ -1171,6 +1171,24 @@ function normalizedRepairOutcome(outcome) {
     "repaired_neutral", "repaired_unmeasured_a"].includes(outcome)) return "repaired_verified";
   if (outcome === "unmeasured_hold") return "hold";
   return REPAIR_OUTCOMES.includes(outcome) ? outcome : "pending";
+}
+
+export function completedBenchmarkRuns(book) {
+  const openIds = new Set([...(book.rings?.anchor ?? []), ...(book.rings?.openWave ?? [])]);
+  return (book.activity ?? []).filter(run => {
+    if (openIds.size !== 21 || run.kind !== "open" || run.state !== "completed" ||
+        /canary/i.test(`${run.benchmarkRunId ?? ""} ${run.factoryLoop ?? ""}`)) return false;
+    const entries = (run.abBenchmarks ?? []).filter(entry => entry.arm === "candidate");
+    return entries.length === 21 && new Set(entries.map(entry => entry.task)).size === 21 &&
+      entries.every(entry => openIds.has(entry.task) &&
+        (entry.state === "completed" || (entry.repairOutcome === "hold" && ["interrupted", "failed"].includes(entry.state))));
+  }).sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
+}
+
+export function benchmarkRelease(run) {
+  const text = `${run.benchmarkRunId ?? ""} ${run.harnessBundle?.label ?? ""}`;
+  const match = text.match(/f(\d+)[.-](\d+)/i) ?? text.match(/f(\d)(\d)(?:\D|$)/i);
+  return match ? `F${match[1]}.${match[2]}` : run.harnessBundle?.label ?? "Open-21";
 }
 
 export function withLiveBenchmarkScores(book, telemetry) {
@@ -1239,7 +1257,7 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
     const repairOutcome = normalizedRepairOutcome(raw.repair_outcome ??
       (encoded ? {v: "repaired_verified", n: "clean_verified", r: "rolled_back_to_A"}[encoded[3]] : null));
     const phase = encoded ? "completed" : typeof raw.phase === "string" && raw.phase ? raw.phase : "solve";
-    const completedCalls = nonNegInt(raw.completed_calls, 0);
+    const completedCalls = nonNegInt(raw.turns, nonNegInt(raw.completed_calls, 0));
     const totalWallSec = nonNegNum(raw.total_wall_sec, 0);
     const scoreAB = raw.ab_measured === false || repairOutcome === "hold" ? null
       : normalizedScore(Object.hasOwn(raw, "score_ab") ? raw.score_ab : encoded ? Number(encoded[2]) : null);
@@ -1259,6 +1277,8 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
       }),
       phase,
       completed_calls: completedCalls,
+      turns: completedCalls,
+      http_429s: nonNegInt(raw.http_429s, 0),
       cumulative_input_tokens: nonNegInt(raw.cumulative_input_tokens, 0),
       cumulative_output_tokens: nonNegInt(raw.cumulative_output_tokens, 0),
       compactions,
@@ -1312,7 +1332,7 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
     totals: {
       active_lanes: nonNegInt(rawTotals.active_lanes, lanes.length),
       completed_lanes: nonNegInt(rawTotals.completed_lanes, 0),
-      completed_calls: nonNegInt(rawTotals.completed_calls, 0),
+      completed_calls: nonNegInt(rawTotals.turns, nonNegInt(rawTotals.completed_calls, 0)),
       cumulative_input_tokens: nonNegInt(rawTotals.cumulative_input_tokens, 0),
       cumulative_output_tokens: nonNegInt(rawTotals.cumulative_output_tokens, 0),
       compactions: totalCompactions,

@@ -1,5 +1,4 @@
 import type {ReactNode} from "react";
-import {ArrowRight, BookOpen, Check, CircleDashed, Clock3, Dot, GitBranch, TriangleAlert} from "lucide-react";
 import type {Book, Ring, Run, Step} from "./model";
 
 export const percent = (value: number | null | undefined) => value == null
@@ -43,7 +42,7 @@ export function ResearchGoal({book, brief = false}: {book: Book; brief?: boolean
   const Heading = brief ? "h1" : "h2";
   const id = brief ? "brief-heading" : "goal-title";
   return <section className={`ink-panel goal${brief ? " brief-goal" : ""}`} aria-labelledby={id}>
-    <div className="goal-label"><GitBranch size={19} aria-hidden="true"/> Shared research goal</div>
+    <div className="goal-label">Shared research goal</div>
     <Heading className="goal-line" id={id}>{book.goal.headline}</Heading>
     <p>{book.goal.detail}</p>
     <div className="flex flex-wrap gap-2">
@@ -60,17 +59,17 @@ export function StepBadge({step}: {step: Step}) {
   const report = step.update?.status ?? step.report;
   const stale = report === "running" && step.update &&
     Date.now() - Date.parse(step.update.verifiedAt) > 24 * 60 * 60 * 1000;
-  if (stale) return <Badge tone="amber"><Clock3/> Stale report</Badge>;
-  if (report === "complete") return <Badge tone="green"><Check/> Verified done</Badge>;
-  if (report === "running") return <Badge tone="blue"><Dot/> Active · last report</Badge>;
-  if (report === "blocked") return <Badge tone="red"><TriangleAlert/> Blocked</Badge>;
+  if (stale) return <Badge tone="amber">Stale report</Badge>;
+  if (report === "complete") return <Badge tone="green">Verified done</Badge>;
+  if (report === "running") return <Badge tone="blue">Active · last report</Badge>;
+  if (report === "blocked") return <Badge tone="red">Blocked</Badge>;
   if (step.guarded) return <Badge tone="purple">Guarded</Badge>;
-  if (report === "unverified") return <Badge tone="amber"><CircleDashed/> Not verified</Badge>;
-  return <Badge><CircleDashed/> Open</Badge>;
+  if (report === "unverified") return <Badge tone="amber">Not verified</Badge>;
+  return <Badge>Open</Badge>;
 }
 
 export function EvidenceTime({book, edition}: {book: Book; edition: string}) {
-  return <p className="dateline"><Clock3 size={14} aria-hidden="true"/>
+  return <p className="dateline">
     <span>Last recorded {utc(book.verifiedAt)} <span aria-hidden="true">·</span> {edition}</span>
   </p>;
 }
@@ -83,9 +82,9 @@ export function SectionHead({id, title, children}: {id: string; title: string; c
 }
 
 export function Empty({children}: {children: ReactNode}) {
-  return <div className="empty flex items-center gap-3"><BookOpen size={19} aria-hidden="true"/><p>{children}</p></div>;
+  return <div className="empty"><p>{children}</p></div>;
 }
 
 export function LinkArrow({href, children, solid = false}: {href: string; children: ReactNode; solid?: boolean}) {
-  return <a className={solid ? "primary-link" : "arrow-link"} href={href}>{children}<ArrowRight size={16} aria-hidden="true"/></a>;
+  return <a className={solid ? "primary-link" : "arrow-link"} href={href}>{children}</a>;
 }

@@ -1,6 +1,5 @@
 import {useEffect, useState} from "react";
 import {createRoot} from "react-dom/client";
-import {BookOpenText, CircleAlert} from "lucide-react";
 import "@fontsource-variable/figtree";
 import "./style.css";
 import {parseFeed, mergeLocal} from "../site/projection.mjs";
@@ -12,20 +11,16 @@ const taskPage = document.documentElement.dataset.page === "tasks";
 const offline = location.protocol === "file:";
 const local = !offline && document.querySelector<HTMLMetaElement>('meta[name="ple-local-feed"]')?.content === "./status.json";
 const home = taskPage ? "./index.html" : "";
-type Page = "progress" | "tasks" | "live";
+type Page = "benchmarks" | "live";
 const pages: [Page, string][] = [
-  ["progress", "Progress"],
-  ["tasks", "Tasks"],
+  ["benchmarks", "Benchmarks"],
   ["live", "Live"],
 ];
 
 function readHash() {
   const hash = location.hash;
   const section = hash.slice(1).split("/")[0];
-  const page: Page = taskPage ? "tasks"
-    : hash === "#benchmarks/trends" ? "progress"
-    : ["benchmarks", "runs"].includes(section) ? "tasks"
-    : pages.find(([id]) => id === section)?.[0] ?? "progress";
+  const page: Page = section === "live" ? "live" : "benchmarks";
   return {page, selected: "", redirect: hash && hash !== `#${page}` ? `#${page}` : null};
 }
 
@@ -112,22 +107,22 @@ function App() {
       document.getElementById("content")?.focus();
     }}>Skip to content</a>
     <header className="mast">
-      <a href={`${home}#progress`} className="brand"><span><BookOpenText size={20} aria-hidden="true"/></span> PLE Status <small>Fieldbook</small></a>
+      <a href={`${home}#benchmarks`} className="brand">PLE Status <small>Fieldbook</small></a>
       <nav aria-label="Fieldbook sections">
         {pages.map(([id, label]) => <a key={id} href={`${home}#${id}`}
           aria-current={route.page === id ? "page" : undefined}>{label}
           {id === "live" && liveTelemetry.telemetry?.status === "running" &&
-            <span className="nav-live-pill">● {liveTelemetry.telemetry.totals.active_lanes} live</span>}
+            <span className="nav-live-pill">{liveTelemetry.telemetry.totals.active_lanes} active</span>}
         </a>)}
       </nav>
     </header>
     <main id="content" tabIndex={-1}>
-      {warning && <p className="warning page-frame" role="status"><CircleAlert size={16}/>{warning}</p>}
+      {warning && <p className="warning page-frame" role="status">{warning}</p>}
       {!data && <p className="page-frame loading">{warning ? "Retry by reloading this page." : offline ? "This edition is missing its embedded data." : "Opening the Fieldbook…"}</p>}
       {data && <Benchmarks book={data} edition={edition} page={route.page} liveTelemetry={liveTelemetry}/>}
     </main>
     <footer className="page-frame footer">
-      <span><BookOpenText size={16} aria-hidden="true"/> PLE Status Fieldbook</span>
+      <span>PLE Status Fieldbook</span>
       <span>{edition} · read-only evidence</span>
     </footer>
   </div>;

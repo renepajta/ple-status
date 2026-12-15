@@ -346,7 +346,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
 .live-runner-kicker small { color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 580; }
 .live-runner-head h2 { margin-top: .18rem; }
 .live-runner-head p { margin-top: .25rem; color: var(--muted); font-size: var(--small); max-width: 68ch; }
-.live-totals-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .6rem; margin-top: .9rem; }
+.live-totals-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin-top: .9rem; }
 .live-score-verified { color: var(--green, #237348); }
 .live-score-reused { color: var(--muted); }
 .live-total-chip { display: grid; align-content: start; gap: .2rem; padding: .65rem .8rem; border: 1px solid var(--rule); border-radius: .75rem; background: var(--folio); min-width: 0; }
@@ -545,6 +545,12 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
 }
 
 .nav-live-pill { margin-left: .4rem; padding: .12rem .45rem; border-radius: 2rem; background: var(--green-paper); color: var(--green); font-size: .72rem; white-space: nowrap; }
+.benchmark-empty { padding: 1.5rem; margin-bottom: 1rem; }
+.benchmark-empty h2 { font-size: 1.4rem; margin-bottom: .6rem; }
+.benchmark-empty p { max-width: 70ch; color: var(--muted); }
+.benchmark-selector { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.5rem; padding: .8rem 1rem; }
+.benchmark-selector label { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; font-weight: 700; }
+.benchmark-selector > span { font-size: var(--small); color: var(--muted); }
 .command-graph-panel { padding: .5rem 0; margin-bottom: .65rem; border-block: 1px solid var(--rule); }
 .command-graph-header, .command-context { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
 .command-graph-header h2 { margin: 0; white-space: nowrap; }
@@ -612,7 +618,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
 .compact-observations { font-size: .78rem; }
 .compact-observations p { margin-top: .35rem; }
 .observation-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1.3rem; margin-top: .5rem; }
-.observation-columns p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.observation-columns article { padding-block: .6rem; border-bottom: 1px solid var(--rule); }
 .compact-observations details { margin-top: .5rem; }
 .compact-observations details article { padding: .5rem 0; border-top: 1px solid var(--rule); }
 .distilled-page summary { cursor: pointer; }

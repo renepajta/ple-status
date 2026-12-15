@@ -16,7 +16,7 @@ import {
 import {provisionalRings, validateRingPlan, validateRings} from "../site/rings.mjs";
 import {validateActivity, validateEvidence, validateRuns} from "../site/schema.mjs";
 import {retiredSteps} from "../site/workflow.mjs";
-import {withLiveBenchmarkScores} from "../site/benchmarks.mjs";
+import {benchmarkRelease, completedBenchmarkRuns, withLiveBenchmarkScores} from "../site/benchmarks.mjs";
 
 const root = new URL("../", import.meta.url);
 const publishedBook = readFieldbook(root);
@@ -68,7 +68,7 @@ test("live stage pills distinguish finished, held and untouched queued lanes fro
     {phase: "solve", score_ab: 1, repair_outcome: "clean_verified"},
   ]) {
     const meta = liveStageMeta(5, lane);
-    assert.equal(meta.shortLabel, "✓ Finished");
+    assert.equal(meta.shortLabel, "Finished");
     assert.equal(meta.pillClass, "stage-pill-finished");
   }
   assert.equal(liveStageMeta(5, {phase: "held"}).pillClass, "stage-pill-held");
@@ -188,7 +188,7 @@ test("local observation refreshes retain, replace, and explicitly clear the repo
   assert.throws(() => mergeLocal(original, {...snapshot, benchmarkObservations: {}}), /Benchmark observations/);
 });
 
-test("three brief views separate progression, tasks, provenance and live cost telemetry", async () => {
+test("two pure views isolate completed benchmarks from live scores and render honest standby", async () => {
   const {createServer} = await import("vite");
   const {createElement} = await import("react");
   const {renderToStaticMarkup} = await import("react-dom/server");
@@ -219,41 +219,30 @@ test("three brief views separate progression, tasks, provenance and live cost te
     assert(telemetry && !telemetry.standby);
     const html = renderToStaticMarkup(createElement(Benchmarks, {
       book: parseFeed({...book, benchmarkObservations: observationReport()}), edition: "test",
-      page: "progress",
+      page: "benchmarks",
       liveTelemetry: {telemetry, endpointConfigured: true, connected: true},
     }));
     assert.match(html, /data-benchmark-observations/);
     assert.equal((html.match(/data-benchmark-observations/g) ?? []).length, 1);
     assert.doesNotMatch(html, /data-live-runner/);
-    assert.match(html, /data-milestone-ledger/);
-    assert.match(html, /Factory Loop/);
-    assert.match(html, /Harness Bundle/);
-    assert.match(html, /Loop \+ Harness changed/);
-    assert.match(html, /Canary F2.0/);
-    assert.match(html, /61.54%/);
-    assert.match(html, /8 Holdouts Sealed Untouched/);
-    assert.match(html, /Measured 0.00% is not an unmeasured hold/);
-    assert.match(html, /Score-Blind Takeaways/);
-    assert.match(html, /Workbook &amp; Deliverable Closure/);
-    assert.match(html, /Moderate \(score-blind\)/);
-    assert.match(html, /Cached formula values not evaluated/);
-    assert.match(html, /Explicit rounding precision on schedule totals/);
+    assert.match(html, /Awaiting Benchmark #1 \(Full Open-21 Sweep\)/);
+    assert.equal((html.match(/data-benchmark-row=/g) ?? []).length, 21);
+    assert.doesNotMatch(html, /<svg|✓|✔|✕|✖|●|Canary F2.0|Historical Pre|data-milestone-ledger|61.54%|Measured 0.00% is not an unmeasured hold/);
     const live = renderToStaticMarkup(createElement(Benchmarks, {
       book, edition: "test", page: "live", liveTelemetry: {telemetry, endpointConfigured: true, connected: true},
     }));
     assert.match(live, /data-live-view="compact"/);
     assert.match(live, /0.0% → 100.0% \(\+100.0 pp\)/);
-    assert.match(live, /23.1% \(reused A\)/);
-    assert.match(live, /Live Scored Mean \[A\+B\][\s\S]*61.5%[\s\S]*2\/21 done/);
+    assert.match(live, /23.1% → 23.1% \(0.0 pp\)/);
     assert.match(live, /data-live-view-toggle="compact" aria-pressed="true"/);
     assert.match(live, /data-live-view-toggle="full" aria-pressed="false"/);
-    assert.match(live, /File Rooms: 1 \/ 13.*MCP Rooms: 1 \/ 8/);
-    assert.match(live, /Uniform Harness Across All 21 Tasks/);
-    assert.match(live, /data-live-sweep-cost[^>]*>\$0.04 est\./);
-    assert.equal((live.match(/data-live-task-cost="true">Est\. Cost ~\$0.02/g) ?? []).length, 2);
+    assert.match(live, /data-live-sweep-cost[^>]*>\$0.04/);
+    assert.equal((live.match(/data-live-task-cost="true">\$0.02/g) ?? []).length, 2);
+    assert.equal((live.match(/Compactions/g) ?? []).length, 1);
+    assert.doesNotMatch(live, /<svg|✓|✔|✕|✖|●|Active Workstreams|Command Graph/);
     assert.equal((live.match(/stage-pill-finished/g) ?? []).length, 2);
     for (const [phase, stage, calls, wall, pillClass, label] of [
-      ["completed", 5, 2, 10, "stage-pill-finished", "✓ Finished"],
+      ["completed", 5, 2, 10, "stage-pill-finished", "Finished"],
       ["held", 5, 2, 10, "stage-pill-held", "Held"],
       ["queued", 0, 0, 0, "stage-pill-queued", "Queued"],
       ["fix", 5, 2, 10, "stage-pill-5", "5 Arbitrated Fix [A+B]"],
@@ -270,30 +259,52 @@ test("three brief views separate progression, tasks, provenance and live cost te
         book, edition: "test", page: "live", liveTelemetry: {telemetry: state, endpointConfigured: true, connected: true},
       }));
       assert(stateHtml.includes(`class="stage-pill ${pillClass}" data-stage-pill="${stage}">${label}</span>`));
-      assert.match(stateHtml, calls ? /data-live-task-cost="true">Est\. Cost ~—/ : /data-live-task-cost="true">Est\. Cost ~\$0.00/);
-      assert.match(stateHtml, calls ? /data-live-sweep-cost[^>]*>— est\./ : /data-live-sweep-cost[^>]*>\$0.00 est\./);
+      assert.match(stateHtml, calls ? /data-live-task-cost="true">—/ : /data-live-task-cost="true">\$0.00/);
+      assert.match(stateHtml, calls ? /data-live-sweep-cost[^>]*>—/ : /data-live-sweep-cost[^>]*>\$0.00/);
     }
-    const matrix = renderToStaticMarkup(createElement(Benchmarks, {book, edition: "test", page: "tasks"}));
+    const matrix = renderToStaticMarkup(createElement(Benchmarks, {book, edition: "test", page: "benchmarks"}));
     assert.equal((matrix.match(/data-benchmark-row=/g) ?? []).length, 21);
     assert.equal((matrix.match(/data-benchmark-task-cost=/g) ?? []).length, 21);
     assert.equal((matrix.match(/<details/g) ?? []).length, 0);
-    assert.match(matrix, /Historical Pre-F2.0 Attempt Inventory \(53 records\)/);
-    assert.match(matrix, /36.32%[\s\S]*35.04%/);
     const liveMatrix = renderToStaticMarkup(createElement(Benchmarks, {
-      book, edition: "test", page: "tasks", liveTelemetry: {telemetry, endpointConfigured: true, connected: true},
+      book, edition: "test", page: "benchmarks", liveTelemetry: {telemetry, endpointConfigured: true, connected: true},
     }));
-    assert.match(liveMatrix, /Live F2.0/);
-    assert.match(liveMatrix, /data-task="roof-deck-design"[\s\S]*?0.00%[\s\S]*?100.0%/);
+    assert.equal(liveMatrix, matrix);
     assert.match(matrix, /8 Sealed Holdouts/);
-    assert.doesNotMatch(matrix, /data-stage-card|data-live-runner|data-benchmark-observations/);
+    assert.doesNotMatch(matrix, /data-stage-card|data-live-runner|Historical Pre/);
     const liveHeader = live.match(/<table class="bench-table live-lanes-table"><thead>(.*?)<\/thead>/)?.[1];
     assert(liveHeader);
     assert.equal((liveHeader.match(/<th(?: |>)/g) ?? []).length, 6);
     const absent = renderToStaticMarkup(createElement(Benchmarks, {
       book: parseFeed({...book, benchmarkObservations: null}), edition: "test",
     }));
-    assert.match(absent, /No completed Open-21 report yet/);
-    assert.match(absent, /authority precedence/);
+    assert.match(absent, /Available after the first completed Full Open-21 sweep/);
+    const standby = renderToStaticMarkup(createElement(Benchmarks, {book, edition: "test", page: "live"}));
+    assert.match(standby, /Standby — No active Open-21 sweep running/);
+    assert.doesNotMatch(standby, /data-live-lane=|<svg/);
+    const full = {
+      id: "full-f21", benchmarkRunId: "open21-f21-benchmark1", kind: "open", state: "completed", at: "2026-12-15T20:00:00Z",
+      trials: [], harnessBundle: {label: "F2.1", commit: "abcdef0", image: "serve:example", packs: []},
+      abBenchmarks: [...book.rings.anchor, ...book.rings.openWave].map(task => ({
+        task, arm: "candidate", state: "completed", snapshotAScore: 0.5, finalABScore: 0.75,
+        repairOutcome: "repaired_verified", compactions: 0, calls: 2, inputTokens: 1000, outputTokens: 500,
+      })),
+    };
+    const synced = {...book, activity: [full], benchmarkObservations: {...observationReport(), run_id: full.benchmarkRunId}};
+    assert.deepEqual(completedBenchmarkRuns(synced), [full]);
+    assert.equal(benchmarkRelease(full), "F2.1");
+    for (const invalid of [
+      {...full, state: "running"}, {...full, kind: "anchor"},
+      {...full, benchmarkRunId: "canary2-f21"}, {...full, abBenchmarks: full.abBenchmarks.slice(0, 2)},
+      {...full, abBenchmarks: [...full.abBenchmarks.slice(1), full.abBenchmarks[1]]},
+      {...full, abBenchmarks: full.abBenchmarks.map((entry, i) => i ? entry : {...entry, state: "running"})},
+    ]) assert.deepEqual(completedBenchmarkRuns({...book, activity: [invalid]}), []);
+    const completedHtml = renderToStaticMarkup(createElement(Benchmarks, {book: synced, edition: "test"}));
+    assert.match(completedHtml, /Benchmark #1 · F2.1/);
+    assert.match(completedHtml, /75.00%/);
+    assert.match(completedHtml, /Measured 0.00% is not an unmeasured hold/);
+    assert.equal((completedHtml.match(/data-benchmark-row=/g) ?? []).length, 21);
+    assert.doesNotMatch(completedHtml, /<svg|✓|✔|✕|✖|●|Historical Pre/);
   } finally {
     await server.close();
   }

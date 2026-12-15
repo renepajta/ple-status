@@ -517,6 +517,15 @@ def build_open_activity_run(
             raise BenchmarkSyncError(f"Duplicate task entry in benchmarks_ab_summary.json: {task_id}")
         by_task[task_id] = row
 
+    if set(by_task) != open_ids or re.search(r"canary", expected_run_id, re.IGNORECASE):
+        raise BenchmarkSyncError("Only completed full 21-task Open-21 sweeps may be synced")
+    if ab_summary.get("status", "completed") != "completed":
+        raise BenchmarkSyncError("Open-21 sweep is not completed")
+    if "status" not in ab_summary and not ISO_UTC_RE.match(str(ab_summary.get("completed_at_utc", ""))):
+        raise BenchmarkSyncError("Open-21 sweep needs an explicit completion status or timestamp")
+    if any(row.get("status") in {"running", "queued", "pending", "paused"} for row in by_task.values()):
+        raise BenchmarkSyncError("Open-21 sweep contains unfinished tasks")
+
     ordered_ids = [t for t in open_ordered if t in by_task]
     trials: list[dict[str, Any]] = []
     ab_entries: list[dict[str, Any]] = []
@@ -603,8 +612,8 @@ def build_open_activity_run(
                 "tools": tools,
                 "checks": None,
                 "score": trial_score,
-                "kb": "ready" if ab_state == "completed" else None,
-                "toolkit": "observed" if ab_state == "completed" else None,
+                "kb": row.get("kb") if row.get("kb") in {"ready", "unavailable"} else None,
+                "toolkit": row.get("toolkit") if row.get("toolkit") in {"attempted", "observed"} else None,
             }
         )
 
@@ -626,6 +635,13 @@ def build_open_activity_run(
             ab_entry["snapshotADigest"] = digest_a
         if digest_ab:
             ab_entry["finalABDigest"] = digest_ab
+        raw_audit = row.get("tool_audit", row.get("toolAudit"))
+        if raw_audit is not None:
+            if not isinstance(raw_audit, dict) or set(raw_audit) - {"mcp", "toolkit"} or any(
+                value not in {"observed", "attempted", "unavailable", "not_used"} for value in raw_audit.values()
+            ):
+                raise BenchmarkSyncError(f"tasks[{task_id}].tool_audit contains invalid statuses")
+            ab_entry["toolAudit"] = dict(raw_audit)
         for field, aliases in {
             "inputTokens": ("inputTokens", "cumulative_input_tokens", "input_tokens"),
             "outputTokens": ("outputTokens", "cumulative_output_tokens", "output_tokens"),
@@ -664,6 +680,7 @@ def build_open_activity_run(
     digest_id = hashlib.sha256(f"open:{expected_run_id}".encode("utf-8")).hexdigest()[:16]
     return {
         "id": f"activity-{digest_id}",
+        "benchmarkRunId": expected_run_id,
         "kind": "open",
         "wave": None,
         "state": "completed",
@@ -745,6 +762,8 @@ def sync_benchmark_to_fieldbook(
         obs_source = source
 
     raw_ab = _read_json(ab_summary_path, "benchmarks_ab_summary.json") if ab_summary_path is not None and not observations_only else None
+    if raw_ab is None and not observations_only:
+        raise BenchmarkSyncError("A completed full Open-21 benchmarks_ab_summary.json is required")
     raw_obs = ({
         "schema": SCHEMA_ID,
         "run_id": raw_ab.get("run_id") if isinstance(raw_ab, dict) else None,
@@ -768,6 +787,19 @@ def sync_benchmark_to_fieldbook(
         sealed_ids=sealed_ids,
         blind_signals=blind_signals,
     )
+    if observations_only:
+        existing = _read_json(activity_target, "site/activity.json")
+        matching = [run for run in existing if run.get("benchmarkRunId") == validated_obs["run_id"]]
+        if not any(
+            run.get("kind") == "open" and run.get("state") == "completed" and
+            len(entries := [entry for entry in run.get("abBenchmarks", []) if entry.get("arm") == "candidate"]) == 21 and
+            {entry.get("task") for entry in entries} == open_ids and
+            all(entry.get("state") == "completed" or
+                (entry.get("repairOutcome") == "hold" and entry.get("state") in {"interrupted", "failed"})
+                for entry in entries)
+            for run in matching
+        ) or "canary" in validated_obs["run_id"].lower():
+            raise BenchmarkSyncError("Observations require an already synced completed full Open-21 sweep")
 
     updated_activity_id: str | None = None
     scored_tasks = 0

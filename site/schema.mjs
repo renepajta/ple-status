@@ -125,10 +125,13 @@ export function validateActivity(runs, rings) {
   const seen = new Set();
   for (const run of runs) {
     exactOptional(run, ["id", "kind", "wave", "state", "at", "trials"],
-      ["abBenchmarks", "stageTelemetry", "factoryLoop", "harnessBundle", "modelConfig"], "Activity run");
+      ["abBenchmarks", "stageTelemetry", "factoryLoop", "harnessBundle", "modelConfig", "benchmarkRunId"], "Activity run");
     const publicText = value => typeof value === "string" && value.trim().length > 0 && value.length <= 600 &&
       !/(?:\/(?:home|mnt|Users)\/|\b(?:\d{1,3}\.){3}\d{1,3}\b|-----BEGIN|gh[pousr]_|github_pat_|xox[baprs]-|stage_b_sealed_holdout|(?:test-stdout|reward)\.txt)/i.test(value) &&
       !rings.sealedHoldout.some(id => value.includes(id));
+    if (Object.hasOwn(run, "benchmarkRunId") && !publicText(run.benchmarkRunId)) {
+      throw new Error("Benchmark run ID failed provenance validation");
+    }
     if (Object.hasOwn(run, "factoryLoop") && !publicText(run.factoryLoop)) {
       throw new Error("Invalid public Factory Loop provenance");
     }
@@ -195,9 +198,15 @@ export function validateActivity(runs, rings) {
             "repairDelta", "compactions", "compactionViolation", "zeroCompactionBadge",
             "repairOutcome", "stageTelemetry",
           ],
-          ["snapshotADigest", "finalABDigest", "inputTokens", "outputTokens", "calls"],
+          ["snapshotADigest", "finalABDigest", "inputTokens", "outputTokens", "calls", "toolAudit"],
           "AB benchmark",
         );
+        if (Object.hasOwn(item, "toolAudit")) {
+          exactOptional(item.toolAudit, [], ["mcp", "toolkit"], "Tool audit");
+          if (!Object.values(item.toolAudit).every(value => ["observed", "attempted", "unavailable", "not_used"].includes(value))) {
+            throw new Error("Invalid recorded tool audit status");
+          }
+        }
         const abKey = `${item.task}/${item.slot}/${item.arm}`;
         const stepCompleted = run.state === "completed" && item.state === "completed";
         for (const field of ["inputTokens", "outputTokens", "calls"]) {

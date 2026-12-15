@@ -122,6 +122,7 @@ class SyncBenchmarkTests(unittest.TestCase):
                         "final_ab_digest": digest_b,
                         "repair_outcome": "repaired_verified",
                         "compactions": 0,
+                        "tool_audit": {"mcp": "not_used", "toolkit": "observed"},
                     }
                 )
             elif idx == 1:
@@ -191,7 +192,7 @@ class SyncBenchmarkTests(unittest.TestCase):
         return run_dir
 
     def test_scores_only_preserves_observations_and_dry_run_is_read_only(self) -> None:
-        run_dir = self._sample_run_dir("canary2-f20-example")
+        run_dir = self._sample_run_dir("open21-f21-example")
         (run_dir / "benchmark_observations.json").unlink()
         obs_target = self.fieldbook / "site" / "benchmark_observations.json"
         obs_target.write_text('{"existing":"preserved"}', encoding="utf-8")
@@ -204,10 +205,42 @@ class SyncBenchmarkTests(unittest.TestCase):
         sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook, scores_only=True)
         self.assertEqual(obs_target.read_text(encoding="utf-8"), '{"existing":"preserved"}')
         runs = json.loads(activity_target.read_text(encoding="utf-8"))
-        self.assertIn("Canary", runs[-1]["factoryLoop"])
+        self.assertEqual(runs[-1]["benchmarkRunId"], "open21-f21-example")
+        self.assertEqual(runs[-1]["abBenchmarks"][0]["toolAudit"], {"mcp": "not_used", "toolkit": "observed"})
         for kwargs in ({"observations_only": True}, {"clear": True}):
             with self.assertRaises(BenchmarkSyncError):
                 sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook, scores_only=True, **kwargs)
+
+    def test_partial_canary_and_unfinished_sweeps_are_rejected_without_writes(self) -> None:
+        run_dir = self._sample_run_dir("open21-f21-full")
+        summary_path = run_dir / "benchmarks_ab_summary.json"
+        original = json.loads(summary_path.read_text())
+        before = (self.fieldbook / "site" / "activity.json").read_bytes()
+        for changes in ({"tasks": original["tasks"][:2]}, {"status": "paused"},
+                        {"tasks": [{**original["tasks"][0], "status": "running"}, *original["tasks"][1:]]}):
+            summary_path.write_text(json.dumps({**original, **changes}))
+            with self.assertRaises(BenchmarkSyncError):
+                sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook)
+            self.assertEqual((self.fieldbook / "site" / "activity.json").read_bytes(), before)
+        canary = self._sample_run_dir("canary2-f21")
+        with self.assertRaises(BenchmarkSyncError):
+            sync_benchmark_to_fieldbook(canary, root=self.fieldbook)
+
+    def test_f21_wrapper_cli_dry_run_full21_is_read_only(self) -> None:
+        run_dir = self._sample_run_dir("open21-f21-benchmark1")
+        before = (self.fieldbook / "site" / "activity.json").read_bytes()
+        wrapper = REPO_ROOT / "sync_benchmark_to_fieldbook.py"
+        if not wrapper.is_file():
+            wrapper = REPO_ROOT / "scripts" / "sync_benchmark_to_fieldbook.py"
+        result = subprocess.run(
+            [sys.executable, str(wrapper),
+             str(run_dir), "--root", str(self.fieldbook), "--dry-run"],
+            check=True, text=True, capture_output=True,
+        )
+        receipt = json.loads(result.stdout)
+        self.assertEqual(receipt["scored_open_tasks"] + receipt["unmeasured_open_tasks"], 21)
+        self.assertTrue(receipt["dry_run"])
+        self.assertEqual((self.fieldbook / "site" / "activity.json").read_bytes(), before)
 
     def test_single_command_sync_enriches_interviews_and_projects_four_cell_states(self) -> None:
         run_dir = self._sample_run_dir()
