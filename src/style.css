@@ -388,6 +388,10 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
 .stage-pill-4 .stage-pill-num { background: var(--violet-ink); color: white; }
 .stage-pill-5 { background: var(--green-paper); color: var(--green); border-color: #b7dec9; }
 .stage-pill-5 .stage-pill-num { background: var(--green); color: white; }
+.stage-pill-finished, .stage-pill-held, .stage-pill-queued { padding: .3rem .65rem; }
+.stage-pill-finished { background: var(--green-paper); color: var(--green); border-color: #b7dec9; }
+.stage-pill-held { background: var(--amber-paper); color: var(--amber); border-color: #edd093; }
+.stage-pill-queued { background: var(--stone-paper); color: var(--stone); border-color: #d8d1dc; }
 
 .cohort-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
 .cohort-card { padding: .95rem 1.05rem; min-width: 0; display: grid; gap: .45rem; }

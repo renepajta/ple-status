@@ -91,7 +91,13 @@ export function computeOpen21Benchmarks(
   book: Pick<Book, "rings" | "tasks" | "activity">,
   options?: {arm?: "control" | "candidate"},
 ): Open21BenchmarkView;
-export function liveStageMeta(stage: number): LiveRunnerStageMeta;
+export function liveStageMeta(stage: number, lane?: {
+  phase?: string;
+  completed_calls?: number;
+  total_wall_sec?: number;
+  score_ab?: number | null;
+  repair_outcome?: RepairOutcome;
+}): LiveRunnerStageMeta;
 export function validateLiveTelemetryPayload(
   payload: unknown,
   sealedIds?: string[],

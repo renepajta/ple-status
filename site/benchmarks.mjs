@@ -378,6 +378,9 @@ export function estimateOpusCostUsd({inputTokens, outputTokens, calls = 1} = {})
   }
   if (inputTokens == null && outputTokens == null) return null;
   const turns = calls ?? 1;
+  if ((inputTokens ?? 0) === 0 && (outputTokens ?? 0) === 0) {
+    return calls === 0 && inputTokens === 0 && outputTokens === 0 ? 0 : null;
+  }
   const freshShare = turns <= 1 ? 1 : Math.min(1, 1 / turns + 0.15 * (1 - 1 / turns));
   const cost = ((inputTokens ?? 0) * (freshShare * 5.5 + (1 - freshShare) * 0.5) +
     (outputTokens ?? 0) * 25) / 1e6;
@@ -390,7 +393,8 @@ export function formatUsdCost(cost) {
 
 function sumEstimatedCosts(costs) {
   const measured = costs.filter(cost => cost !== null);
-  return measured.length ? Math.round(measured.reduce((sum, cost) => sum + cost, 0) * 100) / 100 : null;
+  if (!measured.length || (measured.every(cost => cost === 0) && measured.length < costs.length)) return null;
+  return Math.round(measured.reduce((sum, cost) => sum + cost, 0) * 100) / 100;
 }
 
 export function formatBenchmarkScore(value, digits = 1) {
@@ -1130,9 +1134,20 @@ export function commandGraphHealth(graph) {
   };
 }
 
-export function liveStageMeta(stage) {
+export function liveStageMeta(stage, lane = {}) {
   const idx = Number.isInteger(stage) && stage >= 0 && stage <= 5 ? stage : 0;
-  return LIVE_RUNNER_STAGES[idx];
+  const meta = LIVE_RUNNER_STAGES[idx];
+  if (lane.phase === "held") {
+    return {...meta, shortLabel: "Held", label: "Held", tone: "amber", pillClass: "stage-pill-held"};
+  }
+  if (lane.phase === "completed" ||
+      (lane.score_ab != null && SCORE_BEARING_OUTCOMES.has(lane.repair_outcome))) {
+    return {...meta, shortLabel: "✓ Finished", label: "Finished", tone: "green", pillClass: "stage-pill-finished"};
+  }
+  if (lane.phase === "queued" && lane.completed_calls === 0 && lane.total_wall_sec === 0) {
+    return {...meta, shortLabel: "Queued", label: "Queued", tone: "stone", pillClass: "stage-pill-queued"};
+  }
+  return meta;
 }
 
 function nonNegNum(val, fallback = 0) {
@@ -1223,26 +1238,33 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
       ? raw.phase.match(/^s1:(0\.\d{6}|1\.000000|x):(0\.\d{6}|1\.000000):([vnr])$/) : null;
     const repairOutcome = normalizedRepairOutcome(raw.repair_outcome ??
       (encoded ? {v: "repaired_verified", n: "clean_verified", r: "rolled_back_to_A"}[encoded[3]] : null));
+    const phase = encoded ? "completed" : typeof raw.phase === "string" && raw.phase ? raw.phase : "solve";
+    const completedCalls = nonNegInt(raw.completed_calls, 0);
+    const totalWallSec = nonNegNum(raw.total_wall_sec, 0);
+    const scoreAB = raw.ab_measured === false || repairOutcome === "hold" ? null
+      : normalizedScore(Object.hasOwn(raw, "score_ab") ? raw.score_ab : encoded ? Number(encoded[2]) : null);
     lanes.push({
       score_a: raw.a_measured === false ? null : normalizedScore(Object.hasOwn(raw, "score_a") ? raw.score_a
         : encoded && encoded[1] !== "x" ? Number(encoded[1]) : null),
-      score_ab: raw.ab_measured === false || repairOutcome === "hold" ? null
-        : normalizedScore(Object.hasOwn(raw, "score_ab") ? raw.score_ab : encoded ? Number(encoded[2]) : null),
+      score_ab: scoreAB,
       repair_outcome: repairOutcome,
       lane: laneId,
       discipline: typeof raw.discipline === "string" && raw.discipline ? raw.discipline : disciplineForTask(laneId),
       mode,
       modeBadge: cohortMeta(mode),
       stage: stageNum,
-      stageMeta: liveStageMeta(stageNum),
-      phase: encoded ? "completed" : typeof raw.phase === "string" && raw.phase ? raw.phase : "solve",
-      completed_calls: nonNegInt(raw.completed_calls, 0),
+      stageMeta: liveStageMeta(stageNum, {
+        phase, completed_calls: completedCalls, total_wall_sec: totalWallSec,
+        score_ab: scoreAB, repair_outcome: repairOutcome,
+      }),
+      phase,
+      completed_calls: completedCalls,
       cumulative_input_tokens: nonNegInt(raw.cumulative_input_tokens, 0),
       cumulative_output_tokens: nonNegInt(raw.cumulative_output_tokens, 0),
       compactions,
       compactionViolation: compactions > 0,
       stage_wall_sec: nonNegNum(raw.stage_wall_sec, 0),
-      total_wall_sec: nonNegNum(raw.total_wall_sec, 0),
+      total_wall_sec: totalWallSec,
       queue_sec: nonNegNum(raw.queue_sec, 0),
       model_sec: nonNegNum(raw.model_sec, 0),
       tool_sec: nonNegNum(raw.tool_sec, 0),

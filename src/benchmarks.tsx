@@ -68,7 +68,7 @@ function LiveRunnerPanel({liveFeed}: {liveFeed?: LiveTelemetryFeed}) {
         <thead><tr><th>Task / Room</th><th>Stage</th><th>Score (A → A+B)</th><th>Stage / Total Clock</th><th>Calls</th><th>Tokens · $ Est. · Compactions</th>
           {density === "full" && <><th>Queue / Model / Tool</th><th>Worker CPU / RAM</th></>}</tr></thead>
         <tbody>{telemetry.lanes.map(lane => {
-          const stage = liveStageMeta(lane.stage);
+          const stage = liveStageMeta(lane.stage, lane);
           return <tr key={lane.lane} data-live-lane={lane.lane}>
             <th scope="row">{human(lane.lane)}<small className="row-sub">{cohortMeta(lane.mode).shortLabel} · {lane.discipline}</small></th>
             <td><span className={`stage-pill ${stage.pillClass}`} data-stage-pill={stage.stage}>{stage.shortLabel}</span></td>

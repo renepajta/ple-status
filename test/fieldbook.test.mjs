@@ -10,7 +10,7 @@ import {
   LIVE_RUNNER_STAGES, STANDALONE_OPEN_TASKS, assembleFieldbook, cellStateMeta,
   classifyBenchmarkCell, cohortForTask, compactionBadgeMeta, computeOpen21Benchmarks,
   computeScoreTrends, estimateOpusCostUsd, formatBenchmarkScore, formatDenominator, formatRepairDelta, formatUsdCost,
-  mergeActivity, mergeLiveTelemetrySnapshot, mergeLocal, parseFeed, repairOutcomeMeta,
+  liveStageMeta, mergeActivity, mergeLiveTelemetrySnapshot, mergeLocal, parseFeed, repairOutcomeMeta,
   resolveStepId, reviewedProjection, validateBenchmarkObservations, validateLiveTelemetryPayload,
 } from "../site/projection.mjs";
 import {provisionalRings, validateRingPlan, validateRings} from "../site/rings.mjs";
@@ -32,6 +32,17 @@ test("Opus cost estimates apply ephemeral cache blending and round USD to cents"
   assert.equal(estimateOpusCostUsd({}), null);
   assert.equal(estimateOpusCostUsd({inputTokens: null, outputTokens: null}), null);
   assert.equal(estimateOpusCostUsd({inputTokens: 0, outputTokens: 0, calls: 0}), 0);
+  for (const counts of [
+    {inputTokens: 0, outputTokens: 0, calls: 1},
+    {inputTokens: 0, outputTokens: 0, calls: 12},
+    {inputTokens: null, outputTokens: 0, calls: 2},
+    {inputTokens: 0, calls: 2},
+    {inputTokens: 0, calls: 0},
+    {inputTokens: 0, outputTokens: 0},
+  ]) {
+    assert.equal(estimateOpusCostUsd(counts), null);
+    assert.equal(formatUsdCost(estimateOpusCostUsd(counts)), "—");
+  }
   assert.equal(estimateOpusCostUsd({inputTokens: 1_000_000}), 5.5);
   assert.equal(estimateOpusCostUsd({outputTokens: 1_000_000}), 25);
   for (const calls of [0, 1, null]) {
@@ -45,6 +56,30 @@ test("Opus cost estimates apply ephemeral cache blending and round USD to cents"
   for (const inputTokens of [-1, NaN, Infinity, "1000"]) {
     assert.throws(() => estimateOpusCostUsd({inputTokens}), RangeError);
   }
+});
+
+test("live stage pills distinguish finished, held and untouched queued lanes from active stages", () => {
+  for (const stage of LIVE_RUNNER_STAGES) {
+    assert.equal(liveStageMeta(stage.stage, {phase: "solve"}).shortLabel, stage.shortLabel);
+  }
+  for (const lane of [
+    {phase: "completed"},
+    {phase: "solve", score_ab: 0, repair_outcome: "repaired_verified"},
+    {phase: "solve", score_ab: 1, repair_outcome: "clean_verified"},
+  ]) {
+    const meta = liveStageMeta(5, lane);
+    assert.equal(meta.shortLabel, "✓ Finished");
+    assert.equal(meta.pillClass, "stage-pill-finished");
+  }
+  assert.equal(liveStageMeta(5, {phase: "held"}).pillClass, "stage-pill-held");
+  assert.equal(liveStageMeta(5, {phase: "held", score_ab: 1, repair_outcome: "clean_verified"}).shortLabel, "Held");
+  assert.equal(liveStageMeta(0, {phase: "queued", completed_calls: 0, total_wall_sec: 0}).shortLabel, "Queued");
+  assert.equal(liveStageMeta(0, {phase: "queued", completed_calls: 0, total_wall_sec: 0}).pillClass, "stage-pill-queued");
+  for (const lane of [
+    {phase: "queued", completed_calls: 1, total_wall_sec: 0},
+    {phase: "queued", completed_calls: 0, total_wall_sec: 1},
+    {phase: "fix", score_ab: null, repair_outcome: "pending"},
+  ]) assert.equal(liveStageMeta(5, lane).shortLabel, "5 Arbitrated Fix [A+B]");
 });
 
 const observationReport = () => ({
@@ -216,6 +251,28 @@ test("three brief views separate progression, tasks, provenance and live cost te
     assert.match(live, /Uniform Harness Across All 21 Tasks/);
     assert.match(live, /data-live-sweep-cost[^>]*>\$0.04 est\./);
     assert.equal((live.match(/data-live-task-cost="true">Est\. Cost ~\$0.02/g) ?? []).length, 2);
+    assert.equal((live.match(/stage-pill-finished/g) ?? []).length, 2);
+    for (const [phase, stage, calls, wall, pillClass, label] of [
+      ["completed", 5, 2, 10, "stage-pill-finished", "✓ Finished"],
+      ["held", 5, 2, 10, "stage-pill-held", "Held"],
+      ["queued", 0, 0, 0, "stage-pill-queued", "Queued"],
+      ["fix", 5, 2, 10, "stage-pill-5", "5 Arbitrated Fix [A+B]"],
+    ]) {
+      const state = mergeLiveTelemetrySnapshot(null, {...payload, totals: {
+        ...payload.totals, completed_calls: calls, cumulative_input_tokens: 0, cumulative_output_tokens: 0,
+      }, lanes: [{
+        ...payload.lanes[0], phase, stage, completed_calls: calls, total_wall_sec: wall,
+        score_a: null, score_ab: null, repair_outcome: "pending",
+        cumulative_input_tokens: 0, cumulative_output_tokens: 0,
+      }]}, Date.parse(payload.captured_at_utc));
+      assert.equal(state.lanes[0].stageMeta.pillClass, pillClass);
+      const stateHtml = renderToStaticMarkup(createElement(Benchmarks, {
+        book, edition: "test", page: "live", liveTelemetry: {telemetry: state, endpointConfigured: true, connected: true},
+      }));
+      assert(stateHtml.includes(`class="stage-pill ${pillClass}" data-stage-pill="${stage}">${label}</span>`));
+      assert.match(stateHtml, calls ? /data-live-task-cost="true">Est\. Cost ~—/ : /data-live-task-cost="true">Est\. Cost ~\$0.00/);
+      assert.match(stateHtml, calls ? /data-live-sweep-cost[^>]*>— est\./ : /data-live-sweep-cost[^>]*>\$0.00 est\./);
+    }
     const matrix = renderToStaticMarkup(createElement(Benchmarks, {book, edition: "test", page: "tasks"}));
     assert.equal((matrix.match(/data-benchmark-row=/g) ?? []).length, 21);
     assert.equal((matrix.match(/data-benchmark-task-cost=/g) ?? []).length, 21);

@@ -16,7 +16,7 @@ import type {
   RunProvenance,
   ScoreTrendsView,
 } from "../src/model";
-export {estimateOpusCostUsd, formatUsdCost} from "./benchmarks.mjs";
+export {estimateOpusCostUsd, formatUsdCost, liveStageMeta} from "./benchmarks.mjs";
 
 export const BENCHMARK_COHORTS: BenchmarkCohort[];
 export const BENCHMARK_DISCIPLINES: BenchmarkDiscipline[];
@@ -77,7 +77,6 @@ export function compactionBadgeMeta(
   tone: "stone" | "green" | "amber" | "blue" | "purple" | "red";
 };
 export function disciplineForTask(taskId: string, domain?: string): BenchmarkDiscipline;
-export function liveStageMeta(stage: number): LiveRunnerStageMeta;
 export function validateLiveTelemetryPayload(
   payload: unknown,
   sealedIds?: string[],
