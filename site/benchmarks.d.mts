@@ -15,8 +15,17 @@ import type {
   ScoreTrendsView,
   StageState,
   RunProvenance,
+  CommandGraph,
+  CommandGraphNode,
 } from "../src/model";
 
+export const OBSERVATION_FORBIDDEN_RE: RegExp;
+export function validateCommandGraph(graph: unknown, sealedIds?: string[]): CommandGraph | null;
+export function commandGraphHealth(graph: CommandGraph): {
+  activeSessions: number; runningWorkers: number; completedWorkers: number;
+  blockedSteering: CommandGraphNode[];
+  collisions: CommandGraph["collisions"];
+};
 export const CURRENT_PROVENANCE: RunProvenance;
 export function runProvenance(run?: object, legacyLabel?: string | null): RunProvenance;
 export const REPAIR_OUTCOMES: RepairOutcome[];

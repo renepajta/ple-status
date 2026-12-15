@@ -1049,6 +1049,84 @@ function buildStagePipeline(rows, latestRun) {
   };
 }
 
+export const OBSERVATION_FORBIDDEN_RE = new RegExp(
+  "(?:[a-z]:[\\\\/](?:Users|Windows)[\\\\/]|\\/(?:home|mnt|Users)\\/)[^\"' ]+|\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b|-----BEGIN [A-Z ]*PRIVATE KEY-----|\\b(?:gh[pousr]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|xox[baprs]-[a-z0-9-]{20,})|(?:test-stdout|reward)[.]txt|stage_b_sealed_holdout|\\b(?:password|passwd|secret|token|api[_-]?key|authorization)\\s*[:=]|\\bBearer\\s+\\S+",
+  "i",
+);
+
+export function validateCommandGraph(graph, sealedIds = []) {
+  const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
+  const safe = (value, depth = 0) => {
+    if (depth > 8) return false;
+    if (typeof value === "string") return value.length <= 2000 &&
+      !OBSERVATION_FORBIDDEN_RE.test(value) &&
+      !sealedIds.some(id => value.toLowerCase().includes(id.toLowerCase()));
+    if (typeof value === "number") return Number.isFinite(value);
+    if (value === null || typeof value === "boolean") return true;
+    if (Array.isArray(value)) return value.length <= 1000 && value.every(item => safe(item, depth + 1));
+    return record(value) && Object.entries(value).every(([key, item]) =>
+      safe(key, depth + 1) && safe(item, depth + 1));
+  };
+  if (!record(graph) || !safe(graph) || graph.schema !== "PLE_COMMAND_GRAPH_V1" ||
+      typeof graph.updated_at_utc !== "string" || Number.isNaN(Date.parse(graph.updated_at_utc)) ||
+      !Array.isArray(graph.nodes) || !Array.isArray(graph.edges) || !Array.isArray(graph.collisions) ||
+      graph.nodes.length > 300 || graph.edges.length > 1000) return null;
+  const ids = new Set();
+  const textFields = ["label", "lane", "topic", "repo_scope", "status", "state", "session_id", "commit",
+    "run_id", "started_at", "finished_at", "flock", "machine", "service_status"];
+  const numericFields = ["heartbeat_age_sec", "runtime_sec", "active_lanes", "completed_lanes",
+    "effective_llm_limit", "slot_429_signals", "epoch"];
+  for (const node of graph.nodes) {
+    if (!record(node) || typeof node.id !== "string" || !node.id.trim() || ids.has(node.id) ||
+        !["strategy", "collaborator", "coordinator", "session", "worker", "benchmark"].includes(node.kind) ||
+        Object.keys(node).some(key => !["id", "kind", "depends_on", "exit_code", ...textFields, ...numericFields].includes(key))) return null;
+    ids.add(node.id);
+    if (textFields.some(key => node[key] != null && typeof node[key] !== "string")) return null;
+    if (node.status !== undefined && node.state !== undefined && node.status !== node.state) return null;
+    if (node.exit_code != null && !Number.isInteger(node.exit_code)) return null;
+    if (node.depends_on !== undefined &&
+        (!Array.isArray(node.depends_on) || !node.depends_on.every(id => typeof id === "string"))) return null;
+    for (const field of numericFields) {
+      if (node[field] !== undefined && node[field] !== null &&
+          (typeof node[field] !== "number" || !Number.isFinite(node[field]) || node[field] < 0)) return null;
+    }
+  }
+  if (!graph.edges.every(edge => record(edge) && ids.has(edge.source) && ids.has(edge.target) &&
+      Object.keys(edge).every(key => ["source", "target", "kind", "label"].includes(key)) &&
+      [edge.kind, edge.label].every(value => value === undefined || typeof value === "string"))) return null;
+  if (!graph.collisions.every(row => record(row) && typeof row.repo_scope === "string" &&
+      Array.isArray(row.lanes) && row.lanes.length >= 2 && row.lanes.every(lane => typeof lane === "string"))) return null;
+  if (graph.source_errors !== undefined && (!Array.isArray(graph.source_errors) ||
+      !graph.source_errors.every(error => typeof error === "string"))) return null;
+  if (Object.keys(graph).some(key => !["schema", "nodes", "edges", "collisions", "updated_at_utc", "source_errors"].includes(key))) return null;
+  return structuredClone(graph);
+}
+
+export function commandGraphHealth(graph) {
+  const workers = graph.nodes.filter(node => node.kind === "worker");
+  const state = node => node.status ?? node.state;
+  const running = workers.filter(node => state(node) === "running");
+  const byRepo = new Map();
+  for (const worker of running) {
+    if (!worker.repo_scope) continue;
+    const lanes = byRepo.get(worker.repo_scope) ?? [];
+    lanes.push(worker.lane ?? worker.id);
+    byRepo.set(worker.repo_scope, lanes);
+  }
+  const collisions = new Map(graph.collisions.map(row => [row.repo_scope, row]));
+  for (const [repo_scope, lanes] of byRepo) {
+    if (lanes.length > 1) collisions.set(repo_scope, {repo_scope, lanes});
+  }
+  return {
+    activeSessions: graph.nodes.filter(node => ["session", "coordinator"].includes(node.kind) &&
+      ["active", "running", "blocked_steering"].includes(state(node))).length,
+    runningWorkers: running.length,
+    completedWorkers: workers.filter(node => ["completed", "exited", "done"].includes(state(node)) && node.exit_code === 0).length,
+    blockedSteering: graph.nodes.filter(node => state(node) === "blocked_steering"),
+    collisions: [...collisions.values()],
+  };
+}
+
 export function liveStageMeta(stage) {
   const idx = Number.isInteger(stage) && stage >= 0 && stage <= 5 ? stage : 0;
   return LIVE_RUNNER_STAGES[idx];
@@ -1078,6 +1156,8 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
   if (!Array.isArray(payload.lanes) || !payload.totals || typeof payload.totals !== "object") {
     return null;
   }
+  const commandGraph = payload.command_graph == null ? null : validateCommandGraph(payload.command_graph, sealedIds);
+  if (payload.command_graph != null && !commandGraph) return null;
 
   const sealedSet = new Set(sealedIds);
   const lanes = [];
@@ -1151,6 +1231,7 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
     solve_effort: typeof payload.solve_effort === "string" ? payload.solve_effort : "",
     fix_effort: typeof payload.fix_effort === "string" ? payload.fix_effort : "",
     captured_at_utc: payload.captured_at_utc,
+    command_graph: commandGraph,
     lanes,
     totals: {
       active_lanes: nonNegInt(rawTotals.active_lanes, lanes.length),

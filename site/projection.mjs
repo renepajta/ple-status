@@ -3,6 +3,7 @@ import {
   exact, exactOptional, validateActivity, validateEvidence, validateFactoryEvidence, validateRuns, validateState,
 } from "./schema.mjs";
 import {validateRingPlan, withoutHoldout} from "./rings.mjs";
+import {OBSERVATION_FORBIDDEN_RE, validateCommandGraph} from "./benchmarks.mjs";
 
 export {
   BENCHMARK_COHORTS,
@@ -37,11 +38,6 @@ export {
 export {resolveStepId} from "./workflow.mjs";
 
 const scoreMax = rows => rows.reduce((max, row) => row.score !== null && (max === null || row.score > max) ? row.score : max, null);
-
-const OBSERVATION_FORBIDDEN_RE = new RegExp(
-  "(?:[a-z]:[\\\\/](?:Users|Windows)[\\\\/]|\\/(?:home|mnt|Users)\\/)[^\"' ]+|\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b|-----BEGIN [A-Z ]*PRIVATE KEY-----|\\b(?:gh[pousr]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|xox[baprs]-[a-z0-9-]{20,})|(?:test-stdout|reward)[.]txt|stage_b_sealed_holdout",
-  "i",
-);
 
 export function validateBenchmarkObservations(report, rings) {
   if (report === undefined || report === null) return null;
@@ -132,6 +128,8 @@ export function assembleFieldbook(state, inventory, evidence, now = new Date(), 
   validateEvidence(evidence);
   const {rings, ringSource} = validateRingPlan(ringPlan.rings, ringPlan.ringSource);
   const benchmarkObservations = validateBenchmarkObservations(ringPlan.benchmarkObservations, rings);
+  const commandGraph = ringPlan.command_graph == null ? null : validateCommandGraph(ringPlan.command_graph, rings.sealedHoldout);
+  if (ringPlan.command_graph != null && !commandGraph) throw new Error("Command graph rejected by public-safety validation");
   const activity = validateActivity(ringPlan.activity ?? [], rings);
   const receipt = validateFactoryEvidence(ringPlan.factoryEvidence ?? undefined);
   const synthetic = receipt?.synthetic;
@@ -177,7 +175,7 @@ export function assembleFieldbook(state, inventory, evidence, now = new Date(), 
       })),
     })),
     goal, domains, streams, rings, ringSource, tasks: rows, runs, activity, evidence, factoryEvidence: receipt, meter,
-    benchmarkObservations,
+    benchmarkObservations, command_graph: commandGraph,
   };
 }
 
@@ -222,7 +220,8 @@ export function mergeLocal(book, snapshot) {
   const benchmarkObservations = Object.hasOwn(snapshot, "benchmarkObservations")
     ? snapshot.benchmarkObservations : book.benchmarkObservations;
   const data = assembleFieldbook(state, runs, projectOperations(snapshot.ops), new Date(snapshot.generated_at),
-    {...ringPlan, activity, benchmarkObservations});
+    {...ringPlan, activity, benchmarkObservations,
+      command_graph: snapshot.command_graph ?? book.command_graph});
   const visible = new Set(data.runs.map(run => run.id));
   for (const id of Object.keys(sources)) {
     if (!visible.has(id)) delete sources[id];

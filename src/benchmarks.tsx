@@ -9,6 +9,7 @@ import {CURRENT_PROVENANCE, runProvenance} from "../site/benchmarks.mjs";
 import type {BenchmarkCellClassification, Book, RunProvenance} from "./model";
 import type {LiveTelemetryFeed} from "./telemetry";
 import {Badge, Empty, EvidenceTime, human, shortDuration, utc} from "./ui";
+import {CommandGraphPanel} from "./command-graph";
 
 function BundleStrip({bundle, current = false, uniform = true, compact = false}: {
   bundle: RunProvenance; current?: boolean; uniform?: boolean; compact?: boolean;
@@ -229,6 +230,8 @@ export function Benchmarks({book, edition, page = "progress", liveTelemetry}: {
     {page === "progress" ? <Progress book={book} liveTelemetry={liveTelemetry}/>
       : page === "tasks" ? <TaskMatrix book={book}/>
       : <><h1 id="live-heading">Live <small>Open-21 sweep telemetry</small></h1>
+        <CommandGraphPanel graph={liveTelemetry?.telemetry?.command_graph ?? liveTelemetry?.commandGraph ?? book.command_graph}
+          sealedIds={book.rings.sealedHoldout} liveConnected={Boolean(liveTelemetry?.graphConnected || (liveTelemetry?.connected && liveTelemetry.telemetry?.command_graph))}/>
         <BundleStrip bundle={liveTelemetry?.telemetry ?? CURRENT_PROVENANCE}/><LiveRunnerPanel liveFeed={liveTelemetry}/></>}
   </div>;
 }

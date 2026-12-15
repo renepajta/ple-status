@@ -1,0 +1,385 @@
+{
+  "schema": "PLE_COMMAND_GRAPH_V1",
+  "nodes": [
+    {
+      "id": "session:2efc83ca-d56b-45b2-8505-507266d24650",
+      "kind": "session",
+      "session_id": "2efc83ca-d56b-45b2-8505-507266d24650",
+      "topic": "Meta-Factory",
+      "status": "persistent"
+    },
+    {
+      "id": "session:56954e65-39fc-46e3-a41a-910f15e246d9",
+      "kind": "session",
+      "session_id": "56954e65-39fc-46e3-a41a-910f15e246d9",
+      "topic": "Persistent session 56954e65",
+      "status": "running"
+    },
+    {
+      "id": "session:6eaa648f-aa8e-458f-a176-925eb03d2f0d",
+      "kind": "session",
+      "session_id": "6eaa648f-aa8e-458f-a176-925eb03d2f0d",
+      "topic": "Persistent session 6eaa648f",
+      "status": "running"
+    },
+    {
+      "id": "session:8eea66a8-3d0b-45f7-9b06-b3ac398ed9ea",
+      "kind": "session",
+      "session_id": "8eea66a8-3d0b-45f7-9b06-b3ac398ed9ea",
+      "topic": "Persistent session 8eea66a8",
+      "status": "persistent"
+    },
+    {
+      "id": "session:98515ee0-621d-4944-bac2-0d382c8f9603",
+      "kind": "session",
+      "session_id": "98515ee0-621d-4944-bac2-0d382c8f9603",
+      "topic": "Persistent session 98515ee0",
+      "status": "running"
+    },
+    {
+      "id": "session:9d5fc35d-6084-43e9-966b-566a41ef798c",
+      "kind": "session",
+      "session_id": "9d5fc35d-6084-43e9-966b-566a41ef798c",
+      "topic": "Persistent session 9d5fc35d",
+      "status": "persistent"
+    },
+    {
+      "id": "session:cafe516f-fbb2-44c2-8fca-34874f58f5b5",
+      "kind": "session",
+      "session_id": "cafe516f-fbb2-44c2-8fca-34874f58f5b5",
+      "topic": "Persistent session cafe516f",
+      "status": "persistent"
+    },
+    {
+      "id": "session:cd8f9dfa-2c97-447f-a7dc-b9b17db48eee",
+      "kind": "session",
+      "session_id": "cd8f9dfa-2c97-447f-a7dc-b9b17db48eee",
+      "topic": "Phone Check-In",
+      "status": "persistent"
+    },
+    {
+      "id": "session:dd520b45-c786-49bf-b64a-82d7e05c160d",
+      "kind": "session",
+      "session_id": "dd520b45-c786-49bf-b64a-82d7e05c160d",
+      "topic": "Master Session",
+      "status": "blocked_steering"
+    },
+    {
+      "id": "session:ee9a6f8b-aaa4-4fac-b114-f0353541c736",
+      "kind": "session",
+      "session_id": "ee9a6f8b-aaa4-4fac-b114-f0353541c736",
+      "topic": "WWRS",
+      "status": "persistent"
+    },
+    {
+      "id": "session:f50872f3-dcdd-4c97-bea0-5cd08febd13f",
+      "kind": "session",
+      "session_id": "f50872f3-dcdd-4c97-bea0-5cd08febd13f",
+      "topic": "Persistent session f50872f3",
+      "status": "running"
+    },
+    {
+      "id": "flock:renepajta:DESKTOP-PSCVM1T",
+      "kind": "collaborator",
+      "flock": "renepajta",
+      "machine": "DESKTOP-PSCVM1T",
+      "status": "offline",
+      "epoch": 4,
+      "heartbeat_age_sec": 2951187
+    },
+    {
+      "id": "flock:renepajta:DESKTOP-HNNVR3D",
+      "kind": "collaborator",
+      "flock": "renepajta",
+      "machine": "DESKTOP-HNNVR3D",
+      "status": "offline",
+      "epoch": 4,
+      "heartbeat_age_sec": 108050
+    },
+    {
+      "id": "flock:renepajta:ple-ghcp-runner",
+      "kind": "collaborator",
+      "flock": "renepajta",
+      "machine": "ple-ghcp-runner",
+      "status": "offline",
+      "epoch": 4,
+      "heartbeat_age_sec": 3
+    },
+    {
+      "id": "flock:renepajta/work:DESKTOP-PSCVM1T",
+      "kind": "collaborator",
+      "flock": "renepajta/work",
+      "machine": "DESKTOP-PSCVM1T",
+      "status": "offline",
+      "epoch": 4,
+      "heartbeat_age_sec": 2951187
+    },
+    {
+      "id": "flock:renepajta/work:DESKTOP-HNNVR3D",
+      "kind": "collaborator",
+      "flock": "renepajta/work",
+      "machine": "DESKTOP-HNNVR3D",
+      "status": "offline",
+      "epoch": 4,
+      "heartbeat_age_sec": 108054
+    },
+    {
+      "id": "flock:renepajta/work:ple-ghcp-runner",
+      "kind": "collaborator",
+      "flock": "renepajta/work",
+      "machine": "ple-ghcp-runner",
+      "status": "offline",
+      "epoch": 4,
+      "heartbeat_age_sec": 2
+    },
+    {
+      "id": "flock:erjadi/kaggle-ple:vmEricCopilot",
+      "kind": "collaborator",
+      "flock": "erjadi/kaggle-ple",
+      "machine": "vmEricCopilot",
+      "status": "offline",
+      "epoch": 23,
+      "heartbeat_age_sec": 8
+    },
+    {
+      "id": "flock:erjadi/kaggle-ple:DESKTOP-2R3PAUG",
+      "kind": "collaborator",
+      "flock": "erjadi/kaggle-ple",
+      "machine": "DESKTOP-2R3PAUG",
+      "status": "offline",
+      "epoch": 23,
+      "heartbeat_age_sec": 3
+    },
+    {
+      "id": "flock:erjadi/kaggle-ple:LAPTOP-Q3JLH8RQ",
+      "kind": "collaborator",
+      "flock": "erjadi/kaggle-ple",
+      "machine": "LAPTOP-Q3JLH8RQ",
+      "status": "offline",
+      "epoch": 23,
+      "heartbeat_age_sec": 108080
+    },
+    {
+      "id": "flock:erjadi/kaggle-ple:reachys-brain",
+      "kind": "collaborator",
+      "flock": "erjadi/kaggle-ple",
+      "machine": "reachys-brain",
+      "status": "offline",
+      "epoch": 23,
+      "heartbeat_age_sec": 26201
+    },
+    {
+      "id": "flock:erjadi/kaggle-ple:starlight-byte",
+      "kind": "collaborator",
+      "flock": "erjadi/kaggle-ple",
+      "machine": "starlight-byte",
+      "status": "offline",
+      "epoch": 23,
+      "heartbeat_age_sec": 26201
+    },
+    {
+      "id": "flock:erjadi/kaggle-ple:DESKTOP-UE3B1TD",
+      "kind": "collaborator",
+      "flock": "erjadi/kaggle-ple",
+      "machine": "DESKTOP-UE3B1TD",
+      "status": "offline",
+      "epoch": 23,
+      "heartbeat_age_sec": 18351
+    },
+    {
+      "id": "flock:erjadi/kaggle-ple:NEXUS-V2",
+      "kind": "collaborator",
+      "flock": "erjadi/kaggle-ple",
+      "machine": "NEXUS-V2",
+      "status": "offline",
+      "epoch": 23,
+      "heartbeat_age_sec": 26200
+    },
+    {
+      "id": "flock:erjadi/kaggle-ple:DESKTOP-HNNVR3D",
+      "kind": "collaborator",
+      "flock": "erjadi/kaggle-ple",
+      "machine": "DESKTOP-HNNVR3D",
+      "status": "offline",
+      "epoch": 23,
+      "heartbeat_age_sec": 108054
+    },
+    {
+      "id": "flock:erjadi/kaggle-ple:STUDIO-LAPTOP",
+      "kind": "collaborator",
+      "flock": "erjadi/kaggle-ple",
+      "machine": "STUDIO-LAPTOP",
+      "status": "offline",
+      "epoch": 23,
+      "heartbeat_age_sec": 238748
+    },
+    {
+      "id": "flock:erjadi/kaggle-ple:ple-ghcp-runner",
+      "kind": "collaborator",
+      "flock": "erjadi/kaggle-ple",
+      "machine": "ple-ghcp-runner",
+      "status": "offline",
+      "epoch": 23,
+      "heartbeat_age_sec": 3
+    },
+    {
+      "id": "worker:aimd-resume-runner",
+      "kind": "worker",
+      "lane": "aimd-resume-runner",
+      "topic": "aimd-resume-runner",
+      "repo_scope": "solver-factory",
+      "depends_on": [],
+      "state": "completed",
+      "status": "completed",
+      "heartbeat_age_sec": 964,
+      "exit_code": 0
+    },
+    {
+      "id": "worker:cos-fieldbook-live-dag",
+      "kind": "worker",
+      "lane": "cos-fieldbook-live-dag",
+      "topic": "cos-fieldbook-live-dag",
+      "repo_scope": "ple-status",
+      "depends_on": [],
+      "state": "running",
+      "status": "running",
+      "heartbeat_age_sec": 10,
+      "exit_code": null
+    },
+    {
+      "id": "worker:cos-telemetry-graph",
+      "kind": "worker",
+      "lane": "cos-telemetry-graph",
+      "topic": "cos-telemetry-graph",
+      "repo_scope": "ple-competition",
+      "depends_on": [],
+      "state": "completed",
+      "status": "completed",
+      "heartbeat_age_sec": 197,
+      "exit_code": 0
+    },
+    {
+      "id": "worker:f11-modalities",
+      "kind": "worker",
+      "lane": "f11-modalities",
+      "topic": "f11-modalities",
+      "repo_scope": "freehand-opus-candidate-f11",
+      "depends_on": [],
+      "state": "completed",
+      "status": "completed",
+      "heartbeat_age_sec": 10195,
+      "exit_code": 0
+    },
+    {
+      "id": "worker:f20-integrate",
+      "kind": "worker",
+      "lane": "f20-integrate",
+      "topic": "f20-integrate",
+      "repo_scope": "freehand-opus-candidate-f20",
+      "depends_on": [],
+      "state": "completed",
+      "status": "completed",
+      "heartbeat_age_sec": 8556,
+      "exit_code": 0
+    },
+    {
+      "id": "worker:f20-physics-stage0",
+      "kind": "worker",
+      "lane": "f20-physics-stage0",
+      "topic": "f20-physics-stage0",
+      "repo_scope": "stage0-physics-pack",
+      "depends_on": [],
+      "state": "completed",
+      "status": "completed",
+      "heartbeat_age_sec": 9685,
+      "exit_code": 0
+    },
+    {
+      "id": "worker:f20-relaunch-coord",
+      "kind": "worker",
+      "lane": "f20-relaunch-coord",
+      "topic": "f20-relaunch-coord",
+      "repo_scope": "solver-factory",
+      "depends_on": [],
+      "state": "completed",
+      "status": "completed",
+      "heartbeat_age_sec": 866,
+      "exit_code": 0
+    },
+    {
+      "id": "worker:fieldbook-cost-clarity",
+      "kind": "worker",
+      "lane": "fieldbook-cost-clarity",
+      "topic": "fieldbook-cost-clarity",
+      "repo_scope": "ple-status",
+      "depends_on": [],
+      "state": "completed",
+      "status": "completed",
+      "heartbeat_age_sec": 6559,
+      "exit_code": 0
+    },
+    {
+      "id": "worker:fieldbook-distill-3tabs",
+      "kind": "worker",
+      "lane": "fieldbook-distill-3tabs",
+      "topic": "fieldbook-distill-3tabs",
+      "repo_scope": "ple-status",
+      "depends_on": [],
+      "state": "completed",
+      "status": "completed",
+      "heartbeat_age_sec": 1233,
+      "exit_code": 0
+    },
+    {
+      "id": "worker:fieldbook-obs",
+      "kind": "worker",
+      "lane": "fieldbook-obs",
+      "topic": "fieldbook-obs",
+      "repo_scope": "ple-status",
+      "depends_on": [],
+      "state": "completed",
+      "status": "completed",
+      "heartbeat_age_sec": 10263,
+      "exit_code": 0
+    },
+    {
+      "id": "worker:obs-failure-clusters",
+      "kind": "worker",
+      "lane": "obs-failure-clusters",
+      "topic": "obs-failure-clusters",
+      "repo_scope": "solver-factory",
+      "depends_on": [],
+      "state": "completed",
+      "status": "completed",
+      "heartbeat_age_sec": 966,
+      "exit_code": 0
+    },
+    {
+      "id": "worker:stage0-hotfix",
+      "kind": "worker",
+      "lane": "stage0-hotfix",
+      "topic": "stage0-hotfix",
+      "repo_scope": "freehand-opus-candidate-f11",
+      "depends_on": [],
+      "state": "completed",
+      "status": "completed",
+      "heartbeat_age_sec": 8687,
+      "exit_code": 0
+    },
+    {
+      "id": "benchmark:sweep",
+      "kind": "benchmark",
+      "status": "running",
+      "service_status": "active",
+      "run_id": "open21-f20-bench1-aimd",
+      "active_lanes": 14,
+      "completed_lanes": 2,
+      "effective_llm_limit": 3,
+      "slot_429_signals": 6
+    }
+  ],
+  "edges": [],
+  "collisions": [],
+  "updated_at_utc": "2026-12-15T18:59:27Z",
+  "source_errors": []
+}

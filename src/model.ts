@@ -133,6 +133,7 @@ export type RunProvenance = {
 };
 
 export type LiveTelemetryPayload = {
+  command_graph?: CommandGraph | null;
   factory_loop?: string;
   harness_bundle?: {name: string; commit: string; image: string};
   schema_version: 1;
@@ -546,6 +547,7 @@ export type Task = {
 };
 
 export type Book = {
+  command_graph?: CommandGraph | null;
   schema: 1;
   revision: number;
   verifiedAt: string | null;
@@ -571,4 +573,41 @@ export type Book = {
     leakage: {checkedTaskIds: number; checkedPrivateTerms: number; matches: number};
   } | null;
   meter: {roof: Run | null; mep: Run | null; heat: Run | null; site: Run | null; mepControl: number | null};
+};
+
+export type CommandGraphNode = {
+  id: string;
+  kind: "strategy" | "collaborator" | "coordinator" | "session" | "worker" | "benchmark";
+  label?: string;
+  lane?: string;
+  topic?: string;
+  repo_scope?: string;
+  status?: string;
+  state?: string;
+  session_id?: string | null;
+  commit?: string | null;
+  depends_on?: string[];
+  heartbeat_age_sec?: number | null;
+  runtime_sec?: number | null;
+  exit_code?: number | null;
+  run_id?: string;
+  active_lanes?: number;
+  completed_lanes?: number;
+  effective_llm_limit?: number;
+  slot_429_signals?: number;
+  started_at?: string | null;
+  finished_at?: string | null;
+  flock?: string;
+  machine?: string;
+  epoch?: number;
+  service_status?: string;
+};
+
+export type CommandGraph = {
+  schema: "PLE_COMMAND_GRAPH_V1";
+  updated_at_utc: string;
+  nodes: CommandGraphNode[];
+  edges: {source: string; target: string; kind?: string; label?: string}[];
+  collisions: {repo_scope: string; lanes: string[]}[];
+  source_errors?: string[];
 };
