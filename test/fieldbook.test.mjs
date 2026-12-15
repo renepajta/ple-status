@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {readFieldbook, readJson} from "../scripts/fieldbook-data.mjs";
 import {applyEnvelope} from "../scripts/update.mjs";
 import {assembleFieldbook, mergeActivity, mergeLocal, parseFeed, resolveStepId, reviewedProjection} from "../site/projection.mjs";
@@ -214,4 +215,31 @@ test("workflow updates replay idempotently and reject stale, conflicting and out
     assert.throws(() => applyEnvelope(initial, line({...event, ...fields})));
   }
   assert.throws(() => applyEnvelope(initial, `${line(event)}\n${line(event)}`), /one/);
+});
+
+test("plan loops and brief encode clean-context, subtraction, adversarial red-team, and fail-closed governance invariants", () => {
+  const byId = new Map(book.chapters.flatMap(chapter => chapter.steps.map(step => [step.id, step])));
+  assert.equal(book.goal.headline, "Expose real engineering failure modes, turn them into synthetic verification gates, and distill only general capabilities into a calm solver.");
+  assert.match(book.goal.detail, /clean-context[\s\S]*illustrative independent-gate/i);
+  assert.equal(byId.get("wt-saved-byte-audit").title, "Reopen the saved deliverables");
+  assert.match(byId.get("wt-saved-byte-audit").text, /trajectory and attention-drift forensics[\s\S]*unread static prose/i);
+  assert.match(byId.get("wt-probe-solve").text, /score-blind pre-score self-interview[\s\S]*score-stripped safe bundle/i);
+  assert.equal(byId.get("syn-discrimination-gate").title, "Verify the synthetic gate");
+  assert.match(byId.get("syn-intake").text, /cost-gated diagnostic funnel[\s\S]*context-rot[\s\S]*formal authority holds/i);
+  assert.equal(byId.get("distill-hypothesis").title, "Formulate a single-lever hypothesis");
+  assert.equal(byId.get("distill-package-build").title, "Build a pinned candidate");
+  assert.match(byId.get("distill-kb-v2").text, /failure-trap checklists[\s\S]*zero-prose/i);
+  assert.match(byId.get("distill-pe-toolkit").text, /harness-agnostic CLI verifiers/i);
+  assert.match(byId.get("distill-ergonomics").text, /adversarial red-team/i);
+  assert.equal(byId.get("eval-stage-b-holdout").title, "Sealed Holdout Ring");
+  assert.match(byId.get("eval-preflight").text, /portable runtime challenger[\s\S]*reopened byte parity/i);
+  assert.match(byId.get("eval-rc-gate").text, /fail-closed release projection[\s\S]*pre-score and post-score receipts/i);
+
+  const briefText = `${readFileSync(new URL("src/brief.tsx", root), "utf8")}\n${readFileSync(new URL("src/decision.ts", root), "utf8")}`;
+  assert.match(briefText, /Unlock the gate\. Prove it transfers\./);
+  assert.match(briefText, /illustrative independent-gate effect/);
+  assert.match(briefText, /bounded multi-case[\s\S]*formal authority hold/);
+  assert.match(briefText, /3W\/3T\/2L[\s\S]*H8\.4/);
+  assert.match(briefText, /H14[\s\S]*unmeasured/);
+  assert.match(briefText, /FreeHand[\s\S]*unmeasured/);
 });

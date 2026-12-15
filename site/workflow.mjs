@@ -12,25 +12,25 @@ export const tasks = taskGroups.flatMap((ids, i) => ids.map(id => ({id, domain: 
 
 export const goal = {
   headline: "Expose real engineering failure modes, turn them into synthetic verification gates, and distill only general capabilities into a calm solver.",
-  detail: "Exploration across engineering disciplines reveals physical and native-artifact bottlenecks; the Mentor converts them into fast synthetic benchmarks; only scalable mindset, model-selection grammar, and mechanical verifiers advance to matched comparisons—while a sealed holdout ring stays untouched.",
+  detail: "Clean-context engineering reasoning, externalized primary-source contracts, independent cold-eyes verification, and harness-agnostic deterministic byte and geometry checks overcome multi-constraint conjunction cliffs—where illustrative independent-gate error rates compound across coupled checks—without static textbook bloat, while a sealed holdout ring stays untouched.",
 };
 
 const overview = [
   {
     id: "harness", title: "Wind-Tunnel Discovery & Forensics", tag: "Loop 1",
-    description: "Probe eligible open cases, audit native deliverables, and turn repeatable engineering misses into case-free failure mechanisms.",
+    description: "Audit score-stripped open trajectories for attention drift and unread prose, record a blind pre-score self-interview before score calibration, and distill case-free failure mechanisms.",
   },
   {
     id: "mentor", title: "Mentor & Synthetic Verification", tag: "Loop 2",
-    description: "Turn a general failure class into a fast fictional regression that catches the miss without rejecting valid alternatives.",
+    description: "Run a cost-gated diagnostic funnel from deterministic mutant checks to high-distractor context-rot and cold-handoff stress rooms before spending benchmark compute.",
   },
   {
     id: "vault", title: "Candidate Distillation & Pruning", tag: "Loop 3",
-    description: "Change one transferable capability, compare it with the incumbent on synthetic cases, and discard changes that do not help.",
+    description: "Subtract static textbook prose down to compact failure-trap checklists, harden harness-agnostic CLI verifiers, and require independent adversarial red-team sign-off.",
   },
   {
     id: "research", title: "Staged Evaluation & Release Freeze", tag: "Station 4 · Separate",
-    description: "Compare on anchors and fresh waves. Use the sealed holdout only for an aggregate release decision, never to improve the solver.",
+    description: "Enforce fail-closed release projection and runtime challenger boundary parity across one-ring-at-a-time matched comparisons while keeping the sealed holdout untouched.",
     references: [
       {id: "dev-register", title: "Maintain the stratified task register", report: "complete", needs: [], reference: true,
         text: "Maintain a reviewed roster across engineering disciplines. Record only task slugs, disciplines, ring assignments, and permitted open-case evidence. Pin the roster before evaluation."},
