@@ -1,0 +1,1467 @@
+export const REPAIR_OUTCOMES = [
+  "unchanged_clean",
+  "clean_verified",
+  "repaired_verified",
+  "rolled_back_to_A",
+  "pending",
+  "hold",
+];
+
+export const SCORE_BEARING_OUTCOMES = new Set([
+  "unchanged_clean",
+  "clean_verified",
+  "repaired_verified",
+  "rolled_back_to_A",
+]);
+
+export const REUSED_A_OUTCOMES = new Set([
+  "unchanged_clean",
+  "clean_verified",
+  "rolled_back_to_A",
+]);
+
+export const CELL_STATES = [
+  "measured_zero",
+  "reused_a",
+  "unmeasured_hold",
+  "sealed_holdout",
+];
+
+export const BENCHMARK_COHORTS = [
+  "standalone",
+  "live-mcp",
+];
+
+export const LIVE_MCP_OPEN_TASKS = [
+  "engineers-estimate-check",
+  "footing-settlement-verification",
+  "les-mesh-resolution",
+  "permission-to-operate-memo",
+  "pre-application-capacity-response",
+  "shoring-design-verification",
+  "solar-supplemental-review",
+  "solar-witness-test-package",
+];
+
+export const STANDALONE_OPEN_TASKS = [
+  "roof-deck-design",
+  "wind-diaphragm-shear",
+  "eor-review-corrections",
+  "data-center-site-model",
+  "foundation-strategy",
+  "frame-extension-method",
+  "landscape-sheet-revision",
+  "data-hall-device-takeoff",
+  "mv-conveyance-study",
+  "data-hall-mep-routing",
+  "data-hall-mep-routing-offset",
+  "fire-test-validation-memo",
+  "heat-rejection-life-cycle-cost",
+];
+
+const LIVE_MCP_SET = new Set(LIVE_MCP_OPEN_TASKS);
+const STANDALONE_SET = new Set(STANDALONE_OPEN_TASKS);
+
+export const LIVE_TELEMETRY_STALE_SEC = 180;
+
+export const LIVE_RUNNER_STAGES = [
+  {stage: 0, shortLabel: "0 Spec Compiler", label: "Spec Compiler", tone: "stone", pillClass: "stage-pill-0"},
+  {stage: 1, shortLabel: "1 Clean Solve [A]", label: "Clean Solve [A]", tone: "blue", pillClass: "stage-pill-1"},
+  {stage: 2, shortLabel: "2 Deterministic Audit", label: "Deterministic Audit", tone: "purple", pillClass: "stage-pill-2"},
+  {stage: 3, shortLabel: "3 Surgical Fix #1", label: "Surgical Fix #1", tone: "amber", pillClass: "stage-pill-3"},
+  {stage: 4, shortLabel: "4 Spec Check", label: "Spec Check", tone: "blue", pillClass: "stage-pill-4"},
+  {stage: 5, shortLabel: "5 Arbitrated Fix [A+B]", label: "Arbitrated Fix [A+B]", tone: "green", pillClass: "stage-pill-5"},
+];
+
+export const INTERVIEW_TAKEAWAY_THEMES = [
+  {
+    id: "authority-eml-precedence",
+    title: "Authority & .eml Revision Precedence",
+    summary:
+      "Reconcile late correspondence, addenda, and authority-having-jurisdiction amendments before locking governing criteria; record a formal authority hold when primary authority inputs are missing or superseded rather than extrapolating.",
+    guardrail: "Stage 0 Spec Compiler indexes dated .eml / addendum supersedes chains before any calculation begins.",
+    openTasks: [
+      "eor-review-corrections",
+      "permission-to-operate-memo",
+      "pre-application-capacity-response",
+      "solar-supplemental-review",
+      "landscape-sheet-revision",
+    ],
+  },
+  {
+    id: "multi-case-envelope",
+    title: "Multi-Case Envelope Coverage",
+    summary:
+      "Evaluate calculated and prescriptive limits across the full bounded load, thermal, and operating envelope—keeping chord, collector, geotechnical, and transient actions distinct instead of collapsing to one assumed governing case.",
+    guardrail: "Stage 2 Deterministic Audit verifies separate demand/capacity rows for every required load and operating combination.",
+    openTasks: [
+      "roof-deck-design",
+      "wind-diaphragm-shear",
+      "shoring-design-verification",
+      "footing-settlement-verification",
+      "foundation-strategy",
+      "frame-extension-method",
+      "heat-rejection-life-cycle-cost",
+      "fire-test-validation-memo",
+    ],
+  },
+  {
+    id: "solid-touchdown-clearance",
+    title: "3D Solid Touchdown & Clearance",
+    summary:
+      "Reopen exported IFC and mesh deliverables in world coordinates to verify physical port-to-solid contact, mapped-item transforms, shared-entry routing clearance, and non-oscillatory mesh refinement before closure.",
+    guardrail: "Stage 2 reopens saved IFC/mesh bytes in world coordinates and rejects floating ports or solid-clearance collisions.",
+    openTasks: [
+      "data-center-site-model",
+      "data-hall-mep-routing",
+      "data-hall-mep-routing-offset",
+      "les-mesh-resolution",
+      "mv-conveyance-study",
+    ],
+  },
+  {
+    id: "workbook-cache-parity",
+    title: "Workbook Cache & Report Parity",
+    summary:
+      "Recompute saved formula caches, audit full referenced cell ranges and flagged rows, and verify byte-exact parity between calculation workbooks, quantity takeoffs, and narrative engineering reports.",
+    guardrail: "Stage 2 & Stage 5 recompute workbook formula caches and cross-check summary tables against report prose.",
+    openTasks: [
+      "data-hall-device-takeoff",
+      "engineers-estimate-check",
+      "solar-witness-test-package",
+    ],
+  },
+];
+
+export const STAGE_STATES = [
+  "pending",
+  "running",
+  "completed",
+  "skipped",
+  "failed",
+  "rolled_back",
+];
+
+export const ATOMIC_ROLLBACK_STATES = [
+  "standby",
+  "clean_locked",
+  "rolled_back_to_A",
+  "not_recorded",
+];
+
+export const ZERO_COMPACTION_BADGES = [
+  "zero_compaction_violation",
+  "verified_zero_compactions",
+  "pending",
+];
+
+export const HARNESS_STAGES = [
+  {
+    stage: 0,
+    name: "Compile",
+    label: "Spec Compile",
+    detail: "Pre-solve deliverable & rubric contract synthesis",
+  },
+  {
+    stage: 1,
+    name: "Solve (Snapshot A)",
+    label: "Clean Solve [A]",
+    detail: "Fresh-context primary solve; freezes immutable Snapshot A",
+  },
+  {
+    stage: 2,
+    name: "Mechanical Check",
+    label: "Deterministic Audit",
+    detail: "Zero-token geometry, workbook, unit & schema audit",
+  },
+  {
+    stage: 3,
+    name: "Surgical Repair",
+    label: "Surgical Fix",
+    detail: "Delta-only defect repair; skipped when audit is clean",
+  },
+  {
+    stage: 4,
+    name: "Source-Arbitrated Review",
+    label: "Source Arbitration",
+    detail: "Fresh-context primary-source & task-check arbitration",
+  },
+  {
+    stage: 5,
+    name: "Regression Lock (Final A+B)",
+    label: "Regression Lock [A+B]",
+    detail: "Joint audit + review lock; atomic rollback to A on regression",
+  },
+];
+
+export const BENCHMARK_DISCIPLINES = [
+  "Structural / Civil / Geotechnical",
+  "Mechanical / Thermal / CFD",
+  "Electrical / Power / Solar",
+  "Cross-Discipline / Specifications & Controls",
+];
+
+const CROSS_DISCIPLINE_OPEN_TASKS = new Set([
+  "data-center-site-model",
+  "pre-application-capacity-response",
+  "engineers-estimate-check",
+  "eor-review-corrections",
+]);
+
+export const OPEN_WAVE_ASSIGNMENTS = new Map([
+  ["data-hall-device-takeoff", {ringGroup: "wave_1", ringLabel: "Wave 1", waveNumber: 1}],
+  ["fire-test-validation-memo", {ringGroup: "wave_1", ringLabel: "Wave 1", waveNumber: 1}],
+  ["landscape-sheet-revision", {ringGroup: "wave_1", ringLabel: "Wave 1", waveNumber: 1}],
+  ["frame-extension-method", {ringGroup: "wave_2", ringLabel: "Wave 2", waveNumber: 2}],
+  ["solar-supplemental-review", {ringGroup: "wave_2", ringLabel: "Wave 2", waveNumber: 2}],
+  ["engineers-estimate-check", {ringGroup: "wave_2", ringLabel: "Wave 2", waveNumber: 2}],
+  ["eor-review-corrections", {ringGroup: "wave_3", ringLabel: "Wave 3", waveNumber: 3}],
+  ["permission-to-operate-memo", {ringGroup: "wave_3", ringLabel: "Wave 3", waveNumber: 3}],
+  ["shoring-design-verification", {ringGroup: "wave_3", ringLabel: "Wave 3", waveNumber: 3}],
+  ["foundation-strategy", {ringGroup: "wave_4", ringLabel: "Wave 4", waveNumber: 4}],
+  ["footing-settlement-verification", {ringGroup: "wave_4", ringLabel: "Wave 4", waveNumber: 4}],
+  ["solar-witness-test-package", {ringGroup: "wave_4", ringLabel: "Wave 4", waveNumber: 4}],
+  ["les-mesh-resolution", {ringGroup: "wave_4", ringLabel: "Wave 4", waveNumber: 4}],
+]);
+
+function round6(value) {
+  const rounded = Math.round(value * 1e6) / 1e6;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+function meanOf(values) {
+  if (!values.length) return null;
+  return round6(values.reduce((sum, v) => sum + v, 0) / values.length);
+}
+
+function medianOf(values) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const raw = sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  return round6(raw);
+}
+
+export function disciplineForTask(taskId, domain) {
+  if (BENCHMARK_DISCIPLINES.includes(domain)) return domain;
+  if (CROSS_DISCIPLINE_OPEN_TASKS.has(taskId)) {
+    return "Cross-Discipline / Specifications & Controls";
+  }
+  if (domain === "Civil engineering" || domain === "Structural engineering") {
+    return "Structural / Civil / Geotechnical";
+  }
+  if (domain === "Mechanical engineering") {
+    return "Mechanical / Thermal / CFD";
+  }
+  if (domain === "Electrical engineering") {
+    return "Electrical / Power / Solar";
+  }
+  return "Cross-Discipline / Specifications & Controls";
+}
+
+export function waveInfoForOpenTask(taskId, openWaveIndex = 0) {
+  const known = OPEN_WAVE_ASSIGNMENTS.get(taskId);
+  if (known) return known;
+  const waveNumber = openWaveIndex < 3 ? 1 : openWaveIndex < 6 ? 2 : openWaveIndex < 9 ? 3 : 4;
+  return {
+    ringGroup: `wave_${waveNumber}`,
+    ringLabel: `Wave ${waveNumber}`,
+    waveNumber,
+  };
+}
+
+export function cohortForTask(taskId) {
+  if (LIVE_MCP_SET.has(taskId)) return "live-mcp";
+  return "standalone";
+}
+
+export function cohortMeta(cohort) {
+  if (cohort === "live-mcp") {
+    return {
+      cohort: "live-mcp",
+      label: "Live Application (MCP)",
+      shortLabel: "Live MCP",
+      filterLabel: `Live Application · MCP (${LIVE_MCP_OPEN_TASKS.length})`,
+      tone: "purple",
+    };
+  }
+  return {
+    cohort: "standalone",
+    label: "Standalone",
+    shortLabel: "Standalone",
+    filterLabel: `Standalone (${STANDALONE_OPEN_TASKS.length})`,
+    tone: "stone",
+  };
+}
+
+export function formatDenominator(scored, comparable, total) {
+  return `${scored} / ${total} scored · ${comparable} / ${total} comparable`;
+}
+
+export function formatBenchmarkScore(value) {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "N/E";
+  if (value === 0) return "0.00%";
+  return `${(value * 100).toFixed(1)}%`;
+}
+
+export function formatRepairDelta(value) {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "N/E";
+  const pp = value * 100;
+  if (Math.abs(pp) < 0.005) return "0.0 pp";
+  return `${pp > 0 ? "+" : ""}${pp.toFixed(1)} pp`;
+}
+
+export function cellStateMeta(state) {
+  switch (state) {
+    case "measured_zero":
+      return {
+        state: "measured_zero",
+        label: "0.00% (Measured Zero)",
+        shortLabel: "Measured Zero",
+        description: "Verifier executed and scored 0.00%—never conflated with an unrun cell.",
+        tone: "red",
+      };
+    case "reused_a":
+      return {
+        state: "reused_a",
+        label: "No-op / Rollback (reuses A)",
+        shortLabel: "Reuses A",
+        description: "Post-repair deliverable digests match Snapshot A (clean no-op or rollback); reuses A rather than a second independent grade.",
+        tone: "blue",
+      };
+    case "sealed_holdout":
+      return {
+        state: "sealed_holdout",
+        label: "Sealed Holdout (8 blind, aggregate-only)",
+        shortLabel: "Sealed Holdout",
+        description: "8 blind holdouts · Aggregate-only at Stage-2 Tournament · Zero task-level scores.",
+        tone: "purple",
+      };
+    case "unmeasured_hold":
+      return {
+        state: "unmeasured_hold",
+        label: "Unmeasured / Hold",
+        shortLabel: "Unmeasured / Hold",
+        description: "Pending evaluation or held at preflight/authority gate—never shown as 0.00%.",
+        tone: "stone",
+      };
+    default:
+      return {
+        state: "measured_score",
+        label: "Measured Score",
+        shortLabel: "Measured",
+        description: "Independently graded release-approved evaluation score.",
+        tone: "green",
+      };
+  }
+}
+
+export function classifyBenchmarkCell({
+  ring = "anchor",
+  isSealedHoldout = false,
+  checkpoint = "AB",
+  score = null,
+  repairOutcome = "pending",
+  snapshotADigest = null,
+  finalABDigest = null,
+} = {}) {
+  if (isSealedHoldout || ring === "sealedHoldout") {
+    return {
+      ...cellStateMeta("sealed_holdout"),
+      displayValue: "Aggregate-only",
+      reusesSnapshotA: false,
+    };
+  }
+  if (
+    score === null ||
+    score === undefined ||
+    !Number.isFinite(score) ||
+    repairOutcome === "pending" ||
+    repairOutcome === "hold"
+  ) {
+    const base = cellStateMeta("unmeasured_hold");
+    return {
+      ...base,
+      shortLabel: repairOutcome === "hold" ? "Authority / Gate Hold" : "Unmeasured / Hold",
+      displayValue: repairOutcome === "hold" ? "Hold" : "Unmeasured",
+      tone: repairOutcome === "hold" ? "purple" : "stone",
+      reusesSnapshotA: false,
+    };
+  }
+
+  const hasBothDigests =
+    typeof snapshotADigest === "string" &&
+    snapshotADigest.length > 0 &&
+    typeof finalABDigest === "string" &&
+    finalABDigest.length > 0;
+  const digestsMatch = hasBothDigests
+    ? snapshotADigest === finalABDigest
+    : REUSED_A_OUTCOMES.has(repairOutcome);
+
+  if (checkpoint === "AB" && REUSED_A_OUTCOMES.has(repairOutcome) && digestsMatch) {
+    const base = cellStateMeta("reused_a");
+    return {
+      ...base,
+      shortLabel: repairOutcome === "rolled_back_to_A" ? "Rollback · reuses A" : "No-op · reuses A",
+      displayValue: formatBenchmarkScore(score),
+      tone: repairOutcome === "rolled_back_to_A" ? "amber" : "blue",
+      reusesSnapshotA: true,
+    };
+  }
+
+  if (score === 0) {
+    return {
+      ...cellStateMeta("measured_zero"),
+      displayValue: "0.00%",
+      reusesSnapshotA: false,
+    };
+  }
+
+  return {
+    ...cellStateMeta("measured_score"),
+    shortLabel: checkpoint === "AB" ? "Verified [A+B]" : "Measured [A]",
+    displayValue: formatBenchmarkScore(score),
+    reusesSnapshotA: false,
+  };
+}
+
+export function repairOutcomeMeta(outcome) {
+  switch (outcome) {
+    case "repaired_verified":
+      return {label: "Repaired · Verified", shortLabel: "Repaired", tone: "green"};
+    case "clean_verified":
+      return {label: "No-op · Clean (reuses A)", shortLabel: "Clean (reuses A)", tone: "blue"};
+    case "unchanged_clean":
+      return {label: "Unchanged · Clean", shortLabel: "Unchanged", tone: "blue"};
+    case "rolled_back_to_A":
+      return {label: "Rolled Back to A", shortLabel: "Rolled Back to A", tone: "amber"};
+    case "hold":
+      return {label: "Authority / Gate Hold", shortLabel: "Hold", tone: "purple"};
+    default:
+      return {label: "Pending Gate", shortLabel: "Pending", tone: "stone"};
+  }
+}
+
+export function compactionBadgeMeta(compactions, violation = false) {
+  if (violation || (compactions !== null && compactions !== undefined && compactions > 0)) {
+    return {
+      status: "violation",
+      label: `FAIL · ${compactions ?? ">0"} compaction${compactions === 1 ? "" : "s"}`,
+      bannerLabel: "Zero-Compaction Violation",
+      tone: "red",
+    };
+  }
+  if (compactions === 0) {
+    return {
+      status: "verified",
+      label: "0 · Verified",
+      bannerLabel: "Compactions = 0 Verified",
+      tone: "green",
+    };
+  }
+  return {
+    status: "standby",
+    label: "N/E",
+    bannerLabel: "Compactions = 0 Guard Armed",
+    tone: "stone",
+  };
+}
+
+export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
+  const rings = book?.rings ?? {anchor: [], openWave: [], sealedHoldout: []};
+  const sealedSet = new Set(rings.sealedHoldout ?? []);
+  const taskMap = new Map((book?.tasks ?? []).map(task => [task.id, task]));
+
+  const openDescriptors = [
+    ...(rings.anchor ?? [])
+      .filter(id => !sealedSet.has(id))
+      .map((id, idx) => ({
+        id,
+        order: idx,
+        ring: "anchor",
+        ringGroup: "anchor",
+        ringLabel: "Anchor",
+        waveNumber: null,
+      })),
+    ...(rings.openWave ?? [])
+      .filter(id => !sealedSet.has(id))
+      .map((id, idx) => {
+        const wave = waveInfoForOpenTask(id, idx);
+        return {
+          id,
+          order: (rings.anchor?.length ?? 0) + idx,
+          ring: "openWave",
+          ringGroup: wave.ringGroup,
+          ringLabel: wave.ringLabel,
+          waveNumber: wave.waveNumber,
+        };
+      }),
+  ];
+
+  const sortedRuns = [...(book?.activity ?? [])].sort(
+    (a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")) || String(a.id ?? "").localeCompare(String(b.id ?? "")),
+  );
+
+  // Latest run per open task containing abBenchmarks for the requested arm.
+  const latestByTask = new Map();
+  let latestTelemetryRun = null;
+
+  for (const run of sortedRuns) {
+    if (!run || typeof run !== "object") continue;
+    if (!latestTelemetryRun && (run.stageTelemetry || (Array.isArray(run.abBenchmarks) && run.abBenchmarks.length > 0))) {
+      latestTelemetryRun = run;
+    }
+    if (!Array.isArray(run.abBenchmarks) || run.kind === "arena") continue;
+    const grouped = new Map();
+    for (const entry of run.abBenchmarks) {
+      if (!entry || entry.arm !== arm || !entry.task || sealedSet.has(entry.task)) continue;
+      if (!grouped.has(entry.task)) grouped.set(entry.task, []);
+      grouped.get(entry.task).push(entry);
+    }
+    for (const [taskId, entries] of grouped.entries()) {
+      if (!latestByTask.has(taskId)) {
+        latestByTask.set(taskId, {run, entries});
+      }
+    }
+  }
+
+  const rows = openDescriptors.map(desc => {
+    const taskMeta = taskMap.get(desc.id);
+    const domain = taskMeta?.domain ?? "Cross-Discipline / Specifications & Controls";
+    const discipline = disciplineForTask(desc.id, domain);
+    const cohort = cohortForTask(desc.id);
+    const cohortBadge = cohortMeta(cohort);
+    const match = latestByTask.get(desc.id);
+
+    let snapshotAScore = null;
+    let finalABScore = null;
+    let repairDelta = null;
+    let compactions = null;
+    let compactionViolation = false;
+    let repairOutcome = "pending";
+    let runState = null;
+    let stageTelemetry = null;
+    let snapshotADigest = null;
+    let finalABDigest = null;
+
+    if (match) {
+      const {run, entries} = match;
+      runState = run.state;
+      const runApproved = run.state === "completed";
+
+      const compValues = entries
+        .map(e => (Number.isInteger(e.compactions) && e.compactions >= 0 ? e.compactions : null))
+        .filter(v => v !== null);
+      if (compValues.length > 0) {
+        compactions = compValues.reduce((sum, v) => sum + v, 0);
+      }
+      compactionViolation = entries.some(
+        e =>
+          Boolean(e.compactionViolation) ||
+          (Number.isInteger(e.compactions) && e.compactions > 0) ||
+          Boolean(e.stageTelemetry?.compactionViolation) ||
+          (Number.isInteger(e.stageTelemetry?.compactions) && e.stageTelemetry.compactions > 0),
+      );
+      stageTelemetry = entries.find(e => e.stageTelemetry)?.stageTelemetry ?? null;
+
+      if (entries.length === 1) {
+        snapshotADigest = typeof entries[0].snapshotADigest === "string" ? entries[0].snapshotADigest : null;
+        finalABDigest = typeof entries[0].finalABDigest === "string" ? entries[0].finalABDigest : null;
+      } else if (
+        entries.length > 1 &&
+        entries.every(e => typeof e.snapshotADigest === "string" && typeof e.finalABDigest === "string")
+      ) {
+        snapshotADigest = entries.map(e => e.snapshotADigest).join("|");
+        finalABDigest = entries.map(e => e.finalABDigest).join("|");
+      }
+
+      const allCompletedAndScored =
+        runApproved &&
+        entries.length > 0 &&
+        entries.every(
+          e =>
+            e.state === "completed" &&
+            SCORE_BEARING_OUTCOMES.has(e.repairOutcome) &&
+            typeof e.snapshotAScore === "number" &&
+            Number.isFinite(e.snapshotAScore) &&
+            typeof e.finalABScore === "number" &&
+            Number.isFinite(e.finalABScore),
+        );
+
+      if (allCompletedAndScored) {
+        snapshotAScore = meanOf(entries.map(e => e.snapshotAScore));
+        finalABScore = meanOf(entries.map(e => e.finalABScore));
+        repairDelta = round6(finalABScore - snapshotAScore);
+        if (entries.some(e => e.repairOutcome === "rolled_back_to_A")) {
+          repairOutcome = "rolled_back_to_A";
+        } else if (entries.some(e => e.repairOutcome === "repaired_verified")) {
+          repairOutcome = "repaired_verified";
+        } else if (entries.every(e => e.repairOutcome === "clean_verified")) {
+          repairOutcome = "clean_verified";
+        } else {
+          repairOutcome = "unchanged_clean";
+        }
+      } else if (entries.some(e => e.repairOutcome === "hold")) {
+        repairOutcome = "hold";
+      } else {
+        repairOutcome = "pending";
+      }
+    }
+
+    const compactionMeta = compactionBadgeMeta(compactions, compactionViolation);
+    const outcomeMeta = repairOutcomeMeta(repairOutcome);
+    const cellStateA = classifyBenchmarkCell({
+      ring: desc.ring,
+      checkpoint: "A",
+      score: snapshotAScore,
+      repairOutcome,
+      snapshotADigest,
+      finalABDigest,
+    });
+    const cellStateAB = classifyBenchmarkCell({
+      ring: desc.ring,
+      checkpoint: "AB",
+      score: finalABScore,
+      repairOutcome,
+      snapshotADigest,
+      finalABDigest,
+    });
+
+    return {
+      id: desc.id,
+      order: desc.order,
+      ring: desc.ring,
+      ringGroup: desc.ringGroup,
+      ringLabel: desc.ringLabel,
+      waveNumber: desc.waveNumber,
+      cohort,
+      cohortBadge,
+      domain,
+      discipline,
+      runState,
+      snapshotAScore,
+      finalABScore,
+      repairDelta,
+      snapshotADigest,
+      finalABDigest,
+      cellState: cellStateAB.state,
+      cellStateA,
+      cellStateAB,
+      compactions,
+      compactionViolation,
+      compactionBadge: compactionMeta,
+      repairOutcome,
+      outcomeBadge: outcomeMeta,
+      stageTelemetry,
+    };
+  });
+
+  // Aggregate Stage 0-5 Pipeline Telemetry
+  const stagePipeline = buildStagePipeline(rows, latestTelemetryRun);
+
+  const scoredRows = rows.filter(
+    r => r.snapshotAScore !== null && r.finalABScore !== null && r.repairDelta !== null,
+  );
+  const measuredCompactionRows = rows.filter(r => r.compactions !== null);
+  const violationRows = rows.filter(r => r.compactionViolation);
+  const zeroCompactionRows = rows.filter(r => r.compactions === 0 && !r.compactionViolation);
+
+  const rowCompactionSum = measuredCompactionRows.length
+    ? measuredCompactionRows.reduce((sum, r) => sum + r.compactions, 0)
+    : null;
+  const totalCompactions =
+    rowCompactionSum !== null && stagePipeline.compactions !== null
+      ? Math.max(rowCompactionSum, stagePipeline.compactions)
+      : rowCompactionSum ?? stagePipeline.compactions;
+
+  const zeroCompactionViolation = Boolean(
+    violationRows.length > 0 ||
+      stagePipeline.compactionViolation ||
+      (totalCompactions !== null && totalCompactions > 0),
+  );
+  const zeroCompactionStatus = zeroCompactionViolation
+    ? "violation"
+    : measuredCompactionRows.length > 0 || stagePipeline.compactions === 0
+      ? "verified"
+      : "standby";
+
+  const outcomes = {
+    repaired: rows.filter(r => r.repairOutcome === "repaired_verified").length,
+    unchanged: rows.filter(r => r.repairOutcome === "unchanged_clean" || r.repairOutcome === "clean_verified").length,
+    rolledBackToA: rows.filter(r => r.repairOutcome === "rolled_back_to_A").length,
+    hold: rows.filter(r => r.repairOutcome === "hold").length,
+    pendingOnly: rows.filter(r => r.repairOutcome === "pending").length,
+    pending: rows.filter(r => r.repairOutcome === "pending" || r.repairOutcome === "hold").length,
+  };
+
+  const cellStates = {
+    measuredZero: rows.filter(r => r.cellStateAB.state === "measured_zero" || r.cellStateA.state === "measured_zero").length,
+    reusedA: rows.filter(r => r.cellStateAB.state === "reused_a").length,
+    unmeasuredHold: rows.filter(r => r.cellStateAB.state === "unmeasured_hold").length,
+    measuredScore: rows.filter(r => r.cellStateAB.state === "measured_score").length,
+    sealedHoldout: sealedSet.size,
+  };
+
+  const cohorts = BENCHMARK_COHORTS.map(cohort => {
+    const meta = cohortMeta(cohort);
+    const subset = rows.filter(r => r.cohort === cohort);
+    const scoredSubset = subset.filter(
+      r => r.snapshotAScore !== null && r.finalABScore !== null && r.repairDelta !== null,
+    );
+    return {
+      cohort,
+      label: meta.label,
+      shortLabel: meta.shortLabel,
+      filterLabel: meta.filterLabel,
+      tone: meta.tone,
+      totalTasks: subset.length,
+      anchorTasks: subset.filter(r => r.ring === "anchor").length,
+      waveTasks: subset.filter(r => r.ring === "openWave").length,
+      scoredTasks: scoredSubset.length,
+      comparableTasks: scoredSubset.length,
+      denominatorLabel: formatDenominator(scoredSubset.length, scoredSubset.length, subset.length),
+      beforeRepairMean: meanOf(scoredSubset.map(r => r.snapshotAScore)),
+      beforeRepairMedian: medianOf(scoredSubset.map(r => r.snapshotAScore)),
+      afterRepairMean: meanOf(scoredSubset.map(r => r.finalABScore)),
+      afterRepairMedian: medianOf(scoredSubset.map(r => r.finalABScore)),
+      netRepairDeltaMean: meanOf(scoredSubset.map(r => r.repairDelta)),
+      netRepairDeltaMedian: medianOf(scoredSubset.map(r => r.repairDelta)),
+      compactionViolations: subset.filter(r => r.compactionViolation).length,
+      reusedACount: subset.filter(r => r.cellStateAB.state === "reused_a").length,
+      measuredZeroCount: subset.filter(r => r.cellStateAB.state === "measured_zero" || r.cellStateA.state === "measured_zero").length,
+      unmeasuredHoldCount: subset.filter(r => r.cellStateAB.state === "unmeasured_hold").length,
+      outcomes: {
+        repaired: subset.filter(r => r.repairOutcome === "repaired_verified").length,
+        unchanged: subset.filter(r => r.repairOutcome === "unchanged_clean" || r.repairOutcome === "clean_verified").length,
+        rolledBackToA: subset.filter(r => r.repairOutcome === "rolled_back_to_A").length,
+        pending: subset.filter(r => r.repairOutcome === "pending" || r.repairOutcome === "hold").length,
+      },
+    };
+  });
+
+  const standaloneCohort = cohorts.find(c => c.cohort === "standalone");
+  const liveMcpCohort = cohorts.find(c => c.cohort === "live-mcp");
+
+  const summary = {
+    openTaskCount: rows.length,
+    anchorCount: rows.filter(r => r.ring === "anchor").length,
+    openWaveCount: rows.filter(r => r.ring === "openWave").length,
+    sealedHoldoutCount: sealedSet.size,
+    standaloneCount: standaloneCohort?.totalTasks ?? 0,
+    liveMcpCount: liveMcpCohort?.totalTasks ?? 0,
+    scoredCount: scoredRows.length,
+    comparableCount: scoredRows.length,
+    standaloneScoredCount: standaloneCohort?.scoredTasks ?? 0,
+    standaloneComparableCount: standaloneCohort?.comparableTasks ?? 0,
+    liveMcpScoredCount: liveMcpCohort?.scoredTasks ?? 0,
+    liveMcpComparableCount: liveMcpCohort?.comparableTasks ?? 0,
+    independentSecondGradeCount: scoredRows.filter(r => !r.cellStateAB.reusesSnapshotA).length,
+    denominatorLabel: formatDenominator(scoredRows.length, scoredRows.length, rows.length),
+    pendingGate: scoredRows.length === 0,
+    gateStatusLabel:
+      scoredRows.length === 0
+        ? "Pending Pre-Spend Gate"
+        : scoredRows.length === rows.length
+          ? "Open-21 Release-Approved"
+          : `Partial Open Projection (${scoredRows.length}/${rows.length})`,
+    beforeRepairMean: meanOf(scoredRows.map(r => r.snapshotAScore)),
+    beforeRepairMedian: medianOf(scoredRows.map(r => r.snapshotAScore)),
+    afterRepairMean: meanOf(scoredRows.map(r => r.finalABScore)),
+    afterRepairMedian: medianOf(scoredRows.map(r => r.finalABScore)),
+    netRepairDeltaMean: meanOf(scoredRows.map(r => r.repairDelta)),
+    netRepairDeltaMedian: medianOf(scoredRows.map(r => r.repairDelta)),
+    netRepairPointGain: scoredRows.length
+      ? round6(scoredRows.reduce((sum, r) => sum + r.repairDelta, 0))
+      : null,
+    measuredCompactionTasks: measuredCompactionRows.length,
+    zeroCompactionTasks: zeroCompactionRows.length,
+    compactionViolationTasks: violationRows.length,
+    totalCompactions,
+    zeroCompactionViolation,
+    zeroCompactionStatus,
+    zeroCompactionBadge: compactionBadgeMeta(totalCompactions, zeroCompactionViolation),
+    outcomes,
+    cellStates,
+  };
+
+  const disciplines = BENCHMARK_DISCIPLINES.map(discipline => {
+    const subset = rows.filter(r => r.discipline === discipline);
+    const scoredSubset = subset.filter(
+      r => r.snapshotAScore !== null && r.finalABScore !== null && r.repairDelta !== null,
+    );
+    return {
+      discipline,
+      totalTasks: subset.length,
+      anchorTasks: subset.filter(r => r.ring === "anchor").length,
+      waveTasks: subset.filter(r => r.ring === "openWave").length,
+      standaloneTasks: subset.filter(r => r.cohort === "standalone").length,
+      liveMcpTasks: subset.filter(r => r.cohort === "live-mcp").length,
+      scoredTasks: scoredSubset.length,
+      comparableTasks: scoredSubset.length,
+      denominatorLabel: formatDenominator(scoredSubset.length, scoredSubset.length, subset.length),
+      beforeRepairMean: meanOf(scoredSubset.map(r => r.snapshotAScore)),
+      afterRepairMean: meanOf(scoredSubset.map(r => r.finalABScore)),
+      netRepairDeltaMean: meanOf(scoredSubset.map(r => r.repairDelta)),
+      compactionViolations: subset.filter(r => r.compactionViolation).length,
+      outcomes: {
+        repaired: subset.filter(r => r.repairOutcome === "repaired_verified").length,
+        unchanged: subset.filter(r => r.repairOutcome === "unchanged_clean" || r.repairOutcome === "clean_verified").length,
+        rolledBackToA: subset.filter(r => r.repairOutcome === "rolled_back_to_A").length,
+        pending: subset.filter(r => r.repairOutcome === "pending" || r.repairOutcome === "hold").length,
+      },
+    };
+  });
+
+  const openIdSet = new Set(rows.map(r => r.id));
+  const takeaways = INTERVIEW_TAKEAWAY_THEMES.map(theme => ({
+    ...theme,
+    openTasks: theme.openTasks.filter(id => openIdSet.has(id) && !sealedSet.has(id)),
+  }));
+
+  return {
+    arm,
+    summary,
+    cohorts,
+    disciplines,
+    rows,
+    stagePipeline,
+    sealedHoldout: {
+      state: "sealed_holdout",
+      count: sealedSet.size,
+      label: "Sealed Holdout (8 blind, aggregate-only)",
+      detail: `${sealedSet.size} blind holdouts · Aggregate-only at Stage-2 Tournament · Zero task-level scores`,
+    },
+    takeaways,
+  };
+}
+
+function buildStagePipeline(rows, latestRun) {
+  const runTelemetry = latestRun?.stageTelemetry ?? null;
+  const runApproved = latestRun?.state === "completed";
+  const rowTelemetries = rows.map(r => r.stageTelemetry).filter(Boolean);
+
+  const stages = HARNESS_STAGES.map(spec => {
+    const runStep = runTelemetry?.stages?.find(s => s.stage === spec.stage) ?? null;
+    const stepItems = rowTelemetries
+      .map(st => st.stages?.find(s => s.stage === spec.stage))
+      .filter(Boolean);
+
+    const completedCount = stepItems.filter(s => s.state === "completed").length;
+    const runningCount = stepItems.filter(s => s.state === "running").length;
+    const skippedCount = stepItems.filter(s => s.state === "skipped").length;
+    const rolledBackCount = stepItems.filter(s => s.state === "rolled_back").length;
+    const failedCount = stepItems.filter(s => s.state === "failed").length;
+
+    let state = runStep?.state ?? "pending";
+    if (!runStep && stepItems.length > 0) {
+      if (failedCount > 0) state = "failed";
+      else if (runningCount > 0) state = "running";
+      else if (rolledBackCount > 0) state = "rolled_back";
+      else if (completedCount + skippedCount === stepItems.length) {
+        state = completedCount > 0 ? "completed" : "skipped";
+      }
+    }
+    if (!runApproved && state === "rolled_back") {
+      state = "pending";
+    }
+
+    const compVals = [
+      ...(runStep?.compactions !== null && runStep?.compactions !== undefined ? [runStep.compactions] : []),
+      ...stepItems.map(s => s.compactions).filter(v => v !== null && v !== undefined),
+    ];
+    const compactions = compVals.length ? Math.max(...compVals) : null;
+    const seconds = runApproved ? (runStep?.seconds ?? null) : null;
+
+    return {
+      stage: spec.stage,
+      name: spec.name,
+      label: spec.label,
+      detail: spec.detail,
+      state,
+      seconds,
+      compactions,
+      compactionViolation: compactions !== null && compactions > 0,
+      completedCount,
+      runningCount,
+      skippedCount,
+      rolledBackCount,
+      failedCount,
+    };
+  });
+
+  const stageCompVals = stages.map(s => s.compactions).filter(v => v !== null);
+  const stageSum = stageCompVals.length ? stageCompVals.reduce((a, b) => a + b, 0) : null;
+  const runComp = runTelemetry?.compactions ?? null;
+  const compactions =
+    runComp !== null && stageSum !== null ? Math.max(runComp, stageSum) : runComp ?? stageSum;
+  const compactionViolation = Boolean(
+    runTelemetry?.compactionViolation ||
+      (compactions !== null && compactions > 0) ||
+      stages.some(s => s.compactionViolation) ||
+      rows.some(r => r.compactionViolation),
+  );
+
+  const anyRolledBack =
+    runApproved &&
+    (rows.some(r => r.repairOutcome === "rolled_back_to_A") ||
+      runTelemetry?.atomicRollback === "rolled_back_to_A");
+  const anyCleanLocked =
+    runApproved &&
+    !anyRolledBack &&
+    (rows.some(r => SCORE_BEARING_OUTCOMES.has(r.repairOutcome)) ||
+      runTelemetry?.atomicRollback === "clean_locked");
+
+  const atomicRollback = anyRolledBack
+    ? "rolled_back_to_A"
+    : anyCleanLocked
+      ? "clean_locked"
+      : "standby";
+
+  const hasAnyActive = Boolean(
+    latestRun &&
+      (runTelemetry || rows.some(r => r.runState !== null)),
+  );
+  const state = !hasAnyActive
+    ? "pending_gate"
+    : latestRun?.state === "running"
+      ? "running"
+      : anyRolledBack
+        ? "rolled_back"
+        : latestRun?.state === "completed"
+          ? "completed"
+          : "pending_gate";
+
+  return {
+    state,
+    currentStage: runTelemetry?.currentStage ?? null,
+    compactions,
+    compactionViolation,
+    zeroCompactionStatus: compactionViolation
+      ? "violation"
+      : compactions === 0
+        ? "verified"
+        : "standby",
+    atomicRollback,
+    stages,
+  };
+}
+
+export function liveStageMeta(stage) {
+  const idx = Number.isInteger(stage) && stage >= 0 && stage <= 5 ? stage : 0;
+  return LIVE_RUNNER_STAGES[idx];
+}
+
+function nonNegNum(val, fallback = 0) {
+  return typeof val === "number" && Number.isFinite(val) && val >= 0 ? val : fallback;
+}
+
+function nonNegInt(val, fallback = 0) {
+  return Number.isInteger(val) && val >= 0 ? val : Math.max(0, Math.floor(nonNegNum(val, fallback)));
+}
+
+export function validateLiveTelemetryPayload(payload, sealedIds = []) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return null;
+  }
+  if (payload.schema_version !== 1) {
+    return null;
+  }
+  if (payload.status !== "running" && payload.status !== "idle") {
+    return null;
+  }
+  if (typeof payload.captured_at_utc !== "string" || Number.isNaN(Date.parse(payload.captured_at_utc))) {
+    return null;
+  }
+  if (!Array.isArray(payload.lanes) || !payload.totals || typeof payload.totals !== "object") {
+    return null;
+  }
+
+  const sealedSet = new Set(sealedIds);
+  const lanes = [];
+  for (const raw of payload.lanes) {
+    if (!raw || typeof raw !== "object" || typeof raw.lane !== "string" || !raw.lane.trim()) {
+      continue;
+    }
+    const laneId = raw.lane.trim();
+    if (sealedSet.has(laneId)) {
+      continue;
+    }
+    const mode =
+      raw.mode === "live-mcp" || raw.mode === "standalone"
+        ? raw.mode
+        : cohortForTask(laneId);
+    const stageNum = Number.isInteger(raw.stage) && raw.stage >= 0 && raw.stage <= 5 ? raw.stage : 0;
+    const compactions = nonNegInt(raw.compactions, 0);
+    lanes.push({
+      lane: laneId,
+      discipline: typeof raw.discipline === "string" && raw.discipline ? raw.discipline : disciplineForTask(laneId),
+      mode,
+      modeBadge: cohortMeta(mode),
+      stage: stageNum,
+      stageMeta: liveStageMeta(stageNum),
+      phase: typeof raw.phase === "string" && raw.phase ? raw.phase : "solve",
+      completed_calls: nonNegInt(raw.completed_calls, 0),
+      cumulative_input_tokens: nonNegInt(raw.cumulative_input_tokens, 0),
+      cumulative_output_tokens: nonNegInt(raw.cumulative_output_tokens, 0),
+      compactions,
+      compactionViolation: compactions > 0,
+      stage_wall_sec: nonNegNum(raw.stage_wall_sec, 0),
+      total_wall_sec: nonNegNum(raw.total_wall_sec, 0),
+      queue_sec: nonNegNum(raw.queue_sec, 0),
+      model_sec: nonNegNum(raw.model_sec, 0),
+      tool_sec: nonNegNum(raw.tool_sec, 0),
+      last_event_age_sec: nonNegNum(raw.last_event_age_sec, 0),
+      worker_cpu_pct: nonNegNum(raw.worker_cpu_pct, 0),
+      worker_ram_mib: nonNegNum(raw.worker_ram_mib, 0),
+    });
+  }
+
+  const rawTotals = payload.totals;
+  const totalCompactions = nonNegInt(rawTotals.compactions, 0);
+
+  return {
+    schema_version: 1,
+    vm_size: typeof payload.vm_size === "string" && payload.vm_size ? payload.vm_size : "Standard_D48s_v5",
+    vcpus: nonNegInt(payload.vcpus, 48),
+    ram_gib: nonNegNum(payload.ram_gib, 188),
+    status: payload.status,
+    cycle: typeof payload.cycle === "string" ? payload.cycle.trim() : "",
+    model_name: typeof payload.model_name === "string" ? payload.model_name : "",
+    solve_effort: typeof payload.solve_effort === "string" ? payload.solve_effort : "",
+    fix_effort: typeof payload.fix_effort === "string" ? payload.fix_effort : "",
+    captured_at_utc: payload.captured_at_utc,
+    lanes,
+    totals: {
+      active_lanes: nonNegInt(rawTotals.active_lanes, lanes.length),
+      completed_lanes: nonNegInt(rawTotals.completed_lanes, 0),
+      completed_calls: nonNegInt(rawTotals.completed_calls, 0),
+      cumulative_input_tokens: nonNegInt(rawTotals.cumulative_input_tokens, 0),
+      cumulative_output_tokens: nonNegInt(rawTotals.cumulative_output_tokens, 0),
+      compactions: totalCompactions,
+      host_cpu_pct: nonNegNum(rawTotals.host_cpu_pct, 0),
+      host_ram_used_gib: nonNegNum(rawTotals.host_ram_used_gib, 0),
+    },
+  };
+}
+
+/**
+ * Pure deterministic reducer for 5-second live telemetry snapshots.
+ * - Hides stale/ghost lane rows when status === "idle" && lanes.length === 0,
+ *   or when captured_at_utc is > 180s old with status !== "running".
+ * - Retains cumulative sweep high-water marks (completed_calls,
+ *   cumulative_input_tokens, cumulative_output_tokens, completed_lanes, compactions)
+ *   keyed by cycle while status === "running", resetting cleanly when cycle changes
+ *   or after an idle transition.
+ */
+export function mergeLiveTelemetrySnapshot(prevState, nextPayload, nowMs = Date.now(), options = {}) {
+  const normalized = validateLiveTelemetryPayload(nextPayload, options.sealedIds ?? []);
+  if (!normalized) {
+    return prevState ?? null;
+  }
+
+  const capturedMs = Date.parse(normalized.captured_at_utc);
+  const ageSec = Number.isFinite(capturedMs)
+    ? Math.max(0, Math.round((nowMs - capturedMs) / 1000))
+    : Number.POSITIVE_INFINITY;
+
+  const isStaleNonRunning = normalized.status !== "running" && ageSec > LIVE_TELEMETRY_STALE_SEC;
+  const isIdleEmpty = normalized.status === "idle" && normalized.lanes.length === 0;
+  const hideLanes = isIdleEmpty || isStaleNonRunning;
+  const visibleLanes = hideLanes ? [] : normalized.lanes;
+
+  const cycleKey = normalized.cycle || "__default_cycle__";
+  const continuingRunningSweep = Boolean(
+    normalized.status === "running" &&
+      prevState &&
+      prevState.status === "running" &&
+      prevState.cycleKey === cycleKey,
+  );
+
+  if (normalized.status === "running") {
+    const prevLedger = continuingRunningSweep && prevState.laneHighWater ? prevState.laneHighWater : {};
+    const nextLedger = {};
+    for (const [laneId, entry] of Object.entries(prevLedger)) {
+      nextLedger[laneId] = {...entry, active: false};
+    }
+    for (const lane of normalized.lanes) {
+      const prior = nextLedger[lane.lane];
+      nextLedger[lane.lane] = {
+        completed_calls: Math.max(prior?.completed_calls ?? 0, lane.completed_calls),
+        cumulative_input_tokens: Math.max(prior?.cumulative_input_tokens ?? 0, lane.cumulative_input_tokens),
+        cumulative_output_tokens: Math.max(prior?.cumulative_output_tokens ?? 0, lane.cumulative_output_tokens),
+        compactions: Math.max(prior?.compactions ?? 0, lane.compactions),
+        active: true,
+      };
+    }
+
+    const ledgerEntries = Object.values(nextLedger);
+    const ledgerCalls = ledgerEntries.reduce((sum, item) => sum + item.completed_calls, 0);
+    const ledgerInput = ledgerEntries.reduce((sum, item) => sum + item.cumulative_input_tokens, 0);
+    const ledgerOutput = ledgerEntries.reduce((sum, item) => sum + item.cumulative_output_tokens, 0);
+    const ledgerCompactions = ledgerEntries.reduce((sum, item) => sum + item.compactions, 0);
+    const exitedLanes = ledgerEntries.filter(item => !item.active).length;
+
+    const prevRetained = continuingRunningSweep && prevState.retainedTotals ? prevState.retainedTotals : null;
+    const retainedTotals = {
+      active_lanes: normalized.totals.active_lanes,
+      completed_lanes: Math.max(
+        prevRetained?.completed_lanes ?? 0,
+        normalized.totals.completed_lanes,
+        exitedLanes,
+      ),
+      completed_calls: Math.max(
+        prevRetained?.completed_calls ?? 0,
+        normalized.totals.completed_calls,
+        ledgerCalls,
+      ),
+      cumulative_input_tokens: Math.max(
+        prevRetained?.cumulative_input_tokens ?? 0,
+        normalized.totals.cumulative_input_tokens,
+        ledgerInput,
+      ),
+      cumulative_output_tokens: Math.max(
+        prevRetained?.cumulative_output_tokens ?? 0,
+        normalized.totals.cumulative_output_tokens,
+        ledgerOutput,
+      ),
+      compactions: Math.max(
+        prevRetained?.compactions ?? 0,
+        normalized.totals.compactions,
+        ledgerCompactions,
+      ),
+      host_cpu_pct: normalized.totals.host_cpu_pct,
+      host_ram_used_gib: normalized.totals.host_ram_used_gib,
+    };
+
+    return {
+      ...normalized,
+      cycleKey,
+      ageSec,
+      isStale: false,
+      standby: false,
+      lanes: visibleLanes,
+      totals: retainedTotals,
+      retainedTotals,
+      laneHighWater: nextLedger,
+      compactionViolation:
+        retainedTotals.compactions > 0 || visibleLanes.some(lane => lane.compactionViolation),
+    };
+  }
+
+  // Idle / non-running state: clear sweep high-water marks so the next running sweep resets cleanly,
+  // and suppress stale or empty fallback rows.
+  const idleTotals = hideLanes
+    ? {
+        ...normalized.totals,
+        active_lanes: 0,
+      }
+    : normalized.totals;
+
+  return {
+    ...normalized,
+    cycleKey: null,
+    ageSec,
+    isStale: isStaleNonRunning,
+    standby: hideLanes || normalized.status === "idle",
+    lanes: visibleLanes,
+    totals: idleTotals,
+    retainedTotals: null,
+    laneHighWater: {},
+    compactionViolation:
+      idleTotals.compactions > 0 || visibleLanes.some(lane => lane.compactionViolation),
+  };
+}
+
+/**
+ * Computes Score Trends separated strictly by evaluation scope:
+ * 1) Full Open-21 Sweeps (F1.0 -> F1.1 -> F2.0): paired Before (A) vs After (A+B) across all 21 open tasks.
+ * 2) Targeted R&D / Anchor-8 Probes (H6, H8.3, H8.4, H13): real single-run records from book.runs + book.activity,
+ *    never merged into synthetic "best-of-campaign" composites.
+ */
+export function computeScoreTrends(book = {}) {
+  const rings = book?.rings ?? {anchor: [], openWave: [], sealedHoldout: []};
+  const sealedSet = new Set(rings.sealedHoldout ?? []);
+  const anchorIds = (rings.anchor ?? []).filter(id => !sealedSet.has(id));
+  const openWaveIds = (rings.openWave ?? []).filter(id => !sealedSet.has(id));
+  const openCount = anchorIds.length + openWaveIds.length || 21;
+  const anchorTotal = anchorIds.length || 8;
+  const tasks = Array.isArray(book?.tasks) ? book.tasks : [];
+  const activityList = Array.isArray(book?.activity) ? book.activity : [];
+  const runInventory = Array.isArray(book?.runs) ? book.runs : [];
+
+  const openRuns = activityList
+    .filter(run => run && run.kind === "open" && run.state === "completed")
+    .slice()
+    .sort((a, b) => String(a.at ?? "").localeCompare(String(b.at ?? "")) || String(a.id ?? "").localeCompare(String(b.id ?? "")));
+
+  const plannedSweeps = [
+    {
+      id: "sweep-f1-0",
+      code: "F1.0",
+      label: "F1.0 Baseline Open-21 Sweep",
+      subtitle: "Initial 6-stage harness baseline across 13 Standalone + 8 Live MCP open tasks",
+    },
+    {
+      id: "sweep-f1-1",
+      code: "F1.1",
+      label: "F1.1 Post-Takeaway Refinement",
+      subtitle: "Deterministic audit & spec-compiler refinements under zero-compaction lock",
+    },
+    {
+      id: "sweep-f2-0",
+      code: "F2.0",
+      label: "F2.0 Stage-2 Release Candidate",
+      subtitle: "Final open-21 verification sweep prior to blind 8-holdout tournament",
+    },
+  ];
+
+  const slotCount = Math.max(plannedSweeps.length, openRuns.length);
+  const open21Sweeps = [];
+  for (let idx = 0; idx < slotCount; idx += 1) {
+    const slot = plannedSweeps[idx] ?? {
+      id: `sweep-open-${idx + 1}`,
+      code: `Open #${idx + 1}`,
+      label: `Open-21 Sweep #${idx + 1}`,
+      subtitle: "Release-approved full Open-21 evaluation sweep",
+    };
+    const matchedRun = openRuns[idx] ?? null;
+    if (!matchedRun) {
+      open21Sweeps.push({
+        id: slot.id,
+        code: slot.code,
+        label: slot.label,
+        subtitle: slot.subtitle,
+        scope: "open21",
+        state: "pending_gate",
+        timestamp: null,
+        beforeMean: null,
+        afterMean: null,
+        deltaMean: null,
+        scoredCount: 0,
+        comparableCount: 0,
+        totalTasks: openCount,
+        standaloneScored: 0,
+        standaloneTotal: STANDALONE_OPEN_TASKS.length,
+        liveMcpScored: 0,
+        liveMcpTotal: LIVE_MCP_OPEN_TASKS.length,
+        denominatorLabel: formatDenominator(0, 0, openCount),
+        note: "Pending Pre-Spend Gate — awaiting full Open-21 authorization",
+      });
+      continue;
+    }
+
+    const singleRunBench = computeOpen21Benchmarks({
+      rings,
+      tasks,
+      activity: [matchedRun],
+    });
+    let beforeMean = singleRunBench.summary.beforeRepairMean;
+    let afterMean = singleRunBench.summary.afterRepairMean;
+    let deltaMean = singleRunBench.summary.netRepairDeltaMean;
+    let scoredCount = singleRunBench.summary.scoredCount;
+    let comparableCount = singleRunBench.summary.comparableCount;
+
+    // Fallback if an open activity run carries trial scores without abBenchmarks yet
+    if (scoredCount === 0 && Array.isArray(matchedRun.trials) && matchedRun.trials.length > 0) {
+      const ctrlByTask = new Map();
+      const candByTask = new Map();
+      for (const t of matchedRun.trials) {
+        if (!t || !t.task || sealedSet.has(t.task) || t.state !== "completed" || typeof t.score !== "number") continue;
+        const map = t.arm === "control" ? ctrlByTask : candByTask;
+        if (!map.has(t.task)) map.set(t.task, []);
+        map.get(t.task).push(t.score);
+      }
+      const candTasks = [...candByTask.keys()];
+      const pairedTasks = candTasks.filter(id => ctrlByTask.has(id));
+      scoredCount = candTasks.length;
+      comparableCount = pairedTasks.length;
+      beforeMean = pairedTasks.length ? meanOf(pairedTasks.map(id => meanOf(ctrlByTask.get(id)))) : null;
+      afterMean = candTasks.length ? meanOf(candTasks.map(id => meanOf(candByTask.get(id)))) : null;
+      deltaMean = beforeMean !== null && afterMean !== null ? round6(afterMean - beforeMean) : null;
+    }
+
+    open21Sweeps.push({
+      id: matchedRun.id,
+      code: slot.code,
+      label: slot.label,
+      subtitle: slot.subtitle,
+      scope: "open21",
+      state: scoredCount > 0 ? "completed" : "pending_gate",
+      timestamp: matchedRun.at ?? null,
+      beforeMean,
+      afterMean,
+      deltaMean,
+      scoredCount,
+      comparableCount,
+      totalTasks: openCount,
+      standaloneScored: singleRunBench.summary.standaloneScoredCount,
+      standaloneTotal: singleRunBench.summary.standaloneCount,
+      liveMcpScored: singleRunBench.summary.liveMcpScoredCount,
+      liveMcpTotal: singleRunBench.summary.liveMcpCount,
+      denominatorLabel: formatDenominator(scoredCount, comparableCount, openCount),
+      note: singleRunBench.summary.gateStatusLabel,
+    });
+  }
+
+  const anchorProbes = [];
+  const anchorSet = new Set(anchorIds);
+
+  // 1) Exploratory H6 single-arm anchor pilot from historical run inventory
+  const h6AnchorRuns = runInventory.filter(
+    r =>
+      r &&
+      r.track === "hermes" &&
+      r.version === "H6" &&
+      anchorSet.has(r.task) &&
+      !sealedSet.has(r.task) &&
+      typeof r.score === "number" &&
+      Number.isFinite(r.score),
+  );
+  if (h6AnchorRuns.length > 0) {
+    const byTask = new Map();
+    for (const r of h6AnchorRuns) {
+      if (!byTask.has(r.task)) byTask.set(r.task, []);
+      byTask.get(r.task).push(r.score);
+    }
+    const taskMeans = [...byTask.values()].map(scores => meanOf(scores));
+    const uniqueTasks = [...byTask.keys()];
+    const latestAt = h6AnchorRuns.map(r => r.at).filter(Boolean).sort().at(-1) ?? null;
+    anchorProbes.push({
+      id: "probe-h6-pilot",
+      code: "H6 Pilot",
+      label: "H6 Exploratory Anchor Subset",
+      controlLabel: null,
+      candidateLabel: "H6",
+      scope: "anchor_probe",
+      state: "completed",
+      isPaired: false,
+      isFullAnchor8: uniqueTasks.length === anchorTotal,
+      replicates: 1,
+      timestamp: latestAt,
+      controlMean: null,
+      candidateMean: meanOf(taskMeans),
+      deltaMean: null,
+      scoredCount: uniqueTasks.length,
+      comparableCount: 0,
+      totalTasks: anchorTotal,
+      denominatorLabel: formatDenominator(uniqueTasks.length, 0, anchorTotal),
+      tasksCovered: uniqueTasks,
+      verdict: "exploratory_single_arm",
+      note: `Single-arm H6 pilot on ${uniqueTasks.length}-of-${anchorTotal} anchor tasks; non-comparable with paired full-anchor runs.`,
+    });
+  }
+
+  // 2) Completed matched anchor probes from activity.json (chronological)
+  const completedAnchorRuns = activityList
+    .filter(run => run && run.kind === "anchor" && run.state === "completed")
+    .slice()
+    .sort((a, b) => String(a.at ?? "").localeCompare(String(b.at ?? "")) || String(a.id ?? "").localeCompare(String(b.id ?? "")));
+
+  const KNOWN_ANCHOR_LINEAGE = {
+    "activity-eec082e718c765f7": {
+      code: "H6 → H8.3",
+      label: "H8.3 vs H6 · 2-Anchor Subset (k=3)",
+      controlLabel: "H6",
+      candidateLabel: "H8.3",
+    },
+    "activity-0915673b6076054d": {
+      code: "H8.3 → H8.4",
+      label: "H8.4 vs H8.3 · 1-Anchor Routing Probe (k=3)",
+      controlLabel: "H8.3",
+      candidateLabel: "H8.4",
+    },
+    "activity-1bc4a19a2350c62b": {
+      code: "H8.4 → H13",
+      label: "H13 vs H8.4 · Full Anchor-8 Head-to-Head",
+      controlLabel: "H8.4",
+      candidateLabel: "H13",
+    },
+  };
+
+  completedAnchorRuns.forEach((run, index) => {
+    const ctrlByTask = new Map();
+    const candByTask = new Map();
+    let maxSlot = 1;
+    let ctrlRelease = null;
+    let candRelease = null;
+
+    for (const trial of run.trials ?? []) {
+      if (!trial || !trial.task || sealedSet.has(trial.task)) continue;
+      if (Number.isInteger(trial.slot) && trial.slot > maxSlot) maxSlot = trial.slot;
+      if (trial.arm === "control" && trial.release) ctrlRelease = trial.release;
+      if (trial.arm === "candidate" && trial.release) candRelease = trial.release;
+      if (trial.state !== "completed" || typeof trial.score !== "number" || !Number.isFinite(trial.score)) {
+        continue;
+      }
+      const target = trial.arm === "control" ? ctrlByTask : candByTask;
+      if (!target.has(trial.task)) target.set(trial.task, []);
+      target.get(trial.task).push(trial.score);
+    }
+
+    const allScoredTasks = [...new Set([...ctrlByTask.keys(), ...candByTask.keys()])];
+    const pairedTasks = allScoredTasks.filter(id => ctrlByTask.has(id) && candByTask.has(id));
+    const controlMean = pairedTasks.length
+      ? meanOf(pairedTasks.map(id => meanOf(ctrlByTask.get(id))))
+      : ctrlByTask.size
+        ? meanOf([...ctrlByTask.values()].map(s => meanOf(s)))
+        : null;
+    const candidateMean = pairedTasks.length
+      ? meanOf(pairedTasks.map(id => meanOf(candByTask.get(id))))
+      : candByTask.size
+        ? meanOf([...candByTask.values()].map(s => meanOf(s)))
+        : null;
+    const deltaMean =
+      controlMean !== null && candidateMean !== null && pairedTasks.length > 0
+        ? round6(candidateMean - controlMean)
+        : null;
+    const isFullAnchor8 = pairedTasks.length === anchorTotal;
+
+    const lineage = KNOWN_ANCHOR_LINEAGE[run.id];
+    const controlLabel = lineage?.controlLabel ?? ctrlRelease ?? "Control";
+    const candidateLabel = lineage?.candidateLabel ?? candRelease ?? "Candidate";
+    const code = lineage?.code ?? (ctrlRelease || candRelease ? `${controlLabel} → ${candidateLabel}` : `Anchor #${index + 1}`);
+    const label =
+      lineage?.label ??
+      (isFullAnchor8
+        ? `${candidateLabel} vs ${controlLabel} · Full Anchor-${anchorTotal}`
+        : `${candidateLabel} vs ${controlLabel} · ${allScoredTasks.length}-Anchor Probe (k=${maxSlot})`);
+
+    let verdict = "subset_probe";
+    if (isFullAnchor8 && deltaMean !== null) {
+      verdict = deltaMean > 0 ? "candidate_ahead" : "keep_incumbent";
+    }
+
+    anchorProbes.push({
+      id: run.id,
+      code,
+      label,
+      controlLabel,
+      candidateLabel,
+      scope: "anchor_probe",
+      state: "completed",
+      isPaired: pairedTasks.length > 0,
+      isFullAnchor8,
+      replicates: maxSlot,
+      timestamp: run.at ?? null,
+      controlMean,
+      candidateMean,
+      deltaMean,
+      scoredCount: allScoredTasks.length,
+      comparableCount: pairedTasks.length,
+      totalTasks: anchorTotal,
+      denominatorLabel: formatDenominator(allScoredTasks.length, pairedTasks.length, anchorTotal),
+      tasksCovered: allScoredTasks,
+      verdict,
+      note: isFullAnchor8
+        ? `Full ${anchorTotal}-anchor matched evaluation (k=${maxSlot}): ${controlLabel} (${formatBenchmarkScore(controlMean)}) vs ${candidateLabel} (${formatBenchmarkScore(candidateMean)})${deltaMean !== null && deltaMean <= 0 ? ` — ratchet holds ${controlLabel}` : ""}.`
+        : `Targeted ${allScoredTasks.length}-of-${anchorTotal} anchor subset probe (k=${maxSlot}); excluded from full-ring composites.`,
+    });
+  });
+
+  return {
+    compositePolicy:
+      "Strict single-run denominators only: targeted R&D and subset anchor probes are never combined into synthetic 'best-of-campaign' composites, and Open-21 sweeps stay strictly separated from Anchor-8 development probes.",
+    open21Sweeps,
+    anchorProbes,
+  };
+}

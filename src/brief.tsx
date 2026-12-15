@@ -2,7 +2,7 @@ import {useEffect} from "react";
 import {ArrowUpRight, GitBranch} from "lucide-react";
 import {ActivityBanner} from "./activity";
 import {capabilities, decision, failureClasses, thinkingPivot} from "./decision";
-import type {Book, Run} from "./model";
+import type {Book, LiveTelemetryState, Run} from "./model";
 import {Badge, EvidenceTime, LinkArrow, percent, points, utc} from "./ui";
 
 function Pilot({name, value, note, run}: {name: string; value: string; note: string; run: Run | null}) {
@@ -14,7 +14,17 @@ function Pilot({name, value, note, run}: {name: string; value: string; note: str
   </article>;
 }
 
-export function Brief({book, edition, selected}: {book: Book; edition: string; selected: string}) {
+export function Brief({
+  book,
+  edition,
+  selected,
+  telemetry = null,
+}: {
+  book: Book;
+  edition: string;
+  selected: string;
+  telemetry?: LiveTelemetryState | null;
+}) {
   const {meter, evidence, factoryEvidence: receipts} = book;
   const lift = meter.mep?.score != null && meter.mepControl !== null ? meter.mep.score - meter.mepControl : null;
   const waveTasks = book.rings.openWave.length;
@@ -30,7 +40,7 @@ export function Brief({book, edition, selected}: {book: Book; edition: string; s
   return <div className="page-frame decision-brief space-y-9 md:space-y-12">
     <div>
       <EvidenceTime book={book} edition={edition}/>
-      <ActivityBanner runs={book.activity}/>
+      <ActivityBanner runs={book.activity} telemetry={telemetry}/>
       <section className="ink-panel goal brief-goal" aria-labelledby="brief-heading">
         <h1 className="goal-line" id="brief-heading">Unlock the gate. Prove it transfers.</h1>
         <p>Win across Civil, Electrical, Mechanical and Structural by governing the engineering thinking process, clean context boundaries, and deterministic byte verification—not static textbook bloat.</p>

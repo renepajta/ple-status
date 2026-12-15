@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {readFieldbook, readJson} from "../scripts/fieldbook-data.mjs";
 import {applyEnvelope} from "../scripts/update.mjs";
-import {assembleFieldbook, mergeActivity, mergeLocal, parseFeed, resolveStepId, reviewedProjection} from "../site/projection.mjs";
+import {
+  CELL_STATES, HARNESS_STAGES, INTERVIEW_TAKEAWAY_THEMES, LIVE_MCP_OPEN_TASKS,
+  LIVE_RUNNER_STAGES, STANDALONE_OPEN_TASKS, assembleFieldbook, cellStateMeta,
+  classifyBenchmarkCell, cohortForTask, compactionBadgeMeta, computeOpen21Benchmarks,
+  computeScoreTrends, formatBenchmarkScore, formatDenominator, formatRepairDelta,
+  mergeActivity, mergeLiveTelemetrySnapshot, mergeLocal, parseFeed, repairOutcomeMeta,
+  resolveStepId, reviewedProjection, validateLiveTelemetryPayload,
+} from "../site/projection.mjs";
 import {provisionalRings, validateRingPlan, validateRings} from "../site/rings.mjs";
 import {validateActivity, validateEvidence, validateRuns} from "../site/schema.mjs";
 import {retiredSteps} from "../site/workflow.mjs";
@@ -243,3 +250,564 @@ test("plan loops and brief encode clean-context, subtraction, adversarial red-te
   assert.match(briefText, /H14[\s\S]*unmeasured/);
   assert.match(briefText, /FreeHand[\s\S]*unmeasured/);
 });
+
+test("unrun Open-21 benchmark matrix defaults to honest N/E and Pending Pre-Spend Gate without sealed holdouts", () => {
+  const view = computeOpen21Benchmarks(book);
+  assert.equal(view.summary.openTaskCount, 21);
+  assert.equal(view.summary.anchorCount, 8);
+  assert.equal(view.summary.openWaveCount, 13);
+  assert.equal(view.summary.sealedHoldoutCount, 8);
+  assert.equal(view.rows.length, 21);
+  assert(view.rows.every(row => !book.rings.sealedHoldout.includes(row.id)));
+  assert.equal(view.rows.filter(row => row.ringLabel === "Anchor").length, 8);
+  assert.equal(view.rows.filter(row => row.ringLabel === "Wave 1").length, 3);
+  assert.equal(view.rows.filter(row => row.ringLabel === "Wave 2").length, 3);
+  assert.equal(view.rows.filter(row => row.ringLabel === "Wave 3").length, 3);
+  assert.equal(view.rows.filter(row => row.ringLabel === "Wave 4").length, 4);
+
+  assert.equal(view.summary.scoredCount, 0);
+  assert.equal(view.summary.pendingGate, true);
+  assert.equal(view.summary.gateStatusLabel, "Pending Pre-Spend Gate");
+  assert.equal(view.summary.beforeRepairMean, null);
+  assert.equal(view.summary.beforeRepairMedian, null);
+  assert.equal(view.summary.afterRepairMean, null);
+  assert.equal(view.summary.afterRepairMedian, null);
+  assert.equal(view.summary.netRepairDeltaMean, null);
+  assert.equal(view.summary.netRepairDeltaMedian, null);
+  assert.equal(formatBenchmarkScore(view.summary.beforeRepairMean), "N/E");
+  assert.equal(formatBenchmarkScore(view.summary.afterRepairMean), "N/E");
+  assert.equal(formatRepairDelta(view.summary.netRepairDeltaMean), "N/E");
+  assert.equal(view.summary.zeroCompactionStatus, "standby");
+  assert.deepEqual(view.summary.outcomes, {
+    repaired: 0, unchanged: 0, rolledBackToA: 0, hold: 0, pendingOnly: 21, pending: 21,
+  });
+  assert(view.rows.every(row =>
+    row.snapshotAScore === null && row.finalABScore === null && row.repairDelta === null && row.repairOutcome === "pending"));
+  assert.equal(repairOutcomeMeta("pending").label, "Pending Gate");
+
+  assert.equal(view.disciplines.length, 4);
+  assert.deepEqual(view.disciplines.map(d => d.totalTasks), [7, 5, 5, 4]);
+  assert(view.disciplines.every(d =>
+    d.scoredTasks === 0 && d.beforeRepairMean === null && d.afterRepairMean === null && d.netRepairDeltaMean === null));
+  assert.equal(HARNESS_STAGES.length, 6);
+  assert.deepEqual(view.stagePipeline.stages.map(s => s.label), [
+    "Spec Compile", "Clean Solve [A]", "Deterministic Audit", "Surgical Fix", "Source Arbitration", "Regression Lock [A+B]",
+  ]);
+});
+
+test("approved A -> A+B benchmark projections compute exact means, medians, deltas, rolled_back_to_A, and discipline rollups", () => {
+  const at = "2026-12-15T12:00:00Z";
+  const stages = HARNESS_STAGES.map(s => ({stage: s.stage, name: s.name, state: "completed", seconds: 30, compactions: 0}));
+  const stageTelemetry = {
+    currentStage: 5,
+    compactions: 0,
+    compactionViolation: false,
+    zeroCompactionBadge: "verified_zero_compactions",
+    atomicRollback: "rolled_back_to_A",
+    stages,
+  };
+  const mkTrial = (slot, task, score) => ({
+    arm: "candidate", slot, task, release: "H8.3", state: "completed",
+    at, seconds: 180, dispatches: 1, tools: 12, checks: null, score, kb: "ready", toolkit: "observed",
+  });
+  const approvedRun = {
+    id: "activity-ab0123456789abcd",
+    kind: "open",
+    wave: null,
+    state: "completed",
+    at,
+    trials: [
+      mkTrial(1, "roof-deck-design", 0.9),
+      mkTrial(2, "data-hall-mep-routing", 0.8),
+      mkTrial(3, "mv-conveyance-study", 0.85),
+      mkTrial(4, "data-center-site-model", 0.75),
+    ],
+    stageTelemetry,
+    abBenchmarks: [
+      {
+        arm: "candidate", slot: 1, task: "roof-deck-design", state: "completed",
+        snapshotAScore: 0.7, finalABScore: 0.9, repairDelta: 0.2,
+        compactions: 0, compactionViolation: false, zeroCompactionBadge: "verified_zero_compactions",
+        repairOutcome: "repaired_verified", stageTelemetry: null,
+      },
+      {
+        arm: "candidate", slot: 2, task: "data-hall-mep-routing", state: "completed",
+        snapshotAScore: 0.8, finalABScore: 0.8, repairDelta: 0,
+        compactions: 0, compactionViolation: false, zeroCompactionBadge: "verified_zero_compactions",
+        repairOutcome: "unchanged_clean", stageTelemetry: null,
+      },
+      {
+        arm: "candidate", slot: 3, task: "mv-conveyance-study", state: "completed",
+        snapshotAScore: 0.85, finalABScore: 0.85, repairDelta: 0,
+        compactions: 0, compactionViolation: false, zeroCompactionBadge: "verified_zero_compactions",
+        repairOutcome: "rolled_back_to_A", stageTelemetry: null,
+      },
+      {
+        arm: "candidate", slot: 4, task: "data-center-site-model", state: "completed",
+        snapshotAScore: 0.65, finalABScore: 0.75, repairDelta: 0.1,
+        compactions: 0, compactionViolation: false, zeroCompactionBadge: "verified_zero_compactions",
+        repairOutcome: "repaired_verified", stageTelemetry: null,
+      },
+    ],
+  };
+
+  const refreshed = parseFeed({...book, activity: [...book.activity, approvedRun]});
+  const view = computeOpen21Benchmarks(refreshed);
+  assert.equal(view.summary.scoredCount, 4);
+  assert.equal(view.summary.beforeRepairMean, 0.75);
+  assert.equal(view.summary.beforeRepairMedian, 0.75);
+  assert.equal(view.summary.afterRepairMean, 0.825);
+  assert.equal(view.summary.afterRepairMedian, 0.825);
+  assert.equal(view.summary.netRepairDeltaMean, 0.075);
+  assert.equal(view.summary.netRepairDeltaMedian, 0.05);
+  assert.equal(formatBenchmarkScore(view.summary.beforeRepairMean), "75.0%");
+  assert.equal(formatBenchmarkScore(view.summary.afterRepairMean), "82.5%");
+  assert.equal(formatRepairDelta(view.summary.netRepairDeltaMean), "+7.5 pp");
+  assert.equal(formatRepairDelta(0), "0.0 pp");
+  assert.equal(formatRepairDelta(-0.05), "-5.0 pp");
+
+  assert.equal(view.summary.zeroCompactionStatus, "verified");
+  assert.equal(view.summary.totalCompactions, 0);
+  assert.equal(view.summary.compactionViolationTasks, 0);
+  assert.deepEqual(view.summary.outcomes, {
+    repaired: 2, unchanged: 1, rolledBackToA: 1, hold: 0, pendingOnly: 17, pending: 17,
+  });
+
+  const rollbackRow = view.rows.find(row => row.id === "mv-conveyance-study");
+  assert.equal(rollbackRow.repairOutcome, "rolled_back_to_A");
+  assert.equal(repairOutcomeMeta(rollbackRow.repairOutcome).label, "Rolled Back to A");
+  assert.equal(repairOutcomeMeta(rollbackRow.repairOutcome).tone, "amber");
+  assert.equal(view.stagePipeline.atomicRollback, "rolled_back_to_A");
+
+  const byDiscipline = new Map(view.disciplines.map(d => [d.discipline, d]));
+  assert.equal(byDiscipline.get("Structural / Civil / Geotechnical").afterRepairMean, 0.9);
+  assert.equal(byDiscipline.get("Structural / Civil / Geotechnical").netRepairDeltaMean, 0.2);
+  assert.equal(byDiscipline.get("Mechanical / Thermal / CFD").afterRepairMean, 0.8);
+  assert.equal(byDiscipline.get("Electrical / Power / Solar").afterRepairMean, 0.85);
+  assert.equal(byDiscipline.get("Cross-Discipline / Specifications & Controls").afterRepairMean, 0.75);
+  assert.equal(byDiscipline.get("Cross-Discipline / Specifications & Controls").netRepairDeltaMean, 0.1);
+});
+
+test("compactions > 0 flags Zero-Compaction violation badge and schema fails closed on unapproved scores or sealed tasks", () => {
+  const at = "2026-12-15T13:00:00Z";
+  const stages = HARNESS_STAGES.map((s, idx) => ({
+    stage: s.stage,
+    name: s.name,
+    state: idx < 2 ? "completed" : idx === 2 ? "running" : "pending",
+    seconds: null,
+    compactions: idx === 1 ? 2 : idx < 2 ? 0 : null,
+  }));
+  const runningViolation = {
+    id: "activity-cd0123456789abcd",
+    kind: "open",
+    wave: null,
+    state: "running",
+    at,
+    trials: [{
+      arm: "candidate", slot: 1, task: "roof-deck-design", release: "H8.3", state: "running",
+      at, seconds: 95, dispatches: 1, tools: 9, checks: null, score: null, kb: "ready", toolkit: "observed",
+    }],
+    stageTelemetry: {
+      currentStage: 2,
+      compactions: 2,
+      compactionViolation: true,
+      zeroCompactionBadge: "zero_compaction_violation",
+      atomicRollback: "standby",
+      stages,
+    },
+    abBenchmarks: [{
+      arm: "candidate", slot: 1, task: "roof-deck-design", state: "running",
+      snapshotAScore: null, finalABScore: null, repairDelta: null,
+      compactions: 2, compactionViolation: true, zeroCompactionBadge: "zero_compaction_violation",
+      repairOutcome: "pending", stageTelemetry: null,
+    }],
+  };
+
+  const refreshed = parseFeed({...book, activity: [...book.activity, runningViolation]});
+  const view = computeOpen21Benchmarks(refreshed);
+  assert.equal(view.summary.scoredCount, 0);
+  assert.equal(view.summary.beforeRepairMean, null);
+  assert.equal(view.summary.afterRepairMean, null);
+  assert.equal(view.summary.zeroCompactionStatus, "violation");
+  assert.equal(view.summary.totalCompactions, 2);
+  assert.equal(view.summary.compactionViolationTasks, 1);
+  assert.equal(compactionBadgeMeta(2, true).tone, "red");
+  assert.match(compactionBadgeMeta(2, true).label, /^FAIL/);
+  assert.equal(view.stagePipeline.compactionViolation, true);
+  const roofRow = view.rows.find(row => row.id === "roof-deck-design");
+  assert.equal(roofRow.compactions, 2);
+  assert.equal(roofRow.compactionViolation, true);
+  assert.equal(roofRow.snapshotAScore, null);
+
+  assert.throws(() => validateActivity([{
+    ...runningViolation,
+    abBenchmarks: [{...runningViolation.abBenchmarks[0], snapshotAScore: 0.8}],
+  }], book.rings), /expose scores/);
+  assert.throws(() => validateActivity([{
+    ...runningViolation,
+    abBenchmarks: [{...runningViolation.abBenchmarks[0], repairOutcome: "repaired_verified"}],
+  }], book.rings), /score-bearing/);
+  assert.throws(() => validateActivity([{
+    ...runningViolation,
+    abBenchmarks: [{...runningViolation.abBenchmarks[0], task: book.rings.sealedHoldout[0]}],
+  }], book.rings), /allowlist/);
+  assert.throws(() => validateActivity([{
+    ...runningViolation,
+    state: "completed",
+    trials: [{...runningViolation.trials[0], state: "completed", score: 0.9}],
+    abBenchmarks: [{
+      ...runningViolation.abBenchmarks[0],
+      state: "completed",
+      snapshotAScore: 0.7, finalABScore: 0.9, repairDelta: 0.05, repairOutcome: "repaired_verified",
+    }],
+  }], book.rings), /consistency/);
+  assert.throws(() => validateActivity([{
+    ...runningViolation,
+    abBenchmarks: [{...runningViolation.abBenchmarks[0], zeroCompactionBadge: "verified_zero_compactions"}],
+  }], book.rings), /compactionViolation mismatch/);
+  assert.throws(() => validateActivity([{
+    ...runningViolation,
+    abBenchmarks: [{...runningViolation.abBenchmarks[0], rawStdout: "secret"}],
+  }], book.rings), /fields/);
+});
+
+test("execution mode cohorts partition Open-21 into 13 Standalone + 8 Live MCP with zero holdout overlap and explicit denominators", () => {
+  assert.equal(STANDALONE_OPEN_TASKS.length, 13);
+  assert.equal(LIVE_MCP_OPEN_TASKS.length, 8);
+  const open21 = new Set([...book.rings.anchor, ...book.rings.openWave]);
+  const union = new Set([...STANDALONE_OPEN_TASKS, ...LIVE_MCP_OPEN_TASKS]);
+  assert.equal(open21.size, 21);
+  assert.equal(union.size, 21);
+  assert.deepEqual([...union].sort(), [...open21].sort());
+
+  for (const sealedId of book.rings.sealedHoldout) {
+    assert(!union.has(sealedId), `Sealed holdout leaked into cohort: ${sealedId}`);
+  }
+  for (const theme of INTERVIEW_TAKEAWAY_THEMES) {
+    assert(theme.openTasks.length >= 2);
+    for (const id of theme.openTasks) {
+      assert(open21.has(id), `Non-open task in interview takeaways: ${id}`);
+    }
+  }
+
+  assert.equal(cohortForTask("engineers-estimate-check"), "live-mcp");
+  assert.equal(cohortForTask("solar-witness-test-package"), "live-mcp");
+  assert.equal(cohortForTask("roof-deck-design"), "standalone");
+  assert.equal(cohortForTask("heat-rejection-life-cycle-cost"), "standalone");
+
+  const view = computeOpen21Benchmarks(book);
+  assert.equal(view.summary.standaloneCount, 13);
+  assert.equal(view.summary.liveMcpCount, 8);
+  assert.equal(view.summary.denominatorLabel, "0 / 21 scored · 0 / 21 comparable");
+  assert.equal(formatDenominator(3, 2, 8), "3 / 8 scored · 2 / 8 comparable");
+
+  const byCohort = new Map(view.cohorts.map(c => [c.cohort, c]));
+  assert.equal(byCohort.get("standalone").totalTasks, 13);
+  assert.equal(byCohort.get("standalone").denominatorLabel, "0 / 13 scored · 0 / 13 comparable");
+  assert.equal(byCohort.get("live-mcp").totalTasks, 8);
+  assert.equal(byCohort.get("live-mcp").denominatorLabel, "0 / 8 scored · 0 / 8 comparable");
+});
+
+test("four-state benchmark cells distinguish measured_zero, reused_a, unmeasured_hold, and sealed_holdout", () => {
+  assert.deepEqual(CELL_STATES, ["measured_zero", "reused_a", "unmeasured_hold", "sealed_holdout"]);
+  assert.equal(cellStateMeta("sealed_holdout").label, "Sealed Holdout (8 blind, aggregate-only)");
+
+  const digestA = "a".repeat(64);
+  const digestB = "b".repeat(64);
+  const at = "2026-12-15T14:00:00Z";
+  const mkTrial = (slot, task, score) => ({
+    arm: "candidate", slot, task, release: "H8.3", state: "completed",
+    at, seconds: 120, dispatches: 1, tools: 8, checks: null, score, kb: "ready", toolkit: "observed",
+  });
+
+  const mixedRun = {
+    id: "activity-ef0123456789abcd",
+    kind: "open",
+    wave: null,
+    state: "completed",
+    at,
+    trials: [
+      mkTrial(1, "roof-deck-design", 0),
+      mkTrial(2, "engineers-estimate-check", 0.88),
+      mkTrial(3, "mv-conveyance-study", 0.72),
+    ],
+    abBenchmarks: [
+      {
+        arm: "candidate", slot: 1, task: "roof-deck-design", state: "completed",
+        snapshotAScore: 0, finalABScore: 0, repairDelta: 0,
+        snapshotADigest: digestA, finalABDigest: digestB,
+        compactions: 0, compactionViolation: false, zeroCompactionBadge: "verified_zero_compactions",
+        repairOutcome: "repaired_verified", stageTelemetry: null,
+      },
+      {
+        arm: "candidate", slot: 2, task: "engineers-estimate-check", state: "completed",
+        snapshotAScore: 0.88, finalABScore: 0.88, repairDelta: 0,
+        snapshotADigest: digestA, finalABDigest: digestA,
+        compactions: 0, compactionViolation: false, zeroCompactionBadge: "verified_zero_compactions",
+        repairOutcome: "clean_verified", stageTelemetry: null,
+      },
+      {
+        arm: "candidate", slot: 3, task: "mv-conveyance-study", state: "completed",
+        snapshotAScore: 0.72, finalABScore: 0.72, repairDelta: 0,
+        snapshotADigest: digestA, finalABDigest: digestA,
+        compactions: 0, compactionViolation: false, zeroCompactionBadge: "verified_zero_compactions",
+        repairOutcome: "rolled_back_to_A", stageTelemetry: null,
+      },
+      {
+        arm: "candidate", slot: 4, task: "wind-diaphragm-shear", state: "interrupted",
+        snapshotAScore: null, finalABScore: null, repairDelta: null,
+        compactions: 0, compactionViolation: false, zeroCompactionBadge: "verified_zero_compactions",
+        repairOutcome: "hold", stageTelemetry: null,
+      },
+    ],
+  };
+
+  const refreshed = parseFeed({...book, activity: [...book.activity, mixedRun]});
+  const view = computeOpen21Benchmarks(refreshed);
+  assert.equal(view.summary.scoredCount, 3);
+  assert.equal(view.summary.comparableCount, 3);
+  assert.equal(view.summary.denominatorLabel, "3 / 21 scored · 3 / 21 comparable");
+  assert.equal(view.summary.standaloneScoredCount, 2);
+  assert.equal(view.summary.liveMcpScoredCount, 1);
+
+  const zeroRow = view.rows.find(r => r.id === "roof-deck-design");
+  assert.equal(zeroRow.cellStateA.state, "measured_zero");
+  assert.equal(zeroRow.cellStateA.displayValue, "0.00%");
+  assert.equal(zeroRow.cellStateAB.state, "measured_zero");
+  assert.equal(zeroRow.cellStateAB.displayValue, "0.00%");
+  assert.equal(zeroRow.cellStateAB.reusesSnapshotA, false);
+
+  const cleanRow = view.rows.find(r => r.id === "engineers-estimate-check");
+  assert.equal(cleanRow.cellStateAB.state, "reused_a");
+  assert.equal(cleanRow.cellStateAB.reusesSnapshotA, true);
+  assert.match(cleanRow.cellStateAB.shortLabel, /reuses A/);
+
+  const rollbackRow = view.rows.find(r => r.id === "mv-conveyance-study");
+  assert.equal(rollbackRow.cellStateAB.state, "reused_a");
+  assert.equal(rollbackRow.cellStateAB.reusesSnapshotA, true);
+  assert.match(rollbackRow.cellStateAB.shortLabel, /Rollback · reuses A/);
+
+  const holdRow = view.rows.find(r => r.id === "wind-diaphragm-shear");
+  assert.equal(holdRow.cellStateAB.state, "unmeasured_hold");
+  assert.equal(holdRow.cellStateAB.displayValue, "Hold");
+
+  assert.equal(view.sealedHoldout.state, "sealed_holdout");
+  assert.equal(view.sealedHoldout.count, 8);
+  assert.equal(classifyBenchmarkCell({isSealedHoldout: true}).state, "sealed_holdout");
+
+  assert.throws(() => validateActivity([{
+    ...mixedRun,
+    abBenchmarks: [{
+      ...mixedRun.abBenchmarks[1],
+      snapshotADigest: digestA,
+      finalABDigest: digestB,
+    }],
+  }], book.rings), /consistency/);
+});
+
+test("mergeLiveTelemetrySnapshot enforces anti-stale idle hiding and retains high-water sweep totals across lane exits", () => {
+  assert.equal(LIVE_RUNNER_STAGES.length, 6);
+  assert.deepEqual(LIVE_RUNNER_STAGES.map(s => s.shortLabel), [
+    "0 Spec Compiler",
+    "1 Clean Solve [A]",
+    "2 Deterministic Audit",
+    "3 Surgical Fix #1",
+    "4 Spec Check",
+    "5 Arbitrated Fix [A+B]",
+  ]);
+
+  const indexHtml = readFileSync(new URL("index.html", root), "utf8");
+  assert.match(
+    indexHtml,
+    /<meta\s+name="ple-telemetry-url"\s+content="https:\/\/ple-live-telemetry\.redforest-895261f5\.northeurope\.azurecontainerapps\.io\/v1\/telemetry"\s*\/?>/,
+  );
+
+  const t0 = Date.parse("2026-12-15T12:34:35Z");
+  const basePayload = {
+    schema_version: 1,
+    vm_size: "Standard_D48s_v5",
+    vcpus: 48,
+    ram_gib: 189,
+    status: "running",
+    cycle: "Benchmark 1 — F1.0 Open-21",
+    model_name: "claude-opus-5-5",
+    solve_effort: "high",
+    fix_effort: "medium",
+    captured_at_utc: "2026-12-15T12:34:31Z",
+    lanes: [
+      {
+        lane: "roof-deck-design",
+        discipline: "Structural",
+        mode: "standalone",
+        stage: 1,
+        phase: "solve",
+        completed_calls: 12,
+        cumulative_input_tokens: 185000,
+        cumulative_output_tokens: 6200,
+        compactions: 0,
+        stage_wall_sec: 84,
+        total_wall_sec: 112,
+        queue_sec: 3,
+        model_sec: 74,
+        tool_sec: 35,
+        last_event_age_sec: 2,
+        worker_cpu_pct: 42.5,
+        worker_ram_mib: 612,
+      },
+      {
+        lane: "engineers-estimate-check",
+        discipline: "Controls",
+        mode: "live-mcp",
+        stage: 3,
+        phase: "fix",
+        completed_calls: 18,
+        cumulative_input_tokens: 240000,
+        cumulative_output_tokens: 9100,
+        compactions: 0,
+        stage_wall_sec: 45,
+        total_wall_sec: 190,
+        queue_sec: 4,
+        model_sec: 140,
+        tool_sec: 46,
+        last_event_age_sec: 1,
+        worker_cpu_pct: 31.0,
+        worker_ram_mib: 540,
+      },
+    ],
+    totals: {
+      active_lanes: 2,
+      completed_lanes: 0,
+      completed_calls: 30,
+      cumulative_input_tokens: 425000,
+      cumulative_output_tokens: 15300,
+      compactions: 0,
+      host_cpu_pct: 38.2,
+      host_ram_used_gib: 28.4,
+    },
+  };
+
+  assert.equal(validateLiveTelemetryPayload(basePayload)?.lanes.length, 2);
+  assert.equal(validateLiveTelemetryPayload({schema_version: 2}), null);
+  assert.equal(validateLiveTelemetryPayload(null), null);
+
+  const s1 = mergeLiveTelemetrySnapshot(null, basePayload, t0);
+  assert.equal(s1.standby, false);
+  assert.equal(s1.lanes.length, 2);
+  assert.equal(s1.totals.completed_calls, 30);
+  assert.equal(s1.totals.cumulative_input_tokens, 425000);
+  assert.equal(s1.totals.cumulative_output_tokens, 15300);
+
+  // One lane exits its container; active-only payload totals drop transiently while status === "running".
+  const exitedLanePayload = {
+    ...basePayload,
+    captured_at_utc: "2026-12-15T12:34:36Z",
+    lanes: [
+      {
+        ...basePayload.lanes[0],
+        stage: 2,
+        completed_calls: 15,
+        cumulative_input_tokens: 210000,
+        cumulative_output_tokens: 7000,
+      },
+    ],
+    totals: {
+      active_lanes: 1,
+      completed_lanes: 1,
+      completed_calls: 15,
+      cumulative_input_tokens: 210000,
+      cumulative_output_tokens: 7000,
+      compactions: 0,
+      host_cpu_pct: 19.5,
+      host_ram_used_gib: 18.0,
+    },
+  };
+  const s2 = mergeLiveTelemetrySnapshot(s1, exitedLanePayload, t0 + 5000);
+  assert.equal(s2.lanes.length, 1);
+  assert.equal(s2.totals.completed_lanes, 1);
+  assert.equal(s2.totals.completed_calls, 33);
+  assert.equal(s2.totals.cumulative_input_tokens, 450000);
+  assert.equal(s2.totals.cumulative_output_tokens, 16100);
+
+  // Idle with empty lanes hides rows and resets retained sweep counters.
+  const idleEmptyPayload = {
+    ...basePayload,
+    status: "idle",
+    captured_at_utc: "2026-12-15T12:35:00Z",
+    lanes: [],
+    totals: {
+      active_lanes: 0,
+      completed_lanes: 2,
+      completed_calls: 0,
+      cumulative_input_tokens: 0,
+      cumulative_output_tokens: 0,
+      compactions: 0,
+      host_cpu_pct: 1.2,
+      host_ram_used_gib: 4.1,
+    },
+  };
+  const s3 = mergeLiveTelemetrySnapshot(s2, idleEmptyPayload, Date.parse("2026-12-15T12:35:02Z"));
+  assert.equal(s3.standby, true);
+  assert.deepEqual(s3.lanes, []);
+  assert.equal(s3.retainedTotals, null);
+
+  // Stale (> 180s) non-running snapshot hides fallback ghost lanes automatically.
+  const staleIdleWithGhostLanes = {
+    ...basePayload,
+    status: "idle",
+    captured_at_utc: "2026-12-15T12:30:00Z",
+  };
+  const s4 = mergeLiveTelemetrySnapshot(null, staleIdleWithGhostLanes, Date.parse("2026-12-15T12:35:00Z"));
+  assert.equal(s4.isStale, true);
+  assert.equal(s4.standby, true);
+  assert.deepEqual(s4.lanes, []);
+
+  // New cycle starts fresh without carrying prior cycle high-water marks.
+  const nextCyclePayload = {
+    ...basePayload,
+    cycle: "Benchmark 2 — F1.1 Open-21",
+    lanes: [{...basePayload.lanes[0], completed_calls: 4, cumulative_input_tokens: 50000, cumulative_output_tokens: 1500}],
+    totals: {
+      ...basePayload.totals,
+      active_lanes: 1,
+      completed_lanes: 0,
+      completed_calls: 4,
+      cumulative_input_tokens: 50000,
+      cumulative_output_tokens: 1500,
+    },
+  };
+  const s5 = mergeLiveTelemetrySnapshot(s2, nextCyclePayload, t0 + 10000);
+  assert.equal(s5.totals.completed_calls, 4);
+  assert.equal(s5.totals.cumulative_input_tokens, 50000);
+});
+
+test("computeScoreTrends strictly separates Full Open-21 Sweeps from Targeted Anchor-8 Probes with zero synthetic composites", () => {
+  const trends = computeScoreTrends(book);
+  assert.match(trends.compositePolicy, /never combined into synthetic[\s\S]*composites/i);
+
+  assert.deepEqual(trends.open21Sweeps.map(s => s.code), ["F1.0", "F1.1", "F2.0"]);
+  for (const sweep of trends.open21Sweeps) {
+    assert.equal(sweep.scope, "open21");
+    assert.equal(sweep.totalTasks, 21);
+    assert.equal(sweep.scoredCount, 0);
+    assert.equal(sweep.comparableCount, 0);
+    assert.equal(sweep.denominatorLabel, "0 / 21 scored · 0 / 21 comparable");
+    assert.equal(sweep.beforeMean, null);
+    assert.equal(sweep.afterMean, null);
+  }
+
+  assert.equal(trends.anchorProbes.length, 4);
+  assert(trends.anchorProbes.every(p => p.scope === "anchor_probe" && p.totalTasks === 8));
+  assert.deepEqual(trends.anchorProbes.map(p => p.code), ["H6 Pilot", "H6 → H8.3", "H8.3 → H8.4", "H8.4 → H13"]);
+  assert.deepEqual(trends.anchorProbes.map(p => p.denominatorLabel), [
+    "2 / 8 scored · 0 / 8 comparable",
+    "2 / 8 scored · 2 / 8 comparable",
+    "1 / 8 scored · 1 / 8 comparable",
+    "8 / 8 scored · 8 / 8 comparable",
+  ]);
+  const fullProbe = trends.anchorProbes.find(p => p.code === "H8.4 → H13");
+  assert.equal(fullProbe.isFullAnchor8, true);
+  assert.equal(formatBenchmarkScore(fullProbe.controlMean), "36.3%");
+  assert.equal(formatBenchmarkScore(fullProbe.candidateMean), "35.0%");
+  assert.equal(formatRepairDelta(fullProbe.deltaMean), "-1.3 pp");
+});
+

@@ -1,3 +1,11 @@
+import {
+  ATOMIC_ROLLBACK_STATES,
+  HARNESS_STAGES,
+  REPAIR_OUTCOMES,
+  SCORE_BEARING_OUTCOMES,
+  STAGE_STATES,
+  ZERO_COMPACTION_BADGES,
+} from "./benchmarks.mjs";
 import {nodeIds, retiredSteps, taskIds} from "./workflow.mjs";
 
 export const models = ["Claude Opus 5.5", "GPT-6.2 Sol", "GPT-6.2 Sol (xhigh)", "GPT-6.2 Astra"];
@@ -13,6 +21,17 @@ const power = ["running", "stopped", "deallocated", "starting", "stopping", "unk
 export function exact(value, keys, label) {
   if (!value || typeof value !== "object" || Array.isArray(value) ||
       Object.keys(value).length !== keys.length || keys.some(key => !Object.hasOwn(value, key))) {
+    throw new Error(`${label}: unexpected fields`);
+  }
+}
+
+function exactOptional(value, requiredKeys, optionalKeys, label) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(`${label}: unexpected fields`);
+  }
+  const allowed = new Set([...requiredKeys, ...optionalKeys]);
+  const actual = Object.keys(value);
+  if (requiredKeys.some(key => !Object.hasOwn(value, key)) || actual.some(key => !allowed.has(key))) {
     throw new Error(`${label}: unexpected fields`);
   }
 }
@@ -55,15 +74,65 @@ export function validateState(state) {
   return state;
 }
 
+function validateStageTelemetry(telemetry, approved) {
+  exact(
+    telemetry,
+    ["currentStage", "compactions", "compactionViolation", "zeroCompactionBadge", "atomicRollback", "stages"],
+    "Stage telemetry",
+  );
+  if (!nullable(telemetry.currentStage, v => integer(v, HARNESS_STAGES.length - 1)) ||
+      !nullable(telemetry.compactions, v => integer(v, 1_000_000)) ||
+      typeof telemetry.compactionViolation !== "boolean" ||
+      !ZERO_COMPACTION_BADGES.includes(telemetry.zeroCompactionBadge) ||
+      !ATOMIC_ROLLBACK_STATES.includes(telemetry.atomicRollback) ||
+      (!approved && ["clean_locked", "rolled_back_to_A"].includes(telemetry.atomicRollback)) ||
+      !Array.isArray(telemetry.stages) || telemetry.stages.length !== HARNESS_STAGES.length) {
+    throw new Error("Stage telemetry failed field allowlist validation");
+  }
+  let stageSum = 0;
+  let hasStageComp = false;
+  for (let idx = 0; idx < HARNESS_STAGES.length; idx += 1) {
+    const step = telemetry.stages[idx];
+    exact(step, ["stage", "name", "state", "seconds", "compactions"], "Stage telemetry step");
+    if (step.stage !== idx || step.name !== HARNESS_STAGES[idx].name ||
+        !STAGE_STATES.includes(step.state) ||
+        (!approved && (step.state === "rolled_back" || step.seconds !== null)) ||
+        !nullable(step.seconds, v => bounded(v, 604_800)) ||
+        !nullable(step.compactions, v => integer(v, 1_000_000))) {
+      throw new Error("Stage telemetry step failed field allowlist validation");
+    }
+    if (step.compactions !== null) {
+      hasStageComp = true;
+      stageSum += step.compactions;
+    }
+  }
+  if (telemetry.compactions !== null && hasStageComp && telemetry.compactions < stageSum) {
+    throw new Error("Stage telemetry compactions inconsistent");
+  }
+  const expectedViolation = (telemetry.compactions ?? 0) > 0 || stageSum > 0;
+  const expectedBadge = expectedViolation
+    ? "zero_compaction_violation"
+    : telemetry.compactions === 0
+      ? "verified_zero_compactions"
+      : "pending";
+  if (telemetry.compactionViolation !== expectedViolation || telemetry.zeroCompactionBadge !== expectedBadge) {
+    throw new Error("Stage telemetry compactionViolation mismatch");
+  }
+}
+
 export function validateActivity(runs, rings) {
   if (!Array.isArray(runs) || runs.length > 1000) throw new Error("Invalid activity inventory");
   const seen = new Set();
   for (const run of runs) {
-    exact(run, ["id", "kind", "wave", "state", "at", "trials"], "Activity run");
+    exactOptional(run, ["id", "kind", "wave", "state", "at", "trials"], ["abBenchmarks", "stageTelemetry"], "Activity run");
     const arena = run.kind === "arena";
-    const tasks = run.kind === "wave" ? rings.openWave : rings.anchor;
+    const tasks = run.kind === "wave"
+      ? rings.openWave
+      : run.kind === "anchor"
+        ? rings.anchor
+        : [...rings.anchor, ...rings.openWave];
     if (!/^activity-[0-9a-f]{16}$/.test(run.id) || seen.has(run.id) ||
-        !["arena", "anchor", "wave"].includes(run.kind) ||
+        !["arena", "anchor", "wave", "open"].includes(run.kind) ||
         (run.kind === "wave" ? !integer(run.wave, 99) || run.wave === 0 : run.wave !== null) ||
         !["running", "completed", "interrupted"].includes(run.state) || !isInstant(run.at) ||
         !Array.isArray(run.trials) || !run.trials.length || run.trials.length > 3000) {
@@ -81,7 +150,7 @@ export function validateActivity(runs, rings) {
             !tasks.includes(trial.task) || rings.sealedHoldout.includes(trial.task) || trial.checks !== null) ||
           ![null, "H6", "H8", "H8.3"].includes(trial.release) ||
           !["running", "queued", "interrupted", "completed", "failed"].includes(trial.state) ||
-          (trial.score !== null && trial.state !== "completed") ||
+          (trial.score !== null && (run.state !== "completed" || trial.state !== "completed")) ||
           !isInstant(trial.at) || trial.at > run.at ||
           !nullable(trial.seconds, v => bounded(v, 604_800)) ||
           !nullable(trial.dispatches, v => integer(v, 1_000_000)) ||
@@ -92,6 +161,78 @@ export function validateActivity(runs, rings) {
         throw new Error("Activity trial failed field allowlist validation");
       }
       trials.add(key);
+    }
+    if (Object.hasOwn(run, "stageTelemetry") && run.stageTelemetry !== null) {
+      validateStageTelemetry(run.stageTelemetry, run.state === "completed");
+    }
+    if (Object.hasOwn(run, "abBenchmarks")) {
+      if (arena || !Array.isArray(run.abBenchmarks) || !run.abBenchmarks.length || run.abBenchmarks.length > 3000) {
+        throw new Error("Activity abBenchmarks failed field allowlist validation");
+      }
+      const seenAb = new Set();
+      for (const item of run.abBenchmarks) {
+        exactOptional(
+          item,
+          [
+            "arm", "slot", "task", "state", "snapshotAScore", "finalABScore",
+            "repairDelta", "compactions", "compactionViolation", "zeroCompactionBadge",
+            "repairOutcome", "stageTelemetry",
+          ],
+          ["snapshotADigest", "finalABDigest"],
+          "AB benchmark",
+        );
+        const abKey = `${item.task}/${item.slot}/${item.arm}`;
+        const stepCompleted = run.state === "completed" && item.state === "completed";
+        if (seenAb.has(abKey) || !["control", "candidate"].includes(item.arm) ||
+            !integer(item.slot, 99) || item.slot === 0 ||
+            !tasks.includes(item.task) || rings.sealedHoldout.includes(item.task) ||
+            !["running", "queued", "interrupted", "completed", "failed"].includes(item.state) ||
+            !REPAIR_OUTCOMES.includes(item.repairOutcome) ||
+            !nullable(item.compactions, v => integer(v, 1_000_000)) ||
+            typeof item.compactionViolation !== "boolean" ||
+            !ZERO_COMPACTION_BADGES.includes(item.zeroCompactionBadge) ||
+            (Object.hasOwn(item, "snapshotADigest") && !nullable(item.snapshotADigest, v => typeof v === "string" && v.length <= 256)) ||
+            (Object.hasOwn(item, "finalABDigest") && !nullable(item.finalABDigest, v => typeof v === "string" && v.length <= 256))) {
+          throw new Error("AB benchmark failed field allowlist validation");
+        }
+        if (item.stageTelemetry !== null) {
+          validateStageTelemetry(item.stageTelemetry, stepCompleted);
+        }
+        const expectedCompViolation =
+          (item.compactions ?? 0) > 0 || Boolean(item.stageTelemetry?.compactionViolation);
+        const expectedCompBadge = expectedCompViolation
+          ? "zero_compaction_violation"
+          : item.compactions === 0
+            ? "verified_zero_compactions"
+            : "pending";
+        if (item.compactionViolation !== expectedCompViolation || item.zeroCompactionBadge !== expectedCompBadge) {
+          throw new Error("AB benchmark compactionViolation mismatch");
+        }
+        if (!stepCompleted || !SCORE_BEARING_OUTCOMES.has(item.repairOutcome)) {
+          if (!stepCompleted && SCORE_BEARING_OUTCOMES.has(item.repairOutcome)) {
+            throw new Error("Incomplete AB benchmark cannot carry score-bearing repairOutcome");
+          }
+          if (item.snapshotAScore !== null || item.finalABScore !== null || item.repairDelta !== null) {
+            throw new Error("Unapproved or incomplete AB benchmark cannot expose scores");
+          }
+        } else {
+          const reusesA = ["unchanged_clean", "clean_verified", "rolled_back_to_A"].includes(item.repairOutcome);
+          const digestMismatch =
+            reusesA &&
+            typeof item.snapshotADigest === "string" &&
+            typeof item.finalABDigest === "string" &&
+            item.snapshotADigest !== item.finalABDigest;
+          if (!bounded(item.snapshotAScore, 1) || !bounded(item.finalABScore, 1) ||
+              typeof item.repairDelta !== "number" || !Number.isFinite(item.repairDelta) ||
+              item.repairDelta < -1 || item.repairDelta > 1 ||
+              Math.round((item.finalABScore - item.snapshotAScore) * 1e6) !== Math.round(item.repairDelta * 1e6) ||
+              (reusesA && Math.round(item.repairDelta * 1e6) !== 0) ||
+              digestMismatch) {
+            throw new Error("AB benchmark score/delta consistency check failed");
+          }
+        }
+        seenAb.add(abKey);
+      }
     }
   }
   return runs;

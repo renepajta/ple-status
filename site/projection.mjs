@@ -2,6 +2,34 @@ import {chapters, domains, goal, nodeIds, streams, tasks} from "./workflow.mjs";
 import {validateActivity, validateEvidence, validateFactoryEvidence, validateRuns, validateState} from "./schema.mjs";
 import {validateRingPlan, withoutHoldout} from "./rings.mjs";
 
+export {
+  BENCHMARK_COHORTS,
+  BENCHMARK_DISCIPLINES,
+  CELL_STATES,
+  HARNESS_STAGES,
+  INTERVIEW_TAKEAWAY_THEMES,
+  LIVE_MCP_OPEN_TASKS,
+  LIVE_RUNNER_STAGES,
+  LIVE_TELEMETRY_STALE_SEC,
+  REPAIR_OUTCOMES,
+  STANDALONE_OPEN_TASKS,
+  cellStateMeta,
+  classifyBenchmarkCell,
+  cohortForTask,
+  cohortMeta,
+  compactionBadgeMeta,
+  computeOpen21Benchmarks,
+  computeScoreTrends,
+  disciplineForTask,
+  formatBenchmarkScore,
+  formatDenominator,
+  formatRepairDelta,
+  liveStageMeta,
+  mergeLiveTelemetrySnapshot,
+  repairOutcomeMeta,
+  validateLiveTelemetryPayload,
+  waveInfoForOpenTask,
+} from "./benchmarks.mjs";
 export {resolveStepId} from "./workflow.mjs";
 
 const scoreMax = rows => rows.reduce((max, row) => row.score !== null && (max === null || row.score > max) ? row.score : max, null);
@@ -101,8 +129,10 @@ export function mergeLocal(book, snapshot) {
   });
   const ringPlan = snapshot.rings === undefined ? book :
     {rings: snapshot.rings, ringSource: snapshot.ringSource, factoryEvidence: book.factoryEvidence};
+  const allowedForKind = kind => kind === "anchor" ? ringPlan.rings.anchor :
+    kind === "wave" ? ringPlan.rings.openWave : [...ringPlan.rings.anchor, ...ringPlan.rings.openWave];
   const compatible = book.activity.filter(run => run.kind === "arena" || run.trials.every(trial =>
-    ringPlan.rings[run.kind === "anchor" ? "anchor" : "openWave"].includes(trial.task)));
+    allowedForKind(run.kind).includes(trial.task)));
   const activity = mergeActivity(compatible, validateActivity(snapshot.activity ?? [], ringPlan.rings));
   const data = assembleFieldbook(state, runs, projectOperations(snapshot.ops), new Date(snapshot.generated_at), {...ringPlan, activity});
   const visible = new Set(data.runs.map(run => run.id));

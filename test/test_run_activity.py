@@ -1,7 +1,10 @@
 import json
+from pathlib import Path
+import sys
 import tempfile
 import unittest
-from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.run_activity import read_activity
 
@@ -58,3 +61,7 @@ class ActivityTests(unittest.TestCase):
         self.assertEqual((run["wave"], run["trials"][0]["score"]), (1, 0))
         self.assertEqual(run["trials"][0]["seconds"], 61)
         self.assertNotIn("SECRET", json.dumps(run))
+
+
+if __name__ == "__main__":
+    unittest.main()

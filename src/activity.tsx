@@ -1,5 +1,5 @@
-import {Activity} from "lucide-react";
-import type {ActivityRun, ActivityTrial} from "./model";
+import {Activity, Radio, ShieldAlert, ShieldCheck} from "lucide-react";
+import type {ActivityRun, ActivityTrial, LiveTelemetryState} from "./model";
 import {Badge, human, LinkArrow, percent, shortDuration, utc} from "./ui";
 
 const RECENT = 24 * 60 * 60_000;
@@ -8,7 +8,8 @@ const live = (state: string, at: string) => state === "running" && Date.now() - 
 const runIsLive = (run: ActivityRun) => live(run.state, run.at) &&
   (run.kind !== "arena" || run.trials.some(trial => live(trial.state, trial.at)));
 const title = (run: ActivityRun) => run.kind === "arena" ? "Synthetic Arena" :
-  run.kind === "wave" ? `Matched calibration · Wave ${run.wave}` : "Matched anchors";
+  run.kind === "wave" ? `Matched calibration · Wave ${run.wave}` :
+  run.kind === "open" ? "Open-21 sweep" : "Matched anchors";
 const releaseLabel = (release: ActivityTrial["release"]) => release === "H8.3" ? "H8.3 · c77b48c" : release;
 
 function trialLabel(trial: ActivityTrial) {
@@ -37,28 +38,104 @@ function trialKey(trial: ActivityTrial) {
   return `${trial.task}/${trial.slot}/${trial.arm}`;
 }
 
-export function ActivityBanner({runs}: {runs: ActivityRun[]}) {
-  const recent = runs.filter(run => Date.now() - Date.parse(run.at) <= RECENT)
+export function ActivityBanner({
+  runs,
+  telemetry = null,
+}: {
+  runs: ActivityRun[];
+  telemetry?: LiveTelemetryState | null;
+}) {
+  const withinWindow = runs
+    .filter(run => Date.now() - Date.parse(run.at) <= RECENT)
     .sort((a, b) => Number(runIsLive(b)) - Number(runIsLive(a)));
-  if (!recent.length) return null;
-  const running = recent.some(runIsLive);
-  const summarize = (run: ActivityRun) => run.trials.filter(trial => trial.state !== "queued")
-    .sort((a, b) => Number(b.state === "running") - Number(a.state === "running") || b.at.localeCompare(a.at));
-  return <section className="activity-banner paper" aria-labelledby="activity-banner-title">
-    <div className="activity-heading">
-      <div><h2 id="activity-banner-title"><Activity size={18} aria-hidden="true"/>{running ? "Runs in progress" : "Recent run activity"}</h2>
-        <p>Last observed activity, not a launch or promotion decision.</p></div>
-      <LinkArrow href="#runs/activity">Open run activity</LinkArrow>
-    </div>
-    {recent.slice(0, 2).map((run, index) => {
-      const state = run.state !== "running" ? run.state : !live(run.state, run.at) ? "No recent signal" :
-        runIsLive(run) ? "In progress" : "Awaiting next trial or comparison";
-      return <details className="activity-summary" key={run.id} open={index === 0 || runIsLive(run) || undefined}>
-        <summary><strong>{title(run)}</strong><small>{utc(run.at)} · {state}</small></summary>
-        <ul>{summarize(run).slice(0, 3).map(trial => <Trial key={trialKey(trial)} run={run} trial={trial}/>)}</ul>
-      </details>;
-    })}
-  </section>;
+  const primary = (withinWindow.length ? withinWindow : runs.slice(0, 2)).slice(0, 2);
+  const pinnedArena = runs.find(
+    run => run.kind === "arena" && run.trials.some(trial => trial.release !== null),
+  );
+  const displayed =
+    pinnedArena && !primary.some(run => run.id === pinnedArena.id)
+      ? [...primary, pinnedArena]
+      : primary;
+
+  const liveStreamRunning = telemetry?.status === "running";
+  if (!displayed.length && !liveStreamRunning) return null;
+  const running = liveStreamRunning || displayed.some(runIsLive);
+  const summarize = (run: ActivityRun) =>
+    run.trials
+      .filter(trial => trial.state !== "queued")
+      .sort((a, b) => Number(b.state === "running") - Number(a.state === "running") || b.at.localeCompare(a.at));
+
+  return (
+    <section className="activity-banner paper" aria-labelledby="activity-banner-title">
+      <div className="activity-heading">
+        <div>
+          <h2 id="activity-banner-title">
+            <Activity size={18} aria-hidden="true"/>
+            {running ? "Runs in progress" : "Recent run activity"}
+          </h2>
+          <p>Last observed activity, not a launch or promotion decision.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {liveStreamRunning && <LinkArrow href="#benchmarks">Open live runner</LinkArrow>}
+          <LinkArrow href="#runs/activity">Open run activity</LinkArrow>
+        </div>
+      </div>
+
+      {liveStreamRunning && telemetry && (
+        <div className="live-banner-strip" data-live-banner-indicator>
+          <div className="live-banner-main">
+            <span className="live-pulse-dot" aria-hidden="true"/>
+            <Radio size={15} aria-hidden="true"/>
+            <strong>{telemetry.cycle || "Active Sweep"}</strong>
+            <span>
+              {telemetry.totals.active_lanes} active · {telemetry.totals.completed_lanes} done ·{" "}
+              {telemetry.totals.completed_calls.toLocaleString()} calls
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {telemetry.compactionViolation ? (
+              <Badge tone="red">
+                <ShieldAlert/> Compactions = {telemetry.totals.compactions}
+              </Badge>
+            ) : (
+              <Badge tone="green">
+                <ShieldCheck/> Compactions = 0
+              </Badge>
+            )}
+            <Badge tone="blue">5s Live Poll</Badge>
+          </div>
+        </div>
+      )}
+
+      {displayed.map((run, index) => {
+        const state =
+          run.state !== "running"
+            ? run.state
+            : !live(run.state, run.at)
+              ? "No recent signal"
+              : runIsLive(run)
+                ? "In progress"
+                : "Awaiting next trial or comparison";
+        return (
+          <details className="activity-summary" key={run.id} open={index === 0 || runIsLive(run) || undefined}>
+            <summary>
+              <strong>{title(run)}</strong>
+              <small>
+                {utc(run.at)} · {state}
+              </small>
+            </summary>
+            <ul>
+              {summarize(run)
+                .slice(0, 3)
+                .map(trial => (
+                  <Trial key={trialKey(trial)} run={run} trial={trial}/>
+                ))}
+            </ul>
+          </details>
+        );
+      })}
+    </section>
+  );
 }
 
 export function ActivityInventory({runs}: {runs: ActivityRun[]}) {

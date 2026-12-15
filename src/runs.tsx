@@ -2,7 +2,7 @@ import {useEffect, useMemo, useState} from "react";
 import {ChartNoAxesColumn, Clock3, History, Search, TriangleAlert} from "lucide-react";
 import {ActivityBanner, ActivityInventory} from "./activity";
 import {decision} from "./decision";
-import type {Book, Run, Task} from "./model";
+import type {Book, LiveTelemetryState, Run, Task} from "./model";
 import {Badge, count, Empty, human, outcome, percent, points, RingBadge, ringName, SectionHead, shortDuration, trackName, utc} from "./ui";
 
 const coverageName: Record<Task["coverage"], string> = {
@@ -151,7 +151,17 @@ function Matrix({book}: {book: Book}) {
   </section>;
 }
 
-export function Runs({book, selected, sources}: {book: Book; selected: string; sources: Record<string, string>}) {
+export function Runs({
+  book,
+  selected,
+  sources,
+  telemetry = null,
+}: {
+  book: Book;
+  selected: string;
+  sources: Record<string, string>;
+  telemetry?: LiveTelemetryState | null;
+}) {
   const matrix = selected === "coverage";
   const activity = selected === "activity";
   const [kind, setKind] = useState("");
@@ -164,15 +174,18 @@ export function Runs({book, selected, sources}: {book: Book; selected: string; s
       <aside className="paper note-card"><TriangleAlert size={20} aria-hidden="true"/>
         <p><strong>Keep the evidence separate.</strong> Do not read a gate verdict from a score or count a measured zero as a missing run. The ledger below is not a matched {decision.candidate} result.</p></aside>
     </div>
-    {!activity && <ActivityBanner runs={book.activity}/>}
+    {!activity && <ActivityBanner runs={book.activity} telemetry={telemetry}/>}
     <div className="segmented runs-tabs" aria-label="Evidence views">
       <a href="#runs" aria-current={!matrix && !activity ? "page" : undefined}><History size={16}/> Run inventory</a>
       <a href="#runs/activity" aria-current={activity ? "page" : undefined}>Arena &amp; matched</a>
       <a href="#runs/coverage" aria-current={matrix ? "page" : undefined}><ChartNoAxesColumn size={16}/> Task ring matrix</a>
+      <a href="#benchmarks">Benchmarks (A → A+B)</a>
+      <a href="#benchmarks/trends">Score Trends</a>
     </div>
     {matrix ? <Matrix book={book}/> : activity ? <>
       <div className="filters paper activity-filter"><label>Run kind<select value={kind} onChange={event => setKind(event.target.value)}>
         <option value="">All activity</option><option value="arena">Synthetic Arena</option>
+        <option value="open">Open-21 sweep</option>
         <option value="wave">Matched calibration</option><option value="anchor">Matched anchors</option>
       </select></label></div>
       <ActivityInventory runs={book.activity.filter(run => !kind || run.kind === kind)}/>

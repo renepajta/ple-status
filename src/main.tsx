@@ -4,10 +4,12 @@ import {BookOpenText, CircleAlert} from "lucide-react";
 import "@fontsource-variable/figtree";
 import "./style.css";
 import {parseFeed, mergeLocal, resolveStepId} from "../site/projection.mjs";
+import {Benchmarks} from "./benchmarks";
 import {Brief} from "./brief";
 import {Plan} from "./plan";
 import {Runs} from "./runs";
 import {Tasks} from "./tasks";
+import {useLiveTelemetry} from "./telemetry";
 import type {Book} from "./model";
 
 const taskPage = document.documentElement.dataset.page === "tasks";
@@ -15,11 +17,23 @@ const offline = location.protocol === "file:";
 const local = !offline && document.querySelector<HTMLMetaElement>('meta[name="ple-local-feed"]')?.content === "./status.json";
 const home = taskPage ? "./index.html" : "";
 const tasksLink = offline && !taskPage ? "#tasks" : "./tasks.html";
-type Page = "brief" | "plan" | "tasks" | "runs";
-const pages: [Page, string][] = [["brief", "Brief"], ["plan", "Plan"], ["tasks", "Tasks"], ["runs", "Runs"]];
+type Page = "brief" | "plan" | "benchmarks" | "tasks" | "runs";
+const pages: [Page, string][] = [
+  ["brief", "Brief"],
+  ["plan", "Plan"],
+  ["benchmarks", "Benchmarks"],
+  ["tasks", "Tasks"],
+  ["runs", "Runs"],
+];
 
 function readHash() {
   const [section, selected = ""] = location.hash.slice(1).split("/");
+  if (!taskPage && section === "runs" && selected === "benchmarks") {
+    return {page: "benchmarks" as Page, selected: "", redirect: "#benchmarks"};
+  }
+  if (!taskPage && section === "trends") {
+    return {page: "benchmarks" as Page, selected: "trends", redirect: "#benchmarks/trends"};
+  }
   const page = taskPage ? "tasks" : pages.find(([id]) => id === section)?.[0] ?? "brief";
   const rawSelection = taskPage ? section.replace(/^(?:task-|PLE:)/, "") : selected;
   const valid = /^[a-z0-9-]+$/.test(rawSelection) ? rawSelection : "";
@@ -90,6 +104,7 @@ function useFieldbook() {
 function App() {
   const [route, setRoute] = useState(readHash);
   const {data, sources, warning} = useFieldbook();
+  const liveTelemetry = useLiveTelemetry(data?.rings?.sealedHoldout ?? []);
   const edition = offline ? "Offline edition" : local ? "Local evidence" : "Public edition";
   useEffect(() => {
     let activePage = readHash().page;
@@ -113,15 +128,18 @@ function App() {
       <a href={`${home}#brief`} className="brand"><span><BookOpenText size={20} aria-hidden="true"/></span> PLE Status <small>Fieldbook</small></a>
       <nav aria-label="Fieldbook sections">
         {pages.map(([id, label]) => <a key={id} href={id === "tasks" ? tasksLink : `${home}#${id}`}
-          aria-current={route.page === id ? "page" : undefined}>{label}</a>)}
+          aria-current={route.page === id && !(id === "benchmarks" && route.selected === "trends") ? "page" : undefined}>{label}</a>)}
+        <a href={`${home}#benchmarks/trends`}
+          aria-current={route.page === "benchmarks" && route.selected === "trends" ? "page" : undefined}>Trends</a>
       </nav>
     </header>
     <main id="content" tabIndex={-1}>
       {warning && <p className="warning page-frame" role="status"><CircleAlert size={16}/>{warning}</p>}
       {!data && <p className="page-frame loading">{warning ? "Retry by reloading this page." : offline ? "This edition is missing its embedded data." : "Opening the Fieldbook…"}</p>}
-      {data && route.page === "brief" && <Brief book={data} edition={edition} selected={route.selected}/>}
+      {data && route.page === "brief" && <Brief book={data} edition={edition} selected={route.selected} telemetry={liveTelemetry.telemetry}/>}
       {data && route.page === "plan" && <Plan book={data} edition={edition} selected={route.selected} tasksLink={tasksLink}/>}
-      {data && route.page === "runs" && <Runs book={data} sources={sources} selected={route.selected}/>}
+      {data && route.page === "benchmarks" && <Benchmarks book={data} edition={edition} selected={route.selected} liveTelemetry={liveTelemetry}/>}
+      {data && route.page === "runs" && <Runs book={data} sources={sources} selected={route.selected} telemetry={liveTelemetry.telemetry}/>}
       {data && route.page === "tasks" && <Tasks key={route.selected} book={data} home={home} selected={route.selected}/>}
     </main>
     <footer className="page-frame footer">
