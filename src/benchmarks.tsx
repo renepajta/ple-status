@@ -24,8 +24,10 @@ import {
   cohortMeta,
   computeOpen21Benchmarks,
   computeScoreTrends,
+  estimateOpusCostUsd,
   formatBenchmarkScore,
   formatRepairDelta,
+  formatUsdCost,
   liveStageMeta,
 } from "../site/projection.mjs";
 import type {
@@ -33,6 +35,7 @@ import type {
   BenchmarkCellClassification,
   BenchmarkObservation,
   Book,
+  CohortBadgeMeta,
   LiveTelemetryState,
   Open21StagePipeline,
   Open21SweepTrendPoint,
@@ -114,6 +117,10 @@ function CellStateView({cell}: {cell: BenchmarkCellClassification}) {
   );
 }
 
+function RoomBadge({meta}: {meta: Pick<CohortBadgeMeta, "title" | "tone" | "shortLabel">}) {
+  return <span title={meta.title}><Badge tone={meta.tone}>{meta.shortLabel}</Badge></span>;
+}
+
 function LiveRunnerPanel({
   liveFeed,
 }: {
@@ -159,7 +166,7 @@ function LiveRunnerPanel({
                 ? telemetry.isStale
                   ? "Last telemetry snapshot exceeded the 180s freshness window while non-running; stale lane rows are suppressed."
                   : "Runner idle with zero active lanes. Cumulative sweep counters reset cleanly on the next run."
-                : `${telemetry.model_name || "Pinned solver"} · solve effort: ${telemetry.solve_effort || "high"} · fix effort: ${telemetry.fix_effort || "medium"}`
+                : `${telemetry.model_name || "Pinned solver"} · solve effort: ${telemetry.solve_effort || "high"} · fix effort: ${telemetry.fix_effort || "medium"} · uniform harness across all 21 tasks`
               : liveFeed?.endpointConfigured
                 ? "Polling public-safe /v1/telemetry every 5s when visible; awaiting active sweep snapshot."
                 : "Offline document mode (zero network requests); live 5s polling activates automatically over HTTP/HTTPS."}
@@ -200,12 +207,15 @@ function LiveRunnerPanel({
           <strong>{telemetry ? telemetry.totals.completed_calls.toLocaleString() : "0"}</strong>
         </div>
         <div className="live-total-chip">
-          <span>Retained Tokens (In / Out)</span>
+          <span>Tokens &amp; Est. Cost</span>
           <strong>
             {telemetry
-              ? `${formatCompactTokens(telemetry.totals.cumulative_input_tokens)} / ${formatCompactTokens(telemetry.totals.cumulative_output_tokens)}`
-              : "0 / 0"}
+              ? `${formatCompactTokens(telemetry.totals.cumulative_input_tokens)} in / ${formatCompactTokens(telemetry.totals.cumulative_output_tokens)} out`
+              : "0 in / 0 out"}
           </strong>
+          <span className="est-cost" data-live-sweep-cost title="Estimated USD using Opus 5.5 ephemeral prompt-cache rates; not billed usage.">
+            {telemetry?.estCostUsd != null ? `~${formatUsdCost(telemetry.estCostUsd)} est.` : "—"}
+          </span>
         </div>
         <div className="live-total-chip">
           <span>Iron Law Compactions</span>
@@ -224,9 +234,9 @@ function LiveRunnerPanel({
       </div>
 
       <p className="matrix-note" data-live-cohort-denominators>
-        Visible lanes · Standalone: {hasVisibleLanes ? telemetry?.lanes.filter(lane => lane.mode === "standalone").length : 0} / {STANDALONE_OPEN_TASKS.length}
-        {" · "}Live MCP: {hasVisibleLanes ? telemetry?.lanes.filter(lane => lane.mode === "live-mcp").length : 0} / {LIVE_MCP_OPEN_TASKS.length}
-        {" · "}Lane coverage is not scored or comparable task coverage.
+        Dataset room types · File Rooms: {hasVisibleLanes ? telemetry?.lanes.filter(lane => lane.mode === "standalone").length : 0} / {STANDALONE_OPEN_TASKS.length}
+        {" · "}MCP Rooms: {hasVisibleLanes ? telemetry?.lanes.filter(lane => lane.mode === "live-mcp").length : 0} / {LIVE_MCP_OPEN_TASKS.length}
+        {" "}(identical harness config on all tasks)
       </p>
 
       {liveView === "full" && (
@@ -287,7 +297,7 @@ function LiveRunnerPanel({
                       <div className="live-lane-task">
                         <strong>{human(lane.lane)}</strong>
                         <div className="live-lane-tags">
-                          <Badge tone={cBadge.tone}>{cBadge.shortLabel}</Badge>
+                          <RoomBadge meta={cBadge}/>
                           <small>{lane.discipline}</small>
                         </div>
                       </div>
@@ -310,6 +320,13 @@ function LiveRunnerPanel({
                         <span className="bench-num">
                           {formatCompactTokens(lane.cumulative_input_tokens)} in /{" "}
                           {formatCompactTokens(lane.cumulative_output_tokens)} out
+                        </span>
+                        <span className="est-cost" data-live-task-cost>
+                          Est. Cost ~{formatUsdCost(estimateOpusCostUsd({
+                            inputTokens: lane.cumulative_input_tokens,
+                            outputTokens: lane.cumulative_output_tokens,
+                            calls: lane.completed_calls,
+                          }))}
                         </span>
                         {lane.compactions > 0 ? (
                           <Badge tone="red">
@@ -377,7 +394,7 @@ function BenchmarkNotes({rows}: {rows: BenchmarkObservation[]}) {
                   return (
                     <li key={id}>
                       <span><strong>{human(id)}</strong> <code>{id}</code></span>
-                      <Badge tone={meta.tone}>{meta.shortLabel}</Badge>
+                      <RoomBadge meta={meta}/>
                     </li>
                   );
                 })}
@@ -613,7 +630,7 @@ function ScoreTrendsSection({
               <h3>Full Open-21 Sweeps (F1.0 → F1.1 → F2.0)</h3>
               <p>
                 Paired <strong>Before (A)</strong> vs <strong>After (A+B)</strong> checkpoints across all 21 open tasks
-                (13 Standalone + 8 Live MCP). Unrun sweeps remain explicitly held at the pre-spend gate.
+                (13 File Rooms + 8 MCP Rooms). Unrun sweeps remain explicitly held at the pre-spend gate.
               </p>
             </div>
             <div className="trends-legend">
@@ -793,7 +810,7 @@ export function Benchmarks({
 
       <div className="runs-intro">
         <SectionHead title="Benchmarks (A → A+B)" id="benchmarks-heading">
-          Paired Open-21 evaluation across 13 Standalone and 8 Live Application (MCP) tasks. Draft (A) records the
+          Paired Open-21 evaluation across 13 File Rooms and 8 MCP Rooms, all using the same harness, model, and effort. Draft (A) records the
           clean-context solve before deterministic audit, surgical repair, and regression-locked Verified (A+B).
         </SectionHead>
         <aside className="paper note-card" aria-label="Telemetry gate status">
@@ -806,7 +823,7 @@ export function Benchmarks({
             <strong>{summary.gateStatusLabel}.</strong>{" "}
             <span>
               <code>{summary.denominatorLabel}</code> · {summary.standaloneScoredCount} / {summary.standaloneCount}{" "}
-              Standalone · {summary.liveMcpScoredCount} / {summary.liveMcpCount} Live Application (MCP).
+              File Rooms · {summary.liveMcpScoredCount} / {summary.liveMcpCount} MCP Rooms.
             </span>
           </div>
         </aside>
@@ -828,7 +845,7 @@ export function Benchmarks({
               Paired A → A+B Checkpoint · Iron Law &amp; Snapshot A Guard
             </div>
             <p className="bench-iron-sub">
-              {summary.denominatorLabel} · {summary.standaloneCount} Standalone + {summary.liveMcpCount} Live MCP ={" "}
+              {summary.denominatorLabel} · {summary.standaloneCount} File Rooms + {summary.liveMcpCount} MCP Rooms ={" "}
               {summary.openTaskCount} open tasks ({summary.sealedHoldoutCount} blind holdouts sealed).
             </p>
           </div>
@@ -893,6 +910,11 @@ export function Benchmarks({
               Total compactions: {summary.totalCompactions === null ? "N/E" : summary.totalCompactions}
             </small>
           </div>
+          <div className="bench-stat-card" data-benchmark-sweep-cost>
+            <span className="bench-stat-label">Est. Cost (USD)</span>
+            <strong className="bench-stat-value">{formatUsdCost(summary.estCostUsd)}</strong>
+            <small>{summary.costMeasuredTasks} / {summary.openTaskCount} tasks with token counts · ephemeral cache estimate</small>
+          </div>
         </div>
 
         <div className="bench-outcome-bar" data-outcome-counts>
@@ -912,10 +934,10 @@ export function Benchmarks({
       <section className="bench-section" aria-labelledby="cohort-summary-title" data-cohort-breakdown>
         <div className="section-row">
           <div>
-            <h2 id="cohort-summary-title">Execution mode cohorts (Standalone vs. Live Application · MCP)</h2>
+            <h2 id="cohort-summary-title">Dataset room types (File Room vs. MCP Room)</h2>
             <p>
-              Open-21 tasks partition cleanly into 13 container-local Standalone deliverables and 8 Live Application
-              (MCP) tool-server environments, with explicit scored and comparable denominators per cohort.
+              The official PLE dataset contains 13 static-file workspaces and 8 simulated app/MCP workspaces.
+              All 21 tasks run under the exact same harness, model, and effort; room type describes the dataset, not a different harness configuration.
             </p>
           </div>
           <span className="list-count">{summary.denominatorLabel}</span>
@@ -950,7 +972,7 @@ export function Benchmarks({
                 <strong>
                   {c.label} ({c.totalTasks})
                 </strong>
-                <Badge tone={c.tone}>{c.shortLabel}</Badge>
+                <RoomBadge meta={c}/>
               </div>
               <p className="cohort-denom">{c.denominatorLabel}</p>
               <dl className="cohort-metrics">
@@ -1063,15 +1085,15 @@ export function Benchmarks({
           </label>
 
           <label>
-            Execution Cohort
+            Dataset Room Type
             <select
               data-cohort-select
               value={cohortFilter}
               onChange={event => setCohortFilter(event.target.value)}
             >
               <option value="">All Open-21 ({summary.openTaskCount})</option>
-              <option value="standalone">Standalone ({summary.standaloneCount})</option>
-              <option value="live-mcp">Live Application · MCP ({summary.liveMcpCount})</option>
+              <option value="standalone">File Room ({summary.standaloneCount})</option>
+              <option value="live-mcp">MCP Room ({summary.liveMcpCount})</option>
             </select>
           </label>
 
@@ -1105,13 +1127,14 @@ export function Benchmarks({
               <thead>
                 <tr>
                   <th scope="col">Open Task</th>
-                  <th scope="col">Cohort</th>
+                  <th scope="col">Room Type</th>
                   <th scope="col">Ring</th>
                   <th scope="col">Discipline</th>
                   <th scope="col">Draft (A)</th>
                   <th scope="col">Verified (A+B)</th>
                   <th scope="col">Delta</th>
                   <th scope="col">Compactions</th>
+                  <th scope="col">Est. Cost (USD)</th>
                 </tr>
               </thead>
               <tbody>
@@ -1133,7 +1156,7 @@ export function Benchmarks({
                       </div>
                     </th>
                     <td>
-                      <Badge tone={row.cohortBadge.tone}>{row.cohortBadge.shortLabel}</Badge>
+                      <RoomBadge meta={row.cohortBadge}/>
                     </td>
                     <td>
                       <Badge tone={row.ring === "anchor" ? "blue" : "green"}>{row.ringLabel}</Badge>
@@ -1166,6 +1189,7 @@ export function Benchmarks({
                     <td>
                       <Badge tone={row.compactionBadge.tone}>{row.compactionBadge.label}</Badge>
                     </td>
+                    <td className="bench-num" data-benchmark-task-cost>{formatUsdCost(row.estCostUsd)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1199,7 +1223,7 @@ export function Benchmarks({
         <p className="matrix-note">
           <Layers size={14} aria-hidden="true" style={{display: "inline", verticalAlign: "-2px", marginRight: ".35rem"}}/>
           Roster source: {book.ringSource === "factory" ? "Pinned factory rings" : "Provisional planning rings"}.{" "}
-          {summary.openTaskCount} open tasks ({summary.standaloneCount} Standalone + {summary.liveMcpCount} Live MCP);{" "}
+          {summary.openTaskCount} open tasks ({summary.standaloneCount} File Rooms + {summary.liveMcpCount} MCP Rooms);{" "}
           {summary.sealedHoldoutCount} blind holdout tasks remain sealed.
         </p>
       </section>
@@ -1359,7 +1383,7 @@ export function Benchmarks({
                   <strong>Before Repair (Snapshot A)</strong> grades the frozen Stage 1 deliverable bundle prior to
                   outer-loop critique. <strong>After Repair (Final A+B)</strong> grades the Stage 5 regression-locked
                   bundle on the exact same task and seed. Every aggregate reports explicit{" "}
-                  <code>scored / comparable</code> denominators across all 21 open tasks (13 Standalone + 8 Live MCP).
+                  <code>scored / comparable</code> denominators across all 21 open tasks (13 File Rooms + 8 MCP Rooms).
                 </p>
               </div>
               <div>
@@ -1415,7 +1439,7 @@ export function Benchmarks({
                             <span>
                               <strong>{human(taskId)}</strong> <code>{taskId}</code>
                             </span>
-                            <Badge tone={cMeta.tone}>{cMeta.shortLabel}</Badge>
+                            <RoomBadge meta={cMeta}/>
                           </li>
                         );
                       })}

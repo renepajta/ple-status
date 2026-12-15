@@ -36,6 +36,12 @@ export const BENCHMARK_DISCIPLINES: BenchmarkDiscipline[];
 export function disciplineForTask(taskId: string, domain?: string): BenchmarkDiscipline;
 export function cohortForTask(taskId: string): BenchmarkCohort;
 export function cohortMeta(cohort: BenchmarkCohort): CohortBadgeMeta;
+export function estimateOpusCostUsd(counts?: {
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  calls?: number | null;
+}): number | null;
+export function formatUsdCost(cost: number | null | undefined): string;
 export function formatDenominator(scored: number, comparable: number, total: number): string;
 export function waveInfoForOpenTask(
   taskId: string,

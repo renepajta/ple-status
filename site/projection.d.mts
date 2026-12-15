@@ -15,6 +15,7 @@ import type {
   RepairOutcome,
   ScoreTrendsView,
 } from "../src/model";
+export {estimateOpusCostUsd, formatUsdCost} from "./benchmarks.mjs";
 
 export const BENCHMARK_COHORTS: BenchmarkCohort[];
 export const BENCHMARK_DISCIPLINES: BenchmarkDiscipline[];

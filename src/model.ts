@@ -40,6 +40,7 @@ export type CohortBadgeMeta = {
   label: string;
   shortLabel: string;
   filterLabel: string;
+  title: string;
   tone: "stone" | "green" | "amber" | "blue" | "purple" | "red";
 };
 
@@ -134,6 +135,7 @@ export type LiveTelemetryPayload = {
 };
 
 export type LiveTelemetryState = LiveTelemetryPayload & {
+  estCostUsd: number | null;
   cycleKey: string | null;
   ageSec: number;
   isStale: boolean;
@@ -255,6 +257,9 @@ export type StageTelemetry = {
 };
 
 export type ABBenchmarkEntry = {
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  calls?: number | null;
   arm: "control" | "candidate";
   slot: number;
   task: string;
@@ -299,6 +304,7 @@ export type ActivityRun = {
 };
 
 export type Open21TaskRow = {
+  estCostUsd: number | null;
   id: string;
   order: number;
   ring: "anchor" | "openWave";
@@ -340,6 +346,7 @@ export type Open21CohortSummary = {
   label: string;
   shortLabel: string;
   filterLabel: string;
+  title: string;
   tone: "stone" | "green" | "amber" | "blue" | "purple" | "red";
   totalTasks: number;
   anchorTasks: number;
@@ -414,6 +421,8 @@ export type Open21StagePipeline = {
 export type Open21BenchmarkView = {
   arm: "control" | "candidate";
   summary: {
+    estCostUsd: number | null;
+    costMeasuredTasks: number;
     openTaskCount: number;
     anchorCount: number;
     openWaveCount: number;

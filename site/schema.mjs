@@ -178,11 +178,16 @@ export function validateActivity(runs, rings) {
             "repairDelta", "compactions", "compactionViolation", "zeroCompactionBadge",
             "repairOutcome", "stageTelemetry",
           ],
-          ["snapshotADigest", "finalABDigest"],
+          ["snapshotADigest", "finalABDigest", "inputTokens", "outputTokens", "calls"],
           "AB benchmark",
         );
         const abKey = `${item.task}/${item.slot}/${item.arm}`;
         const stepCompleted = run.state === "completed" && item.state === "completed";
+        for (const field of ["inputTokens", "outputTokens", "calls"]) {
+          if (Object.hasOwn(item, field) && !nullable(item[field], v => Number.isSafeInteger(v) && v >= 0)) {
+            throw new Error("AB benchmark token/call telemetry must contain non-negative integers");
+          }
+        }
         if (seenAb.has(abKey) || !["control", "candidate"].includes(item.arm) ||
             !integer(item.slot, 99) || item.slot === 0 ||
             !tasks.includes(item.task) || rings.sealedHoldout.includes(item.task) ||

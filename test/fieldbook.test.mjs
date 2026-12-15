@@ -10,7 +10,7 @@ import {
   CELL_STATES, HARNESS_STAGES, INTERVIEW_TAKEAWAY_THEMES, LIVE_MCP_OPEN_TASKS,
   LIVE_RUNNER_STAGES, STANDALONE_OPEN_TASKS, assembleFieldbook, cellStateMeta,
   classifyBenchmarkCell, cohortForTask, compactionBadgeMeta, computeOpen21Benchmarks,
-  computeScoreTrends, formatBenchmarkScore, formatDenominator, formatRepairDelta,
+  computeScoreTrends, estimateOpusCostUsd, formatBenchmarkScore, formatDenominator, formatRepairDelta, formatUsdCost,
   mergeActivity, mergeLiveTelemetrySnapshot, mergeLocal, parseFeed, repairOutcomeMeta,
   resolveStepId, reviewedProjection, validateBenchmarkObservations, validateLiveTelemetryPayload,
 } from "../site/projection.mjs";
@@ -26,6 +26,25 @@ const event = {
   node: "eval-preflight", status: "running", execution: "chat", verifiedAt: "2026-12-11T00:00:00Z",
 };
 const line = data => `PLE_STATUS_V1 ${JSON.stringify(data)}`;
+
+test("Opus cost estimates apply ephemeral cache blending and round USD to cents", () => {
+  assert.equal(estimateOpusCostUsd({}), null);
+  assert.equal(estimateOpusCostUsd({inputTokens: null, outputTokens: null}), null);
+  assert.equal(estimateOpusCostUsd({inputTokens: 0, outputTokens: 0, calls: 0}), 0);
+  assert.equal(estimateOpusCostUsd({inputTokens: 1_000_000}), 5.5);
+  assert.equal(estimateOpusCostUsd({outputTokens: 1_000_000}), 25);
+  for (const calls of [0, 1, null]) {
+    assert.equal(estimateOpusCostUsd({inputTokens: 1_000_000, outputTokens: 1_000_000, calls}), 30.5);
+  }
+  assert.equal(estimateOpusCostUsd({inputTokens: 1_000_000, outputTokens: 1_000_000, calls: 2}), 28.38);
+  assert.equal(estimateOpusCostUsd({inputTokens: 1_000_000, outputTokens: 1_000_000, calls: 10}), 26.68);
+  assert.equal(formatUsdCost(2.38), "$2.38");
+  assert.equal(formatUsdCost(0), "$0.00");
+  assert.equal(formatUsdCost(null), "—");
+  for (const inputTokens of [-1, NaN, Infinity, "1000"]) {
+    assert.throws(() => estimateOpusCostUsd({inputTokens}), RangeError);
+  }
+});
 
 const observationReport = () => ({
   schema: "PLE_BENCHMARK_OBSERVATIONS_V1",
@@ -143,7 +162,14 @@ test("Benchmarks renders report notes, expandable interview task lists, compact 
     assert.match(html, /data-live-view="compact"/);
     assert.match(html, /data-live-view-toggle="compact" aria-pressed="true"/);
     assert.match(html, /data-live-view-toggle="full" aria-pressed="false"/);
-    assert.match(html, /Standalone: 1 \/ 13.*Live MCP: 1 \/ 8/);
+    assert.match(html, /Dataset room types · File Rooms: 1 \/ 13.*MCP Rooms: 1 \/ 8 \(identical harness config on all tasks\)/);
+    assert.match(html, /uniform harness across all 21 tasks/);
+    assert.match(html, /title="Official PLE dataset static-file workspace \(13 open tasks\)\. Runs under the exact same harness, model, and effort as all 21 tasks\."/);
+    assert.match(html, /title="Official PLE dataset simulated app\/MCP workspace \(8 open tasks\)\. Runs under the exact same harness, model, and effort as all 21 tasks\."/);
+    assert.match(html, /data-live-sweep-cost[^>]*>~\$0.04 est\./);
+    assert.equal((html.match(/data-live-task-cost="true">Est\. Cost ~\$0.02/g) ?? []).length, 2);
+    assert.match(html, /data-benchmark-task-cost="true">—<\/td>/);
+    assert.doesNotMatch(html, />Standalone<|>Live MCP</);
     const liveHeader = html.match(/<table class="bench-table live-lanes-table"><thead>(.*?)<\/thead>/)?.[1];
     assert(liveHeader);
     assert.equal((liveHeader.match(/<th /g) ?? []).length, 5);
@@ -459,12 +485,14 @@ test("approved A -> A+B benchmark projections compute exact means, medians, delt
       {
         arm: "candidate", slot: 1, task: "roof-deck-design", state: "completed",
         snapshotAScore: 0.7, finalABScore: 0.9, repairDelta: 0.2,
+        inputTokens: 1_000_000, outputTokens: 100_000, calls: 10,
         compactions: 0, compactionViolation: false, zeroCompactionBadge: "verified_zero_compactions",
         repairOutcome: "repaired_verified", stageTelemetry: null,
       },
       {
         arm: "candidate", slot: 2, task: "data-hall-mep-routing", state: "completed",
         snapshotAScore: 0.8, finalABScore: 0.8, repairDelta: 0,
+        inputTokens: 0, outputTokens: 0, calls: 0,
         compactions: 0, compactionViolation: false, zeroCompactionBadge: "verified_zero_compactions",
         repairOutcome: "unchanged_clean", stageTelemetry: null,
       },
@@ -477,6 +505,7 @@ test("approved A -> A+B benchmark projections compute exact means, medians, delt
       {
         arm: "candidate", slot: 4, task: "data-center-site-model", state: "completed",
         snapshotAScore: 0.65, finalABScore: 0.75, repairDelta: 0.1,
+        outputTokens: 100_000,
         compactions: 0, compactionViolation: false, zeroCompactionBadge: "verified_zero_compactions",
         repairOutcome: "repaired_verified", stageTelemetry: null,
       },
@@ -485,6 +514,19 @@ test("approved A -> A+B benchmark projections compute exact means, medians, delt
 
   const refreshed = parseFeed({...book, activity: [...book.activity, approvedRun]});
   const view = computeOpen21Benchmarks(refreshed);
+  assert.equal(view.rows.find(row => row.id === "roof-deck-design").estCostUsd, 4.18);
+  assert.equal(view.rows.find(row => row.id === "data-hall-mep-routing").estCostUsd, 0);
+  assert.equal(view.rows.find(row => row.id === "mv-conveyance-study").estCostUsd, null);
+  assert.equal(view.rows.find(row => row.id === "data-center-site-model").estCostUsd, 2.5);
+  assert.equal(view.summary.estCostUsd, 6.68);
+  assert.equal(view.summary.costMeasuredTasks, 3);
+  for (const field of ["inputTokens", "outputTokens", "calls"]) {
+    for (const invalid of [-1, 0.5, "1000", Infinity]) {
+      assert.throws(() => validateActivity([{
+        ...approvedRun, abBenchmarks: [{...approvedRun.abBenchmarks[0], [field]: invalid}],
+      }], book.rings), /telemetry must contain non-negative integers/);
+    }
+  }
   assert.equal(view.summary.scoredCount, 4);
   assert.equal(view.summary.beforeRepairMean, 0.75);
   assert.equal(view.summary.beforeRepairMedian, 0.75);
@@ -603,7 +645,7 @@ test("compactions > 0 flags Zero-Compaction violation badge and schema fails clo
   }], book.rings), /fields/);
 });
 
-test("execution mode cohorts partition Open-21 into 13 Standalone + 8 Live MCP with zero holdout overlap and explicit denominators", () => {
+test("dataset room types partition Open-21 into 13 File Rooms + 8 MCP Rooms with stable cohort keys and explicit denominators", () => {
   assert.equal(STANDALONE_OPEN_TASKS.length, 13);
   assert.equal(LIVE_MCP_OPEN_TASKS.length, 8);
   const open21 = new Set([...book.rings.anchor, ...book.rings.openWave]);
@@ -828,6 +870,10 @@ test("mergeLiveTelemetrySnapshot enforces anti-stale idle hiding and retains hig
   assert.equal(s1.totals.completed_calls, 30);
   assert.equal(s1.totals.cumulative_input_tokens, 425000);
   assert.equal(s1.totals.cumulative_output_tokens, 15300);
+  const costOfLane = lane => estimateOpusCostUsd({
+    inputTokens: lane.cumulative_input_tokens, outputTokens: lane.cumulative_output_tokens, calls: lane.completed_calls,
+  });
+  assert.equal(s1.estCostUsd, Math.round(basePayload.lanes.reduce((sum, lane) => sum + costOfLane(lane), 0) * 100) / 100);
 
   // One lane exits its container; active-only payload totals drop transiently while status === "running".
   const exitedLanePayload = {
@@ -859,6 +905,12 @@ test("mergeLiveTelemetrySnapshot enforces anti-stale idle hiding and retains hig
   assert.equal(s2.totals.completed_calls, 33);
   assert.equal(s2.totals.cumulative_input_tokens, 450000);
   assert.equal(s2.totals.cumulative_output_tokens, 16100);
+  assert.equal(s2.estCostUsd, Math.round((costOfLane(exitedLanePayload.lanes[0]) + costOfLane(basePayload.lanes[1])) * 100) / 100);
+  const allExited = mergeLiveTelemetrySnapshot(s2, {
+    ...exitedLanePayload, lanes: [],
+    totals: {...exitedLanePayload.totals, active_lanes: 0, completed_calls: 0, cumulative_input_tokens: 0, cumulative_output_tokens: 0},
+  }, t0 + 6000);
+  assert.equal(allExited.estCostUsd, s2.estCostUsd);
 
   // Idle with empty lanes hides rows and resets retained sweep counters.
   const idleEmptyPayload = {
@@ -881,6 +933,7 @@ test("mergeLiveTelemetrySnapshot enforces anti-stale idle hiding and retains hig
   assert.equal(s3.standby, true);
   assert.deepEqual(s3.lanes, []);
   assert.equal(s3.retainedTotals, null);
+  assert.equal(s3.estCostUsd, null);
 
   // Stale (> 180s) non-running snapshot hides fallback ghost lanes automatically.
   const staleIdleWithGhostLanes = {
@@ -910,6 +963,7 @@ test("mergeLiveTelemetrySnapshot enforces anti-stale idle hiding and retains hig
   const s5 = mergeLiveTelemetrySnapshot(s2, nextCyclePayload, t0 + 10000);
   assert.equal(s5.totals.completed_calls, 4);
   assert.equal(s5.totals.cumulative_input_tokens, 50000);
+  assert.equal(s5.estCostUsd, costOfLane(nextCyclePayload.lanes[0]));
 });
 
 test("computeScoreTrends strictly separates Full Open-21 Sweeps from Targeted Anchor-8 Probes with zero synthetic composites", () => {

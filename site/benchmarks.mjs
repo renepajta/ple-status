@@ -279,17 +279,19 @@ export function cohortMeta(cohort) {
   if (cohort === "live-mcp") {
     return {
       cohort: "live-mcp",
-      label: "Live Application (MCP)",
-      shortLabel: "Live MCP",
-      filterLabel: `Live Application · MCP (${LIVE_MCP_OPEN_TASKS.length})`,
+      label: "MCP Room",
+      shortLabel: "MCP Room",
+      filterLabel: `MCP Room (${LIVE_MCP_OPEN_TASKS.length})`,
+      title: "Official PLE dataset simulated app/MCP workspace (8 open tasks). Runs under the exact same harness, model, and effort as all 21 tasks.",
       tone: "purple",
     };
   }
   return {
     cohort: "standalone",
-    label: "Standalone",
-    shortLabel: "Standalone",
-    filterLabel: `Standalone (${STANDALONE_OPEN_TASKS.length})`,
+    label: "File Room",
+    shortLabel: "File Room",
+    filterLabel: `File Room (${STANDALONE_OPEN_TASKS.length})`,
+    title: "Official PLE dataset static-file workspace (13 open tasks). Runs under the exact same harness, model, and effort as all 21 tasks.",
     tone: "stone",
   };
 }
@@ -302,6 +304,29 @@ export function formatBenchmarkScore(value) {
   if (value === null || value === undefined || !Number.isFinite(value)) return "N/E";
   if (value === 0) return "0.00%";
   return `${(value * 100).toFixed(1)}%`;
+}
+
+export function estimateOpusCostUsd({inputTokens, outputTokens, calls = 1} = {}) {
+  for (const value of [inputTokens, outputTokens, calls]) {
+    if (value != null && (!Number.isFinite(value) || value < 0)) {
+      throw new RangeError("Cost telemetry must contain finite, non-negative counts");
+    }
+  }
+  if (inputTokens == null && outputTokens == null) return null;
+  const turns = calls ?? 1;
+  const freshShare = turns <= 1 ? 1 : Math.min(1, 1 / turns + 0.15 * (1 - 1 / turns));
+  const cost = ((inputTokens ?? 0) * (freshShare * 5.5 + (1 - freshShare) * 0.5) +
+    (outputTokens ?? 0) * 25) / 1e6;
+  return Math.round(cost * 100) / 100;
+}
+
+export function formatUsdCost(cost) {
+  return cost == null ? "—" : `$${cost.toFixed(2)}`;
+}
+
+function sumEstimatedCosts(costs) {
+  const measured = costs.filter(cost => cost !== null);
+  return measured.length ? Math.round(measured.reduce((sum, cost) => sum + cost, 0) * 100) / 100 : null;
 }
 
 export function formatRepairDelta(value) {
@@ -543,9 +568,11 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
     let stageTelemetry = null;
     let snapshotADigest = null;
     let finalABDigest = null;
+    let estCostUsd = null;
 
     if (match) {
       const {run, entries} = match;
+      estCostUsd = sumEstimatedCosts(entries.map(estimateOpusCostUsd));
       runState = run.state;
       const runApproved = run.state === "completed";
 
@@ -653,6 +680,7 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
       repairOutcome,
       outcomeBadge: outcomeMeta,
       stageTelemetry,
+      estCostUsd,
     };
   });
 
@@ -777,6 +805,8 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
     zeroCompactionTasks: zeroCompactionRows.length,
     compactionViolationTasks: violationRows.length,
     totalCompactions,
+    estCostUsd: sumEstimatedCosts(rows.map(row => row.estCostUsd)),
+    costMeasuredTasks: rows.filter(row => row.estCostUsd !== null).length,
     zeroCompactionViolation,
     zeroCompactionStatus,
     zeroCompactionBadge: compactionBadgeMeta(totalCompactions, zeroCompactionViolation),
@@ -1143,6 +1173,19 @@ export function mergeLiveTelemetrySnapshot(prevState, nextPayload, nowMs = Date.
       totals: retainedTotals,
       retainedTotals,
       laneHighWater: nextLedger,
+      estCostUsd: sumEstimatedCosts([
+        ...ledgerEntries.map(item => estimateOpusCostUsd({
+          inputTokens: item.cumulative_input_tokens,
+          outputTokens: item.cumulative_output_tokens,
+          calls: item.completed_calls,
+        })),
+        // Totals can include workers not yet observed in the per-task ledger.
+        estimateOpusCostUsd({
+          inputTokens: Math.max(0, retainedTotals.cumulative_input_tokens - ledgerInput),
+          outputTokens: Math.max(0, retainedTotals.cumulative_output_tokens - ledgerOutput),
+          calls: Math.max(0, retainedTotals.completed_calls - ledgerCalls),
+        }),
+      ]),
       compactionViolation:
         retainedTotals.compactions > 0 || visibleLanes.some(lane => lane.compactionViolation),
     };
@@ -1167,6 +1210,11 @@ export function mergeLiveTelemetrySnapshot(prevState, nextPayload, nowMs = Date.
     totals: idleTotals,
     retainedTotals: null,
     laneHighWater: {},
+    estCostUsd: hideLanes ? null : sumEstimatedCosts(visibleLanes.map(lane => estimateOpusCostUsd({
+      inputTokens: lane.cumulative_input_tokens,
+      outputTokens: lane.cumulative_output_tokens,
+      calls: lane.completed_calls,
+    }))),
     compactionViolation:
       idleTotals.compactions > 0 || visibleLanes.some(lane => lane.compactionViolation),
   };
@@ -1199,7 +1247,7 @@ export function computeScoreTrends(book = {}) {
       id: "sweep-f1-0",
       code: "F1.0",
       label: "F1.0 Baseline Open-21 Sweep",
-      subtitle: "Initial 6-stage harness baseline across 13 Standalone + 8 Live MCP open tasks",
+      subtitle: "Initial 6-stage uniform harness across 13 File Rooms + 8 MCP Rooms",
     },
     {
       id: "sweep-f1-1",

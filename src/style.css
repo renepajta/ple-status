@@ -299,7 +299,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
 .bench-iron-banner { margin-top: 1.1rem; padding: 1.15rem 1.25rem; }
 .bench-iron-top { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: .6rem 1rem; }
 .bench-iron-sub { margin-top: .32rem; color: var(--pale-ink); font-size: var(--small); }
-.bench-summary-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .65rem; margin-top: .9rem; }
+.bench-summary-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; margin-top: .9rem; }
 .bench-stat-card { display: grid; align-content: start; gap: .18rem; padding: .75rem .85rem; border: 1px solid var(--ink-rule); border-radius: .75rem; background: color-mix(in srgb, var(--paper) 6%, var(--charcoal)); min-width: 0; }
 .bench-stat-label { color: var(--pale-ink); font-size: var(--meta); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
 .bench-stat-value { color: var(--paper); font-size: 1.32rem; font-weight: 760; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -364,6 +364,8 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
 .live-lane-task { display: grid; gap: .22rem; }
 .live-lane-tags { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 .live-lane-tokens { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
+.est-cost { display: inline-flex; width: fit-content; padding: .15rem .45rem; border: 1px solid var(--rule); border-radius: .4rem; color: var(--ink); background: var(--folio); font-size: var(--meta); font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.live-total-chip > .est-cost { color: var(--ink); }
 .live-standby-strip { margin-top: .85rem; padding: .75rem .9rem; border: 1px dashed var(--rule); border-radius: .75rem; background: var(--folio); display: flex; align-items: flex-start; gap: .55rem; color: var(--muted); font-size: var(--small); }
 .live-standby-strip svg { color: var(--violet-ink); flex: none; margin-top: .18rem; }
 .live-standby-strip strong { color: var(--ink); }
