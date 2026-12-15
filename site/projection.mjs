@@ -1,5 +1,7 @@
 import {chapters, domains, goal, nodeIds, streams, tasks} from "./workflow.mjs";
-import {validateActivity, validateEvidence, validateFactoryEvidence, validateRuns, validateState} from "./schema.mjs";
+import {
+  exact, exactOptional, validateActivity, validateEvidence, validateFactoryEvidence, validateRuns, validateState,
+} from "./schema.mjs";
 import {validateRingPlan, withoutHoldout} from "./rings.mjs";
 
 export {
@@ -34,6 +36,77 @@ export {resolveStepId} from "./workflow.mjs";
 
 const scoreMax = rows => rows.reduce((max, row) => row.score !== null && (max === null || row.score > max) ? row.score : max, null);
 
+const OBSERVATION_FORBIDDEN_RE =
+  /(?:[a-z]:[\\/](?:Users|Windows)[\\/]|\/(?:home|mnt|Users)\/)[^"' ]+|\b(?:\d{1,3}\.){3}\d{1,3}\b|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:gh[pousr]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|xox[baprs]-[a-z0-9-]{20,})|test-stdout\.txt|reward\.txt|stage_b_sealed_holdout/i;
+
+export function validateBenchmarkObservations(report, rings) {
+  if (report === undefined || report === null) return null;
+  const label = "Benchmark observations";
+  exact(report, ["schema", "run_id", "recipe", "observations", "interviews"], label);
+  const openIds = new Set([...rings.anchor, ...rings.openWave]);
+  const text = (value, maxLen = 12000) =>
+    typeof value === "string" &&
+    value.trim().length > 0 &&
+    value.length <= maxLen &&
+    !OBSERVATION_FORBIDDEN_RE.test(value) &&
+    !rings.sealedHoldout.some(id => value.includes(id));
+  if (report.schema !== "PLE_BENCHMARK_OBSERVATIONS_V1" || !text(report.run_id, 240) || !text(report.recipe, 240)) {
+    throw new Error(`${label}: invalid schema or run metadata`);
+  }
+  const projectStringList = items => {
+    if (!Array.isArray(items) || items.length > 12 || new Set(items).size !== items.length ||
+        !items.every(item => text(item, 600))) {
+      throw new Error(`${label}: invalid signal list`);
+    }
+    return [...items];
+  };
+  const projectRows = rows => {
+    if (!Array.isArray(rows) || rows.length > 100) throw new Error(`${label}: invalid rows`);
+    return rows.map(row => {
+      exactOptional(
+        row,
+        ["kind", "title", "summary"],
+        ["theme", "confidence", "suspectedWeakPoints", "missingInputs", "taskLists"],
+        label,
+      );
+      if (![row.kind, row.title, row.summary].every(v => text(v))) throw new Error(`${label}: invalid text`);
+      const result = {kind: row.kind, title: row.title, summary: row.summary};
+      if (Object.hasOwn(row, "theme")) {
+        if (!text(row.theme, 400)) throw new Error(`${label}: invalid theme`);
+        result.theme = row.theme;
+      }
+      if (Object.hasOwn(row, "confidence")) {
+        if (!text(row.confidence, 400)) throw new Error(`${label}: invalid confidence`);
+        result.confidence = row.confidence;
+      }
+      if (Object.hasOwn(row, "suspectedWeakPoints")) {
+        result.suspectedWeakPoints = projectStringList(row.suspectedWeakPoints);
+      }
+      if (Object.hasOwn(row, "missingInputs")) {
+        result.missingInputs = projectStringList(row.missingInputs);
+      }
+      if (Object.hasOwn(row, "taskLists")) {
+        if (!Array.isArray(row.taskLists) || row.taskLists.length > 21) {
+          throw new Error(`${label}: invalid task lists`);
+        }
+        result.taskLists = row.taskLists.map(list => {
+          exact(list, ["label", "ids"], label);
+          if (!text(list.label, 240) || !Array.isArray(list.ids) || list.ids.length > openIds.size ||
+              new Set(list.ids).size !== list.ids.length || !list.ids.every(id => openIds.has(id))) {
+            throw new Error(`${label}: invalid open task list`);
+          }
+          return {label: list.label, ids: [...list.ids]};
+        });
+      }
+      return result;
+    });
+  };
+  return {
+    schema: report.schema, run_id: report.run_id, recipe: report.recipe,
+    observations: projectRows(report.observations), interviews: projectRows(report.interviews),
+  };
+}
+
 export function mergeActivity(earlier, latest) {
   const byId = new Map(earlier.map(run => [run.id, run]));
   for (const run of latest) {
@@ -48,6 +121,7 @@ export function assembleFieldbook(state, inventory, evidence, now = new Date(), 
   validateRuns(inventory);
   validateEvidence(evidence);
   const {rings, ringSource} = validateRingPlan(ringPlan.rings, ringPlan.ringSource);
+  const benchmarkObservations = validateBenchmarkObservations(ringPlan.benchmarkObservations, rings);
   const activity = validateActivity(ringPlan.activity ?? [], rings);
   const receipt = validateFactoryEvidence(ringPlan.factoryEvidence ?? undefined);
   const synthetic = receipt?.synthetic;
@@ -93,6 +167,7 @@ export function assembleFieldbook(state, inventory, evidence, now = new Date(), 
       })),
     })),
     goal, domains, streams, rings, ringSource, tasks: rows, runs, activity, evidence, factoryEvidence: receipt, meter,
+    benchmarkObservations,
   };
 }
 
@@ -134,7 +209,10 @@ export function mergeLocal(book, snapshot) {
   const compatible = book.activity.filter(run => run.kind === "arena" || run.trials.every(trial =>
     allowedForKind(run.kind).includes(trial.task)));
   const activity = mergeActivity(compatible, validateActivity(snapshot.activity ?? [], ringPlan.rings));
-  const data = assembleFieldbook(state, runs, projectOperations(snapshot.ops), new Date(snapshot.generated_at), {...ringPlan, activity});
+  const benchmarkObservations = Object.hasOwn(snapshot, "benchmarkObservations")
+    ? snapshot.benchmarkObservations : book.benchmarkObservations;
+  const data = assembleFieldbook(state, runs, projectOperations(snapshot.ops), new Date(snapshot.generated_at),
+    {...ringPlan, activity, benchmarkObservations});
   const visible = new Set(data.runs.map(run => run.id));
   for (const id of Object.keys(sources)) {
     if (!visible.has(id)) delete sources[id];

@@ -61,6 +61,21 @@ export type InterviewTakeawayTheme = {
   openTasks: string[];
 };
 
+export type BenchmarkObservation = {
+  kind: string;
+  title: string;
+  summary: string;
+  taskLists?: {label: string; ids: string[]}[];
+};
+
+export type BenchmarkObservations = {
+  schema: "PLE_BENCHMARK_OBSERVATIONS_V1";
+  run_id: string;
+  recipe: string;
+  observations: BenchmarkObservation[];
+  interviews: BenchmarkObservation[];
+};
+
 export type LiveRunnerStageMeta = {
   stage: 0 | 1 | 2 | 3 | 4 | 5;
   shortLabel: string;
@@ -509,6 +524,7 @@ export type Book = {
   tasks: Task[];
   runs: Run[];
   activity: ActivityRun[];
+  benchmarkObservations: BenchmarkObservations | null;
   evidence: {
     mentor: {passed: number; total: number; modules: number; checkedAt: string};
     submission: {present: number; total: number};

@@ -25,7 +25,7 @@ export function exact(value, keys, label) {
   }
 }
 
-function exactOptional(value, requiredKeys, optionalKeys, label) {
+export function exactOptional(value, requiredKeys, optionalKeys, label) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error(`${label}: unexpected fields`);
   }

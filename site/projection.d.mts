@@ -3,6 +3,7 @@ import type {
   BenchmarkCellState,
   BenchmarkCohort,
   BenchmarkDiscipline,
+  BenchmarkObservations,
   Book,
   CohortBadgeMeta,
   HarnessStageName,
@@ -33,6 +34,10 @@ export const STANDALONE_OPEN_TASKS: string[];
 
 export function resolveStepId(id: string): string;
 export function parseFeed(feed: unknown): Book;
+export function validateBenchmarkObservations(
+  report: unknown,
+  rings: Book["rings"],
+): BenchmarkObservations | null;
 export function mergeLocal(book: Book, snapshot: unknown): {data: Book; sources: Record<string, string>};
 export function computeOpen21Benchmarks(
   book: Pick<Book, "rings" | "tasks" | "activity">,

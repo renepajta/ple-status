@@ -18,8 +18,14 @@ export function readRingPlan(root) {
 export function readFieldbook(root, ringPlan = readRingPlan(root)) {
   const file = name => new URL(`site/${name}.json`, root);
   const runs = readJson(file("runs"));
+  let benchmarkObservations;
+  try {
+    benchmarkObservations = readJson(file("benchmark_observations"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
   const book = assembleFieldbook(readJson(file("state")), runs, readJson(file("evidence")), new Date(),
-    {...ringPlan, factoryEvidence: readJson(file("factory-evidence")), activity: readJson(file("activity"))});
+    {...ringPlan, factoryEvidence: readJson(file("factory-evidence")), activity: readJson(file("activity")), benchmarkObservations});
   if (book.runs.length !== runs.length) throw new Error("Tracked inventory contains sealed holdout records");
   return book;
 }

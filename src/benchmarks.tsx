@@ -16,7 +16,9 @@ import {
 } from "lucide-react";
 import {
   BENCHMARK_DISCIPLINES,
+  LIVE_MCP_OPEN_TASKS,
   LIVE_RUNNER_STAGES,
+  STANDALONE_OPEN_TASKS,
   cellStateMeta,
   cohortForTask,
   cohortMeta,
@@ -29,6 +31,7 @@ import {
 import type {
   AnchorProbeTrendPoint,
   BenchmarkCellClassification,
+  BenchmarkObservation,
   Book,
   LiveTelemetryState,
   Open21StagePipeline,
@@ -220,6 +223,12 @@ function LiveRunnerPanel({
         </div>
       </div>
 
+      <p className="matrix-note" data-live-cohort-denominators>
+        Visible lanes · Standalone: {hasVisibleLanes ? telemetry?.lanes.filter(lane => lane.mode === "standalone").length : 0} / {STANDALONE_OPEN_TASKS.length}
+        {" · "}Live MCP: {hasVisibleLanes ? telemetry?.lanes.filter(lane => lane.mode === "live-mcp").length : 0} / {LIVE_MCP_OPEN_TASKS.length}
+        {" · "}Lane coverage is not scored or comparable task coverage.
+      </p>
+
       {liveView === "full" && (
         <div className="live-host-bar" data-live-host-bar>
           <div className="live-host-title">
@@ -348,6 +357,36 @@ function LiveRunnerPanel({
         ))}
       </footer>
     </section>
+  );
+}
+
+function BenchmarkNotes({rows}: {rows: BenchmarkObservation[]}) {
+  return (
+    <div className="takeaway-grid">
+      {rows.map((row, index) => (
+        <article key={index} className="paper takeaway-card" data-benchmark-note={row.kind}>
+          <small>{row.kind}</small>
+          <h3>{row.title}</h3>
+          <p>{row.summary}</p>
+          {row.taskLists?.map((list, listIndex) => (
+            <details key={listIndex} className="takeaway-tasks" data-benchmark-task-list>
+              <summary>{list.label} ({list.ids.length})</summary>
+              <ul>
+                {list.ids.map(id => {
+                  const meta = cohortMeta(cohortForTask(id));
+                  return (
+                    <li key={id}>
+                      <span><strong>{human(id)}</strong> <code>{id}</code></span>
+                      <Badge tone={meta.tone}>{meta.shortLabel}</Badge>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          ))}
+        </article>
+      ))}
+    </div>
   );
 }
 
@@ -931,6 +970,30 @@ export function Benchmarks({
             </article>
           ))}
         </div>
+      </section>
+
+      <section className="bench-section" aria-labelledby="benchmark-observations-title" data-benchmark-observations>
+        <div className="section-row">
+          <div>
+            <h2 id="benchmark-observations-title">Benchmark observations</h2>
+            <p>
+              {book.benchmarkObservations
+                ? <>Run <code>{book.benchmarkObservations.run_id}</code> · {book.benchmarkObservations.recipe}. Report-specific notes, independent of matrix arm and filters.</>
+                : "No reviewed benchmark_observations.json report is attached to this edition."}
+            </p>
+          </div>
+        </div>
+        {book.benchmarkObservations && (
+          <>
+            {book.benchmarkObservations.observations.length > 0
+              ? <BenchmarkNotes rows={book.benchmarkObservations.observations}/>
+              : <p className="matrix-note">No observations recorded in this report.</p>}
+            <h3>Grouped score-blind interviews</h3>
+            {book.benchmarkObservations.interviews.length > 0
+              ? <BenchmarkNotes rows={book.benchmarkObservations.interviews}/>
+              : <p className="matrix-note">No interview themes recorded in this report.</p>}
+          </>
+        )}
       </section>
 
       <section

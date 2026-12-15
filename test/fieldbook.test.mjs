@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {fileURLToPath, pathToFileURL} from "node:url";
 import {readFieldbook, readJson} from "../scripts/fieldbook-data.mjs";
 import {applyEnvelope} from "../scripts/update.mjs";
 import {
@@ -9,7 +12,7 @@ import {
   classifyBenchmarkCell, cohortForTask, compactionBadgeMeta, computeOpen21Benchmarks,
   computeScoreTrends, formatBenchmarkScore, formatDenominator, formatRepairDelta,
   mergeActivity, mergeLiveTelemetrySnapshot, mergeLocal, parseFeed, repairOutcomeMeta,
-  resolveStepId, reviewedProjection, validateLiveTelemetryPayload,
+  resolveStepId, reviewedProjection, validateBenchmarkObservations, validateLiveTelemetryPayload,
 } from "../site/projection.mjs";
 import {provisionalRings, validateRingPlan, validateRings} from "../site/rings.mjs";
 import {validateActivity, validateEvidence, validateRuns} from "../site/schema.mjs";
@@ -23,6 +26,135 @@ const event = {
   node: "eval-preflight", status: "running", execution: "chat", verifiedAt: "2026-12-11T00:00:00Z",
 };
 const line = data => `PLE_STATUS_V1 ${JSON.stringify(data)}`;
+
+const observationReport = () => ({
+  schema: "PLE_BENCHMARK_OBSERVATIONS_V1",
+  run_id: "open21-example",
+  recipe: "A -> A+B",
+  observations: [
+    {kind: "Binary Gate Cliffs", title: "Measured zero", summary: "Measured 0.00% is not an unmeasured hold."},
+    {kind: "Unmeasured Holds", title: "Held tasks excluded", summary: "Unmeasured tasks never count as zero."},
+  ],
+  interviews: [
+    {kind: "Coverage", title: "Score-blind interviews", summary: "Captured before score attachment."},
+    {
+      kind: "Interview takeaway", title: "Workbook checks", summary: "Tasks reporting formula-cache friction.",
+      taskLists: [{label: "Workbook verification", ids: ["data-hall-device-takeoff", "engineers-estimate-check"]}],
+    },
+  ],
+});
+
+test("benchmark observation reports survive build inputs and feed round-trips without changing score denominators", () => {
+  const directory = mkdtempSync(join(tmpdir(), "fieldbook-observations-"));
+  try {
+    cpSync(new URL("site/", root), join(directory, "site"), {recursive: true});
+    const temporaryRoot = pathToFileURL(`${directory}/`);
+    const report = observationReport();
+    const source = join(directory, "site", "benchmark_observations.json");
+    writeFileSync(source, JSON.stringify(report));
+    const loaded = readFieldbook(temporaryRoot);
+    assert.deepEqual(loaded.benchmarkObservations, report);
+    assert.deepEqual(parseFeed(JSON.parse(JSON.stringify(loaded))).benchmarkObservations, report);
+    assert.deepEqual(computeOpen21Benchmarks(loaded).summary, computeOpen21Benchmarks(book).summary);
+    writeFileSync(source, "{");
+    assert.throws(() => readFieldbook(temporaryRoot), SyntaxError);
+    rmSync(source);
+    assert.equal(readFieldbook(temporaryRoot).benchmarkObservations, null);
+    assert.equal(parseFeed({...book, benchmarkObservations: undefined}).benchmarkObservations, null);
+  } finally {
+    rmSync(directory, {recursive: true, force: true});
+  }
+});
+
+test("benchmark observation validation rejects malformed rows, extra fields, and sealed or unknown task references", () => {
+  const report = observationReport();
+  assert.deepEqual(validateBenchmarkObservations(report, book.rings), report);
+  for (const bad of [
+    {...report, schema: "unknown"},
+    {...report, prompt: "not public"},
+    {...report, observations: {}},
+    {...report, interviews: [{...report.interviews[0], title: ""}]},
+    {...report, observations: [{...report.observations[0], source: "raw"}]},
+    {...report, observations: [{...report.observations[0], summary: book.rings.sealedHoldout[0]}]},
+    ...[["unknown-task"], [book.rings.sealedHoldout[0]], ["roof-deck-design", "roof-deck-design"]].map(ids => ({
+      ...report, interviews: [{...report.interviews[1], taskLists: [{label: "Tasks", ids}]}],
+    })),
+    {...report, interviews: [{...report.interviews[1], taskLists: null}]},
+  ]) assert.throws(() => validateBenchmarkObservations(bad, book.rings), /Benchmark observations/);
+  assert.deepEqual(validateBenchmarkObservations({...report, observations: [], interviews: []}, book.rings), {
+    ...report, observations: [], interviews: [],
+  });
+});
+
+test("local observation refreshes retain, replace, and explicitly clear the report", () => {
+  const original = parseFeed({...book, benchmarkObservations: observationReport()});
+  const snapshot = {
+    schema: 1, mode: "local", generated_at: "2026-12-15T16:00:00Z", runs: [],
+    ops: {
+      mentor: {passed: evidence.mentor.passed, total: evidence.mentor.total, modules: Array(evidence.mentor.modules), checked_at: evidence.mentor.checkedAt},
+      submission: {checks: Array.from({length: evidence.submission.total}, (_, i) => ({present: i < evidence.submission.present}))},
+      vault: {cards: evidence.vault.cards, markdown_files: evidence.vault.markdownFiles, streams: evidence.vault.streams},
+      runner: {state: evidence.runner.power, size: evidence.runner.size, checked_at: evidence.runner.checkedAt},
+    },
+  };
+  assert.deepEqual(mergeLocal(original, snapshot).data.benchmarkObservations, original.benchmarkObservations);
+  const replacement = {...observationReport(), run_id: "next-open21"};
+  assert.deepEqual(mergeLocal(original, {...snapshot, benchmarkObservations: replacement}).data.benchmarkObservations, replacement);
+  assert.equal(mergeLocal(original, {...snapshot, benchmarkObservations: null}).data.benchmarkObservations, null);
+  assert.throws(() => mergeLocal(original, {...snapshot, benchmarkObservations: {}}), /Benchmark observations/);
+});
+
+test("Benchmarks renders report notes, expandable interview task lists, compact telemetry and fixed cohort denominators", async () => {
+  const {createServer} = await import("vite");
+  const {createElement} = await import("react");
+  const {renderToStaticMarkup} = await import("react-dom/server");
+  const server = await createServer({
+    root: fileURLToPath(root), configFile: false, appType: "custom",
+    esbuild: {jsx: "automatic"}, server: {middlewareMode: true, watch: null, hmr: false},
+  });
+  try {
+    const {Benchmarks} = await server.ssrLoadModule("/src/benchmarks.tsx");
+    const payload = {
+      schema_version: 1, vm_size: "Standard_D48s_v5", vcpus: 48, ram_gib: 188,
+      status: "running", cycle: "Example sweep", model_name: "Pinned solver", solve_effort: "high", fix_effort: "medium",
+      captured_at_utc: "2026-12-15T16:00:00Z",
+      lanes: ["roof-deck-design", "engineers-estimate-check"].map(lane => ({
+        lane, discipline: "Engineering", mode: cohortForTask(lane), stage: 1, phase: "solve",
+        completed_calls: 2, cumulative_input_tokens: 1000, cumulative_output_tokens: 500, compactions: 0,
+        stage_wall_sec: 5, total_wall_sec: 10, queue_sec: 0, model_sec: 5, tool_sec: 0,
+        last_event_age_sec: 0, worker_cpu_pct: 10, worker_ram_mib: 100,
+      })),
+      totals: {
+        active_lanes: 2, completed_lanes: 0, completed_calls: 4, cumulative_input_tokens: 2000,
+        cumulative_output_tokens: 1000, compactions: 0, host_cpu_pct: 10, host_ram_used_gib: 1,
+      },
+    };
+    const telemetry = mergeLiveTelemetrySnapshot(null, payload, Date.parse(payload.captured_at_utc));
+    assert(telemetry && !telemetry.standby);
+    const html = renderToStaticMarkup(createElement(Benchmarks, {
+      book: parseFeed({...book, benchmarkObservations: observationReport()}), edition: "test",
+      liveTelemetry: {telemetry, endpointConfigured: true, connected: true},
+    }));
+    assert.match(html, /data-benchmark-observations/);
+    assert.match(html, /Run <code>open21-example<\/code>/);
+    assert.match(html, /Measured 0.00% is not an unmeasured hold/);
+    assert.match(html, /Grouped score-blind interviews/);
+    assert.match(html, /<details[^>]*data-benchmark-task-list[^>]*><summary>Workbook verification \(2\)<\/summary>/);
+    assert.match(html, /data-live-view="compact"/);
+    assert.match(html, /data-live-view-toggle="compact" aria-pressed="true"/);
+    assert.match(html, /data-live-view-toggle="full" aria-pressed="false"/);
+    assert.match(html, /Standalone: 1 \/ 13.*Live MCP: 1 \/ 8/);
+    const liveHeader = html.match(/<table class="bench-table live-lanes-table"><thead>(.*?)<\/thead>/)?.[1];
+    assert(liveHeader);
+    assert.equal((liveHeader.match(/<th /g) ?? []).length, 5);
+    const absent = renderToStaticMarkup(createElement(Benchmarks, {
+      book: parseFeed({...book, benchmarkObservations: null}), edition: "test",
+    }));
+    assert.match(absent, /No reviewed benchmark_observations.json report/);
+  } finally {
+    await server.close();
+  }
+});
 
 test("the complete development register and highlighted signals are grounded in the inventory", () => {
   assert.equal(book.tasks.length, 29);
@@ -810,4 +942,3 @@ test("computeScoreTrends strictly separates Full Open-21 Sweeps from Targeted An
   assert.equal(formatBenchmarkScore(fullProbe.candidateMean), "35.0%");
   assert.equal(formatRepairDelta(fullProbe.deltaMean), "-1.3 pp");
 });
-
