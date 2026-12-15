@@ -1,0 +1,340 @@
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+
+from sync_benchmark_to_fieldbook import (  # noqa: E402
+    BenchmarkSyncError,
+    main as sync_cli_main,
+    sync_benchmark_to_fieldbook,
+)
+
+
+class SyncBenchmarkTests(unittest.TestCase):
+    def setUp(self) -> None:
+        scratch_parent = REPO_ROOT / ".impeccable" / "sync-scratch"
+        scratch_parent.mkdir(parents=True, exist_ok=True)
+        area = tempfile.TemporaryDirectory(dir=scratch_parent)
+        self.addCleanup(area.cleanup)
+        self.work = Path(area.name)
+
+        self.fieldbook = self.work / "fieldbook"
+        shutil.copytree(REPO_ROOT / "site", self.fieldbook / "site")
+        rings = json.loads((self.fieldbook / "site" / "rings.json").read_text(encoding="utf-8"))
+        self.open_tasks: list[str] = [*rings["anchor"], *rings["openWave"]]
+        self.sealed_tasks: list[str] = list(rings["sealedHoldout"])
+
+    def _sample_run_dir(self, name: str = "open21-f10-sample") -> Path:
+        run_dir = self.work / name
+        run_dir.mkdir(parents=True, exist_ok=True)
+
+        obs = {
+            "schema": "PLE_BENCHMARK_OBSERVATIONS_V1",
+            "run_id": name,
+            "recipe": "F1.0 (6-stage A -> A+B)",
+            "observations": [
+                {
+                    "kind": "Outer-Loop Repair",
+                    "title": "A -> A+B delta (+4.20 pp across 20 comparable open tasks)",
+                    "summary": "Standalone moved 48.0% -> 52.5%; Live MCP moved 41.0% -> 44.8%.",
+                    "taskLists": [
+                        {
+                            "label": "Improved under Stage 2-5 repair",
+                            "ids": [self.open_tasks[0], self.open_tasks[1]],
+                        }
+                    ],
+                },
+                {
+                    "kind": "Binary Gate Cliffs",
+                    "title": "1 measured task remained at 0.00%",
+                    "summary": "Measured zero is distinct from unmeasured holds.",
+                    "taskLists": [
+                        {
+                            "label": "0.00% after repair",
+                            "ids": [self.open_tasks[2]],
+                        }
+                    ],
+                },
+            ],
+            "interviews": [
+                {
+                    "kind": "Coverage",
+                    "title": "20 / 21 score-blind solver interviews captured",
+                    "summary": "Collected before score reveal.",
+                },
+                {
+                    "kind": "Interview takeaway",
+                    "title": "Workbook & formula-cache verification",
+                    "summary": "2 interviewed tasks flagged workbook cache or unit schedule friction.",
+                    "taskLists": [
+                        {
+                            "label": "Workbook & formula-cache verification",
+                            "ids": [self.open_tasks[0], self.open_tasks[1]],
+                        }
+                    ],
+                },
+            ],
+        }
+        (run_dir / "benchmark_observations.json").write_text(json.dumps(obs, indent=2), encoding="utf-8")
+
+        blind_interviews = {
+            "interviews": {
+                self.open_tasks[0]: {
+                    "confidence": 0.75,
+                    "suspected_weak_points": ["Cached formula cells not evaluated", "Unit header mismatch"],
+                    "missing_inputs": ["Explicit rounding rule for schedule totals"],
+                },
+                self.open_tasks[1]: {
+                    "confidence": "Moderate",
+                    "suspected_weak_points": ["Cached formula cells not evaluated"],
+                    "missing_inputs": ["Governing load combination table clarification"],
+                },
+            }
+        }
+        (run_dir / "blind_interviews_21.json").write_text(
+            json.dumps(blind_interviews, indent=2),
+            encoding="utf-8",
+        )
+
+        digest_a = "a" * 64
+        digest_b = "b" * 64
+        tasks_rows = []
+        for idx, task_id in enumerate(self.open_tasks):
+            if idx == 0:
+                tasks_rows.append(
+                    {
+                        "task": task_id,
+                        "ab_measured": True,
+                        "score_a": 0.50,
+                        "score_ab": 0.75,
+                        "delta": 0.25,
+                        "snapshot_a_digest": digest_a,
+                        "final_ab_digest": digest_b,
+                        "repair_outcome": "repaired_verified",
+                        "compactions": 0,
+                    }
+                )
+            elif idx == 1:
+                tasks_rows.append(
+                    {
+                        "task": task_id,
+                        "ab_measured": True,
+                        "score_a": 0.80,
+                        "score_ab": 0.80,
+                        "delta": 0.0,
+                        "snapshot_a_digest": digest_a,
+                        "final_ab_digest": digest_a,
+                        "repair_outcome": "rolled_back_to_A",
+                        "compactions": 0,
+                    }
+                )
+            elif idx == 2:
+                tasks_rows.append(
+                    {
+                        "task": task_id,
+                        "ab_measured": True,
+                        "score_a": 0.0,
+                        "score_ab": 0.0,
+                        "delta": 0.0,
+                        "snapshot_a_digest": digest_a,
+                        "final_ab_digest": digest_b,
+                        "compactions": 0,
+                    }
+                )
+            elif idx == 3:
+                tasks_rows.append(
+                    {
+                        "task": task_id,
+                        "ab_measured": False,
+                        "score_a": None,
+                        "score_ab": None,
+                        "delta": None,
+                        "compactions": 0,
+                    }
+                )
+            else:
+                tasks_rows.append(
+                    {
+                        "task": task_id,
+                        "ab_measured": True,
+                        "score_a": 0.60,
+                        "score_ab": 0.60,
+                        "delta": 0.0,
+                        "reused_a": True,
+                        "snapshot_a_digest": digest_a,
+                        "final_ab_digest": digest_a,
+                        "compactions": 0,
+                    }
+                )
+
+        ab_summary = {
+            "run_id": name,
+            "recipe": "F1.0 (6-stage A -> A+B)",
+            "completed_at_utc": "2026-12-20T08:00:00Z",
+            "elapsed_sec": 1840.5,
+            "tasks": tasks_rows,
+        }
+        (run_dir / "benchmarks_ab_summary.json").write_text(
+            json.dumps(ab_summary, indent=2),
+            encoding="utf-8",
+        )
+        return run_dir
+
+    def test_single_command_sync_enriches_interviews_and_projects_four_cell_states(self) -> None:
+        run_dir = self._sample_run_dir()
+        prior_activity = json.loads((self.fieldbook / "site" / "activity.json").read_text(encoding="utf-8"))
+        prior_ids = {item["id"] for item in prior_activity}
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = sync_cli_main([str(run_dir), "--root", str(self.fieldbook)])
+        self.assertEqual(rc, 0)
+
+        synced_obs = json.loads(
+            (self.fieldbook / "site" / "benchmark_observations.json").read_text(encoding="utf-8")
+        )
+        takeaway = synced_obs["interviews"][1]
+        self.assertEqual(takeaway["theme"], "Workbook & formula-cache verification")
+        self.assertIn("75%", takeaway["confidence"])
+        self.assertIn("Moderate", takeaway["confidence"])
+        self.assertIn("Cached formula cells not evaluated", takeaway["suspectedWeakPoints"])
+        self.assertIn("Explicit rounding rule for schedule totals", takeaway["missingInputs"])
+
+        synced_activity = json.loads((self.fieldbook / "site" / "activity.json").read_text(encoding="utf-8"))
+        self.assertTrue(prior_ids.issubset({item["id"] for item in synced_activity}))
+        self.assertEqual(len(synced_activity), len(prior_activity) + 1)
+
+        # Re-running the exact sync is idempotent and preserves run count.
+        receipt2 = sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook)
+        self.assertEqual(receipt2["scored_open_tasks"], 20)
+        self.assertEqual(receipt2["unmeasured_open_tasks"], 1)
+        synced_activity_again = json.loads(
+            (self.fieldbook / "site" / "activity.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(synced_activity, synced_activity_again)
+
+        # Verify Node schema, 4-state cell classifier, and F1.0 Score Trends accept the synced Fieldbook.
+        node_check = subprocess.run(
+            [
+                "node",
+                "--input-type=module",
+                "-e",
+                (
+                    "import {pathToFileURL} from 'node:url';"
+                    "import {readFieldbook} from './scripts/fieldbook-data.mjs';"
+                    "import {computeOpen21Benchmarks, computeScoreTrends} from './site/projection.mjs';"
+                    "const book = readFieldbook(pathToFileURL(process.argv[1] + '/'));"
+                    "const bench = computeOpen21Benchmarks(book);"
+                    "const trends = computeScoreTrends(book);"
+                    "console.log(JSON.stringify({"
+                    "  scored: bench.summary.scoredCount,"
+                    "  comparable: bench.summary.comparableCount,"
+                    "  cellStates: bench.summary.cellStates,"
+                    "  f10State: trends.open21Sweeps[0].state,"
+                    "  f10Denom: trends.open21Sweeps[0].denominatorLabel"
+                    "}));"
+                ),
+                str(self.fieldbook),
+            ],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        parsed = json.loads(node_check.stdout)
+        self.assertEqual(parsed["scored"], 20)
+        self.assertEqual(parsed["comparable"], 20)
+        self.assertEqual(parsed["cellStates"]["measuredZero"], 1)
+        self.assertEqual(parsed["cellStates"]["reusedA"], 18)
+        self.assertEqual(parsed["cellStates"]["unmeasuredHold"], 1)
+        self.assertEqual(parsed["cellStates"]["sealedHoldout"], 8)
+        self.assertEqual(parsed["f10State"], "completed")
+        self.assertEqual(parsed["f10Denom"], "20 / 21 scored · 20 / 21 comparable")
+
+        # --clear removes site/benchmark_observations.json cleanly.
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(sync_cli_main(["--clear", "--root", str(self.fieldbook)]), 0)
+        self.assertFalse((self.fieldbook / "site" / "benchmark_observations.json").exists())
+
+    def test_fail_closed_blocks_holdout_post_score_keys_and_private_values(self) -> None:
+        run_dir = self._sample_run_dir("open21-neg")
+
+        # 1) Sealed holdout in benchmark_observations.json
+        bad_obs = json.loads((run_dir / "benchmark_observations.json").read_text(encoding="utf-8"))
+        bad_obs["observations"][0]["summary"] = f"Referenced {self.sealed_tasks[0]} by mistake."
+        (run_dir / "benchmark_observations.json").write_text(json.dumps(bad_obs), encoding="utf-8")
+        with self.assertRaises(BenchmarkSyncError):
+            sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook)
+
+        # Restore clean observations; inject post-score key into blind_interviews_21.json
+        run_dir2 = self._sample_run_dir("open21-neg2")
+        bad_interviews = json.loads((run_dir2 / "blind_interviews_21.json").read_text(encoding="utf-8"))
+        bad_interviews["interviews"][self.open_tasks[0]]["score"] = 0.75
+        (run_dir2 / "blind_interviews_21.json").write_text(json.dumps(bad_interviews), encoding="utf-8")
+        with self.assertRaises(BenchmarkSyncError):
+            sync_benchmark_to_fieldbook(run_dir2, root=self.fieldbook)
+
+        # Inject private IPv4 or user path into summary
+        run_dir3 = self._sample_run_dir("open21-neg3")
+        leaked_ip = ".".join(["192", "168", "1", "42"])
+        obs3 = json.loads((run_dir3 / "benchmark_observations.json").read_text(encoding="utf-8"))
+        obs3["observations"][0]["summary"] = f"Fetched from {leaked_ip}"
+        (run_dir3 / "benchmark_observations.json").write_text(json.dumps(obs3), encoding="utf-8")
+        with self.assertRaises(BenchmarkSyncError):
+            sync_benchmark_to_fieldbook(run_dir3, root=self.fieldbook)
+
+    def test_f20_completion_hook_dry_run_and_candidate_provenance(self) -> None:
+        run_dir = self._sample_run_dir("open21-f20-bench1-20261215-180911")
+        path = run_dir / "benchmarks_ab_summary.json"
+        summary = json.loads(path.read_text())
+        summary["candidate"] = {
+            "name": "freehand-opus-candidate-f20", "commit": "1968399",
+            "serve_image_tag": "plebench-serve:481fd8f9dde4213c",
+            "packs": ["Modalities v2", "Physics/3D Pack"],
+        }
+        summary["factory_loop"] = "Open21-AB-v2 · Dual-Snapshot A→A+B · ReplayAgent · 14-Lane LPT"
+        summary["tasks"][0].update(cumulative_input_tokens=1000, cumulative_output_tokens=500, completed_calls=2)
+        path.write_text(json.dumps(summary))
+        target = self.fieldbook / "site" / "activity.json"
+        before = target.read_bytes()
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(sync_cli_main([str(run_dir), "--root", str(self.fieldbook), "--dry-run"]), 0)
+        self.assertEqual(target.read_bytes(), before)
+        self.assertFalse((self.fieldbook / "site" / "benchmark_observations.json").exists())
+        receipt = sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook)
+        activity = json.loads(target.read_text())
+        run = next(row for row in activity if row["id"] == receipt["activity_run_id"])
+        self.assertEqual(run["factoryLoop"], summary["factory_loop"])
+        self.assertEqual(run["harnessBundle"], {
+            "label": summary["candidate"]["name"], "commit": "1968399",
+            "image": summary["candidate"]["serve_image_tag"],
+            "packs": summary["candidate"]["packs"],
+        })
+        self.assertEqual(run["modelConfig"], {"model": "claude-opus-5-5", "solveEffort": "high", "fixEffort": "medium"})
+        self.assertEqual(run["abBenchmarks"][0]["inputTokens"], 1000)
+        self.assertEqual(run["abBenchmarks"][0]["outputTokens"], 500)
+        check = subprocess.run(["node", "--input-type=module", "-e", (
+            "import {readFileSync} from 'node:fs';"
+            "import {validateActivity} from './site/schema.mjs';"
+            "const rows=JSON.parse(readFileSync(process.argv[1]));"
+            "const rings=JSON.parse(readFileSync('./site/rings.json'));"
+            "validateActivity(rows,rings);"
+        ), str(target)], cwd=REPO_ROOT, capture_output=True, text=True)
+        self.assertEqual(check.returncode, 0, check.stderr)
+        summary["candidate"]["commit"] = self.sealed_tasks[0]
+        path.write_text(json.dumps(summary))
+        with self.assertRaises(BenchmarkSyncError):
+            sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook)
+
+
+if __name__ == "__main__":
+    unittest.main()

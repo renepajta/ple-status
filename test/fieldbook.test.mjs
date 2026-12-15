@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
-import {tmpdir} from "node:os";
+import {cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import {readFieldbook, readJson} from "../scripts/fieldbook-data.mjs";
@@ -57,14 +56,22 @@ const observationReport = () => ({
   interviews: [
     {kind: "Coverage", title: "Score-blind interviews", summary: "Captured before score attachment."},
     {
-      kind: "Interview takeaway", title: "Workbook checks", summary: "Tasks reporting formula-cache friction.",
+      kind: "Interview takeaway",
+      title: "Workbook checks",
+      summary: "Tasks reporting formula-cache friction.",
+      theme: "Workbook & Deliverable Closure",
+      confidence: "Moderate (score-blind)",
+      suspectedWeakPoints: ["Cached formula values not evaluated", "Summary sheet unit mismatch"],
+      missingInputs: ["Explicit rounding precision on schedule totals"],
       taskLists: [{label: "Workbook verification", ids: ["data-hall-device-takeoff", "engineers-estimate-check"]}],
     },
   ],
 });
 
 test("benchmark observation reports survive build inputs and feed round-trips without changing score denominators", () => {
-  const directory = mkdtempSync(join(tmpdir(), "fieldbook-observations-"));
+  const scratchParent = join(fileURLToPath(root), ".impeccable", "node-scratch");
+  mkdirSync(scratchParent, {recursive: true});
+  const directory = mkdtempSync(join(scratchParent, "fieldbook-observations-"));
   try {
     cpSync(new URL("site/", root), join(directory, "site"), {recursive: true});
     const temporaryRoot = pathToFileURL(`${directory}/`);
@@ -75,6 +82,21 @@ test("benchmark observation reports survive build inputs and feed round-trips wi
     assert.deepEqual(loaded.benchmarkObservations, report);
     assert.deepEqual(parseFeed(JSON.parse(JSON.stringify(loaded))).benchmarkObservations, report);
     assert.deepEqual(computeOpen21Benchmarks(loaded).summary, computeOpen21Benchmarks(book).summary);
+    // Minimal report omitting optional interview signal fields also round-trips cleanly.
+    const minimalReport = {
+      ...report,
+      interviews: [
+        report.interviews[0],
+        {
+          kind: "Interview takeaway",
+          title: "Workbook checks",
+          summary: "Tasks reporting formula-cache friction.",
+          taskLists: [{label: "Workbook verification", ids: ["data-hall-device-takeoff", "engineers-estimate-check"]}],
+        },
+      ],
+    };
+    writeFileSync(source, JSON.stringify(minimalReport));
+    assert.deepEqual(readFieldbook(temporaryRoot).benchmarkObservations, minimalReport);
     writeFileSync(source, "{");
     assert.throws(() => readFieldbook(temporaryRoot), SyntaxError);
     rmSync(source);
@@ -85,9 +107,11 @@ test("benchmark observation reports survive build inputs and feed round-trips wi
   }
 });
 
-test("benchmark observation validation rejects malformed rows, extra fields, and sealed or unknown task references", () => {
+test("benchmark observation validation rejects malformed rows, private tokens, extra fields, and sealed or unknown task references", () => {
   const report = observationReport();
   assert.deepEqual(validateBenchmarkObservations(report, book.rings), report);
+  const fakeIp = ["10", "24", "8", "5"].join(".");
+  const fakeUserPath = ["", "Users", "alice", "secret.json"].join("/");
   for (const bad of [
     {...report, schema: "unknown"},
     {...report, prompt: "not public"},
@@ -95,6 +119,10 @@ test("benchmark observation validation rejects malformed rows, extra fields, and
     {...report, interviews: [{...report.interviews[0], title: ""}]},
     {...report, observations: [{...report.observations[0], source: "raw"}]},
     {...report, observations: [{...report.observations[0], summary: book.rings.sealedHoldout[0]}]},
+    {...report, observations: [{...report.observations[0], summary: `Host ${fakeIp} leaked`}]},
+    {...report, observations: [{...report.observations[0], summary: `Path ${fakeUserPath} leaked`}]},
+    {...report, interviews: [{...report.interviews[1], suspectedWeakPoints: [""]}]},
+    {...report, interviews: [{...report.interviews[1], missingInputs: [book.rings.sealedHoldout[0]]}]},
     ...[["unknown-task"], [book.rings.sealedHoldout[0]], ["roof-deck-design", "roof-deck-design"]].map(ids => ({
       ...report, interviews: [{...report.interviews[1], taskLists: [{label: "Tasks", ids}]}],
     })),
@@ -123,7 +151,7 @@ test("local observation refreshes retain, replace, and explicitly clear the repo
   assert.throws(() => mergeLocal(original, {...snapshot, benchmarkObservations: {}}), /Benchmark observations/);
 });
 
-test("Benchmarks renders report notes, expandable interview task lists, compact telemetry and fixed cohort denominators", async () => {
+test("three brief views separate progression, tasks, provenance and live cost telemetry", async () => {
   const {createServer} = await import("vite");
   const {createElement} = await import("react");
   const {renderToStaticMarkup} = await import("react-dom/server");
@@ -152,34 +180,105 @@ test("Benchmarks renders report notes, expandable interview task lists, compact 
     assert(telemetry && !telemetry.standby);
     const html = renderToStaticMarkup(createElement(Benchmarks, {
       book: parseFeed({...book, benchmarkObservations: observationReport()}), edition: "test",
+      page: "progress",
       liveTelemetry: {telemetry, endpointConfigured: true, connected: true},
     }));
     assert.match(html, /data-benchmark-observations/);
-    assert.match(html, /Run <code>open21-example<\/code>/);
+    assert.equal((html.match(/data-benchmark-observations/g) ?? []).length, 1);
+    assert.doesNotMatch(html, /data-live-runner/);
+    assert.match(html, /data-milestone-ledger/);
+    assert.match(html, /Factory Loop/);
+    assert.match(html, /Harness Bundle/);
+    assert.match(html, /Loop \+ Harness changed/);
+    assert.match(html, /Canary F2.0/);
+    assert.match(html, /61.54%/);
+    assert.match(html, /8 Holdouts Sealed Untouched/);
     assert.match(html, /Measured 0.00% is not an unmeasured hold/);
-    assert.match(html, /Grouped score-blind interviews/);
-    assert.match(html, /<details[^>]*data-benchmark-task-list[^>]*><summary>Workbook verification \(2\)<\/summary>/);
-    assert.match(html, /data-live-view="compact"/);
-    assert.match(html, /data-live-view-toggle="compact" aria-pressed="true"/);
-    assert.match(html, /data-live-view-toggle="full" aria-pressed="false"/);
-    assert.match(html, /Dataset room types · File Rooms: 1 \/ 13.*MCP Rooms: 1 \/ 8 \(identical harness config on all tasks\)/);
-    assert.match(html, /uniform harness across all 21 tasks/);
-    assert.match(html, /title="Official PLE dataset static-file workspace \(13 open tasks\)\. Runs under the exact same harness, model, and effort as all 21 tasks\."/);
-    assert.match(html, /title="Official PLE dataset simulated app\/MCP workspace \(8 open tasks\)\. Runs under the exact same harness, model, and effort as all 21 tasks\."/);
-    assert.match(html, /data-live-sweep-cost[^>]*>~\$0.04 est\./);
-    assert.equal((html.match(/data-live-task-cost="true">Est\. Cost ~\$0.02/g) ?? []).length, 2);
-    assert.match(html, /data-benchmark-task-cost="true">—<\/td>/);
-    assert.doesNotMatch(html, />Standalone<|>Live MCP</);
-    const liveHeader = html.match(/<table class="bench-table live-lanes-table"><thead>(.*?)<\/thead>/)?.[1];
+    assert.match(html, /Score-Blind Takeaways/);
+    assert.match(html, /Workbook &amp; Deliverable Closure/);
+    assert.match(html, /Moderate \(score-blind\)/);
+    assert.match(html, /Cached formula values not evaluated/);
+    assert.match(html, /Explicit rounding precision on schedule totals/);
+    const live = renderToStaticMarkup(createElement(Benchmarks, {
+      book, edition: "test", page: "live", liveTelemetry: {telemetry, endpointConfigured: true, connected: true},
+    }));
+    assert.match(live, /data-live-view="compact"/);
+    assert.match(live, /data-live-view-toggle="compact" aria-pressed="true"/);
+    assert.match(live, /data-live-view-toggle="full" aria-pressed="false"/);
+    assert.match(live, /File Rooms: 1 \/ 13.*MCP Rooms: 1 \/ 8/);
+    assert.match(live, /Uniform Harness Across All 21 Tasks/);
+    assert.match(live, /data-live-sweep-cost[^>]*>\$0.04 est\./);
+    assert.equal((live.match(/data-live-task-cost="true">Est\. Cost ~\$0.02/g) ?? []).length, 2);
+    const matrix = renderToStaticMarkup(createElement(Benchmarks, {book, edition: "test", page: "tasks"}));
+    assert.equal((matrix.match(/data-benchmark-row=/g) ?? []).length, 21);
+    assert.equal((matrix.match(/data-benchmark-task-cost=/g) ?? []).length, 21);
+    assert.equal((matrix.match(/<details/g) ?? []).length, 1);
+    assert.match(matrix, /Historical Pre-F2.0 Attempt Inventory \(53 records\)/);
+    assert.match(matrix, /8 Sealed Holdouts/);
+    assert.doesNotMatch(matrix, /data-stage-card|data-live-runner|data-benchmark-observations/);
+    const liveHeader = live.match(/<table class="bench-table live-lanes-table"><thead>(.*?)<\/thead>/)?.[1];
     assert(liveHeader);
-    assert.equal((liveHeader.match(/<th /g) ?? []).length, 5);
+    assert.equal((liveHeader.match(/<th(?: |>)/g) ?? []).length, 5);
     const absent = renderToStaticMarkup(createElement(Benchmarks, {
       book: parseFeed({...book, benchmarkObservations: null}), edition: "test",
     }));
-    assert.match(absent, /No reviewed benchmark_observations.json report/);
+    assert.match(absent, /No completed Open-21 report yet/);
+    assert.match(absent, /authority precedence/);
   } finally {
     await server.close();
   }
+});
+
+test("run provenance distinguishes loop changes, preserves candidate pins and records the verified canary", () => {
+  const trends = computeScoreTrends(book);
+  const canary = trends.milestones.find(point => point.code === "Canary F2.0");
+  assert.equal(canary.beforeMean, 0.1154);
+  assert.equal(canary.afterMean, 0.6154);
+  assert.equal(canary.deltaMean, 0.5);
+  assert.equal(canary.estCostUsd, 6.08);
+  assert.equal(canary.timestamp, "2026-12-15T17:09:00Z");
+  assert.equal(canary.deltaType, "Loop + Harness changed");
+  assert.match(trends.anchorProbes[2].factoryLoop, /Hermes-Harbor-v1/);
+  assert.equal(trends.milestones[2].deltaType, "Harness-only delta");
+  assert.match(trends.anchorProbes.at(-1).harnessBundle.label, /H13-ZeroProse \(-72.8% static prose\)/);
+  const source = structuredClone(book.activity.find(run => run.kind === "anchor" && run.state === "completed"));
+  source.id = "activity-1234567890abcdef";
+  source.kind = "open";
+  source.at = "2026-12-15T19:00:00Z";
+  source.factoryLoop = "Open21-AB-v3 · altered replay";
+  source.harnessBundle = {label: "FreeHand F2.0", commit: "abcdef0", image: "serve:abcdef", packs: ["Different pack"]};
+  source.modelConfig = {model: "Pinned model", solveEffort: "high", fixEffort: "medium"};
+  const changed = computeScoreTrends({...book, activity: [source]});
+  const actual = changed.open21Sweeps.find(point => point.id === source.id);
+  assert.equal(actual.code, "F2.0", "F2.0 must not be relabelled as F1.0 just because it is the first completed sweep");
+  assert.deepEqual(actual.harnessBundle, source.harnessBundle);
+  assert.deepEqual(actual.modelConfig, source.modelConfig);
+  assert.equal(actual.factoryLoop, source.factoryLoop);
+  assert.equal(actual.beforeMean, null, "Candidate/control scores cannot masquerade as snapshot A/AB");
+  const merged = mergeActivity([source], [{...source, harnessBundle: undefined}].map(run => {
+    delete run.harnessBundle; delete run.factoryLoop; delete run.modelConfig; return run;
+  }));
+  assert.deepEqual(merged[0].harnessBundle, source.harnessBundle);
+  assert.throws(() => validateActivity([{...source, harnessBundle: {...source.harnessBundle, image: book.rings.sealedHoldout[0]}}], book.rings), /provenance/);
+  for (const point of [...trends.anchorProbes, ...trends.open21Sweeps, ...trends.milestones]) {
+    assert(point.factoryLoop && point.harnessBundle.label && point.harnessBundle.commit && point.harnessBundle.image);
+    assert(point.modelConfig.model && Array.isArray(point.harnessBundle.packs));
+  }
+});
+
+test("live provenance accepts explicit bundle changes and supplies backward-compatible F2.0 defaults", () => {
+  const base = {
+    schema_version: 1, status: "running", captured_at_utc: "2026-12-15T18:00:00Z", lanes: [], totals: {},
+    model_name: "test-model", solve_effort: "high", fix_effort: "medium",
+  };
+  const fallback = validateLiveTelemetryPayload(base);
+  assert.equal(fallback.factory_loop, "Open21-AB-v2 · Dual-Snapshot A→A+B · 14-Lane LPT");
+  assert.deepEqual(fallback.harness_bundle, {name: "freehand-opus-candidate-f20", commit: "1968399", image: "plebench-serve:481fd8f9dde4213c"});
+  const explicit = validateLiveTelemetryPayload({...base, factory_loop: "Different loop",
+    harness_bundle: {name: "Different harness", commit: "abc1234", image: "serve:new"}});
+  assert.equal(explicit.factoryLoop, "Different loop");
+  assert.deepEqual(explicit.harnessBundle, {label: "Different harness", commit: "abc1234", image: "serve:new", packs: []});
+  assert.deepEqual(explicit.modelConfig, {model: "test-model", solveEffort: "high", fixEffort: "medium"});
 });
 
 test("the complete development register and highlighted signals are grounded in the inventory", () => {

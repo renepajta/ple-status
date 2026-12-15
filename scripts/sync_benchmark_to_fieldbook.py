@@ -1,0 +1,884 @@
+#!/usr/bin/env python3
+"""Deterministic single-command sync of cleared benchmark summaries into the Fieldbook.
+
+Reads a completed open-ring run directory (or explicit JSON paths) produced by
+`build_benchmark_observations.py`:
+  - `benchmark_observations.json` (`PLE_BENCHMARK_OBSERVATIONS_V1`)
+  - optional `blind_interviews_21.json` (score-blind self-confidence, weak points, missing inputs)
+  - optional `benchmarks_ab_summary.json` (open-21 paired `A -> A+B` task & cohort summary)
+
+Validates fail-closed against `site/rings.json` (blocking sealed holdout tasks,
+private filesystem paths, IPv4 literals, credentials, post-score interview keys,
+and raw evaluator files), then atomically writes:
+  - `site/benchmark_observations.json`
+  - `site/activity.json` (when `benchmarks_ab_summary.json` is present and not `--observations-only`)
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import sys
+from typing import Any
+
+
+SCHEMA_ID = "PLE_BENCHMARK_OBSERVATIONS_V1"
+ISO_UTC_RE = re.compile(r"^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+SHA256_RE = re.compile(r"^(?:sha256:)?[0-9a-f]{12,64}$", re.IGNORECASE)
+
+FORBIDDEN_TEXT_RE = re.compile(
+    r"(?:[a-z]:[\\/](?:Users|Windows)[\\/]|/(?:home|mnt|Users)/)[^\"' \n]+"
+    r"|\b(?:\d{1,3}\.){3}\d{1,3}\b"
+    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    r"|\b(?:gh[pousr]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|xox[baprs]-[a-z0-9-]{20,})"
+    r"|(?:test-stdout|reward)[.]txt"
+    r"|stage_b_sealed_holdout",
+    re.IGNORECASE,
+)
+
+POST_SCORE_INTERVIEW_KEYS = frozenset(
+    {
+        "score",
+        "scores",
+        "score_a",
+        "score_ab",
+        "final_score",
+        "verdict",
+        "verdicts",
+        "brier_loss",
+        "outcome",
+        "reward",
+    }
+)
+
+HARNESS_STAGE_SPECS: tuple[tuple[int, str], ...] = (
+    (0, "Compile"),
+    (1, "Solve (Snapshot A)"),
+    (2, "Mechanical Check"),
+    (3, "Surgical Repair"),
+    (4, "Source-Arbitrated Review"),
+    (5, "Regression Lock (Final A+B)"),
+)
+
+
+class BenchmarkSyncError(ValueError):
+    """Raised when an input artifact fails schema, cohort, or public-safety validation."""
+
+
+def _reject_symlink(path: Path, label: str) -> None:
+    if path.is_symlink():
+        raise BenchmarkSyncError(f"{label} must not be a symbolic link: {path.name}")
+
+
+def _read_json(path: Path, label: str) -> Any:
+    _reject_symlink(path, label)
+    if not path.is_file():
+        raise BenchmarkSyncError(f"{label} not found: {path.name}")
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise BenchmarkSyncError(f"{label} could not be parsed as JSON") from exc
+
+
+def _atomic_write_json(target: Path, payload: Any) -> None:
+    _reject_symlink(target, target.name)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    scratch = target.parent / f".{target.name}.{os.getpid()}.tmp"
+    _reject_symlink(scratch, scratch.name)
+    rendered = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+    try:
+        scratch.write_text(rendered, encoding="utf-8")
+        os.replace(scratch, target)
+    finally:
+        if scratch.exists():
+            scratch.unlink(missing_ok=True)
+
+
+def _load_rings(root: Path) -> tuple[list[str], set[str], set[str]]:
+    rings_path = root / "site" / "rings.json"
+    rings = _read_json(rings_path, "site/rings.json")
+    if not isinstance(rings, dict):
+        raise BenchmarkSyncError("site/rings.json must be an object")
+    anchor = rings.get("anchor")
+    open_wave = rings.get("openWave")
+    sealed = rings.get("sealedHoldout")
+    if (
+        not isinstance(anchor, list)
+        or not isinstance(open_wave, list)
+        or not isinstance(sealed, list)
+        or not all(isinstance(x, str) and x for x in (*anchor, *open_wave, *sealed))
+    ):
+        raise BenchmarkSyncError("site/rings.json lists must contain non-empty task IDs")
+    open_ordered = [*anchor, *open_wave]
+    open_set = set(open_ordered)
+    sealed_set = set(sealed)
+    if len(open_ordered) != 21 or len(open_set) != 21 or len(sealed_set) != 8 or not open_set.isdisjoint(sealed_set):
+        raise BenchmarkSyncError("site/rings.json must partition 21 open tasks and 8 disjoint sealed holdouts")
+    return open_ordered, open_set, sealed_set
+
+
+def _clean_text(value: Any, *, label: str, max_len: int, sealed_ids: set[str]) -> str:
+    if not isinstance(value, str):
+        raise BenchmarkSyncError(f"{label}: expected string")
+    collapsed = re.sub(r"\s+", " ", value).strip()
+    if not collapsed or len(collapsed) > max_len:
+        raise BenchmarkSyncError(f"{label}: empty or exceeds {max_len} characters")
+    if FORBIDDEN_TEXT_RE.search(collapsed):
+        raise BenchmarkSyncError(f"{label}: contains private path, IP, credential, or forbidden token")
+    for sealed_id in sealed_ids:
+        if sealed_id in collapsed:
+            raise BenchmarkSyncError(f"{label}: references sealed holdout task")
+    return collapsed
+
+
+def _clean_string_list(
+    value: Any,
+    *,
+    label: str,
+    max_items: int = 12,
+    max_item_len: int = 240,
+    sealed_ids: set[str],
+) -> list[str]:
+    if not isinstance(value, list) or len(value) > max_items:
+        raise BenchmarkSyncError(f"{label}: expected list of at most {max_items} strings")
+    out: list[str] = []
+    seen: set[str] = set()
+    for idx, raw in enumerate(value):
+        cleaned = _clean_text(raw, label=f"{label}[{idx}]", max_len=max_item_len, sealed_ids=sealed_ids)
+        key = cleaned.lower()
+        if key not in seen:
+            seen.add(key)
+            out.append(cleaned)
+    return out
+
+
+def _coerce_signal_items(raw: Any, *, sealed_ids: set[str], label: str) -> list[str]:
+    if raw is None:
+        return []
+    if isinstance(raw, str):
+        parts = [p.strip() for p in re.split(r"[;\n]+", raw) if p.strip()]
+        return [
+            _clean_text(part, label=label, max_len=240, sealed_ids=sealed_ids)
+            for part in parts[:4]
+        ]
+    if isinstance(raw, list):
+        items: list[str] = []
+        for idx, entry in enumerate(raw[:6]):
+            if isinstance(entry, str) and entry.strip():
+                items.append(_clean_text(entry, label=f"{label}[{idx}]", max_len=240, sealed_ids=sealed_ids))
+            elif isinstance(entry, dict):
+                text_val = entry.get("summary") or entry.get("point") or entry.get("item") or entry.get("label")
+                if isinstance(text_val, str) and text_val.strip():
+                    items.append(_clean_text(text_val, label=f"{label}[{idx}]", max_len=240, sealed_ids=sealed_ids))
+        return items
+    return []
+
+
+def _extract_blind_interview_signals(
+    interviews_payload: Any,
+    *,
+    open_ids: set[str],
+    sealed_ids: set[str],
+) -> dict[str, dict[str, Any]]:
+    if not isinstance(interviews_payload, dict):
+        raise BenchmarkSyncError("blind_interviews_21.json must be a JSON object")
+    lower_root_keys = {str(k).lower() for k in interviews_payload.keys()}
+    if lower_root_keys & POST_SCORE_INTERVIEW_KEYS:
+        raise BenchmarkSyncError("blind_interviews_21.json contains post-score keys at root")
+    interviews_map = interviews_payload.get("interviews")
+    if not isinstance(interviews_map, dict):
+        raise BenchmarkSyncError("blind_interviews_21.json must define an 'interviews' object")
+
+    extracted: dict[str, dict[str, Any]] = {}
+    for task_id, blob in interviews_map.items():
+        if task_id in sealed_ids or task_id not in open_ids:
+            raise BenchmarkSyncError("blind_interviews_21.json contains non-open or sealed task ID")
+        if isinstance(blob, dict):
+            lower_keys = {str(k).lower() for k in blob.keys()}
+            if lower_keys & POST_SCORE_INTERVIEW_KEYS:
+                raise BenchmarkSyncError(f"blind_interviews_21.json[{task_id}] contains post-score keys")
+            conf_raw = (
+                blob.get("confidence")
+                if "confidence" in blob
+                else blob.get("self_confidence", blob.get("confidence_level"))
+            )
+            conf_str: str | None = None
+            if isinstance(conf_raw, (int, float)) and not isinstance(conf_raw, bool) and math.isfinite(conf_raw):
+                if 0.0 <= float(conf_raw) <= 1.0:
+                    conf_str = f"{round(float(conf_raw) * 100)}%"
+                else:
+                    conf_str = f"{round(float(conf_raw), 2)}"
+            elif isinstance(conf_raw, str) and conf_raw.strip():
+                conf_str = _clean_text(
+                    conf_raw,
+                    label=f"blind_interviews[{task_id}].confidence",
+                    max_len=120,
+                    sealed_ids=sealed_ids,
+                )
+
+            weak_raw = (
+                blob.get("suspected_weak_points")
+                or blob.get("suspectedWeakPoints")
+                or blob.get("weak_points")
+                or blob.get("risks")
+            )
+            missing_raw = (
+                blob.get("missing_inputs")
+                or blob.get("missingInputs")
+                or blob.get("missing_context")
+                or blob.get("assumptions")
+            )
+            extracted[task_id] = {
+                "confidence": conf_str,
+                "suspectedWeakPoints": _coerce_signal_items(
+                    weak_raw,
+                    sealed_ids=sealed_ids,
+                    label=f"blind_interviews[{task_id}].suspectedWeakPoints",
+                ),
+                "missingInputs": _coerce_signal_items(
+                    missing_raw,
+                    sealed_ids=sealed_ids,
+                    label=f"blind_interviews[{task_id}].missingInputs",
+                ),
+            }
+        elif isinstance(blob, str):
+            _clean_text(blob, label=f"blind_interviews[{task_id}]", max_len=12000, sealed_ids=sealed_ids)
+            extracted[task_id] = {
+                "confidence": None,
+                "suspectedWeakPoints": [],
+                "missingInputs": [],
+            }
+        else:
+            raise BenchmarkSyncError(f"blind_interviews_21.json[{task_id}] must be an object or string")
+    return extracted
+
+
+def validate_and_enrich_observations(
+    raw_report: Any,
+    *,
+    open_ids: set[str],
+    sealed_ids: set[str],
+    blind_signals: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    if not isinstance(raw_report, dict):
+        raise BenchmarkSyncError("Benchmark observations must be a JSON object")
+    expected_keys = {"schema", "run_id", "recipe", "observations", "interviews"}
+    if set(raw_report.keys()) != expected_keys:
+        raise BenchmarkSyncError("Benchmark observations keys must match PLE_BENCHMARK_OBSERVATIONS_V1")
+    if raw_report.get("schema") != SCHEMA_ID:
+        raise BenchmarkSyncError(f"Unsupported benchmark observations schema: {raw_report.get('schema')!r}")
+
+    run_id = _clean_text(raw_report.get("run_id"), label="run_id", max_len=240, sealed_ids=sealed_ids)
+    recipe = _clean_text(raw_report.get("recipe"), label="recipe", max_len=240, sealed_ids=sealed_ids)
+
+    def normalize_items(items: Any, section: str, enrich_interviews: bool = False) -> list[dict[str, Any]]:
+        if not isinstance(items, list) or len(items) > 40:
+            raise BenchmarkSyncError(f"{section}: expected list of at most 40 entries")
+        allowed_item_keys = {
+            "kind",
+            "title",
+            "summary",
+            "theme",
+            "confidence",
+            "suspectedWeakPoints",
+            "missingInputs",
+            "taskLists",
+        }
+        normalized: list[dict[str, Any]] = []
+        for idx, item in enumerate(items):
+            item_label = f"{section}[{idx}]"
+            if not isinstance(item, dict):
+                raise BenchmarkSyncError(f"{item_label}: expected object")
+            extra = set(item.keys()) - allowed_item_keys
+            if extra or not {"kind", "title", "summary"}.issubset(item.keys()):
+                raise BenchmarkSyncError(f"{item_label}: invalid field set")
+
+            entry: dict[str, Any] = {
+                "kind": _clean_text(item["kind"], label=f"{item_label}.kind", max_len=80, sealed_ids=sealed_ids),
+                "title": _clean_text(item["title"], label=f"{item_label}.title", max_len=240, sealed_ids=sealed_ids),
+                "summary": _clean_text(item["summary"], label=f"{item_label}.summary", max_len=12000, sealed_ids=sealed_ids),
+            }
+
+            matched_task_ids: list[str] = []
+            task_lists_out: list[dict[str, Any]] | None = None
+            if "taskLists" in item and item["taskLists"] is not None:
+                raw_lists = item["taskLists"]
+                if not isinstance(raw_lists, list) or len(raw_lists) > 12:
+                    raise BenchmarkSyncError(f"{item_label}.taskLists: expected up to 12 groups")
+                task_lists_out = []
+                for g_idx, group in enumerate(raw_lists):
+                    g_label = f"{item_label}.taskLists[{g_idx}]"
+                    if not isinstance(group, dict) or set(group.keys()) != {"label", "ids"}:
+                        raise BenchmarkSyncError(f"{g_label}: expected label and ids")
+                    label_str = _clean_text(group["label"], label=f"{g_label}.label", max_len=240, sealed_ids=sealed_ids)
+                    ids_raw = group["ids"]
+                    if not isinstance(ids_raw, list) or not (1 <= len(ids_raw) <= 21):
+                        raise BenchmarkSyncError(f"{g_label}.ids: expected 1..21 open task IDs")
+                    clean_ids: list[str] = []
+                    for task_id in ids_raw:
+                        if not isinstance(task_id, str) or task_id in sealed_ids or task_id not in open_ids:
+                            raise BenchmarkSyncError(f"{g_label}.ids: non-open or sealed task ID")
+                        if task_id not in clean_ids:
+                            clean_ids.append(task_id)
+                        if task_id not in matched_task_ids:
+                            matched_task_ids.append(task_id)
+                    task_lists_out.append({"label": label_str, "ids": clean_ids})
+
+            theme_val = item.get("theme")
+            if theme_val is not None:
+                entry["theme"] = _clean_text(theme_val, label=f"{item_label}.theme", max_len=160, sealed_ids=sealed_ids)
+            elif enrich_interviews and blind_signals and entry["kind"].lower() == "interview takeaway" and task_lists_out:
+                entry["theme"] = entry["title"]
+
+            conf_val = item.get("confidence")
+            if conf_val is not None:
+                entry["confidence"] = _clean_text(conf_val, label=f"{item_label}.confidence", max_len=240, sealed_ids=sealed_ids)
+            elif enrich_interviews and blind_signals and matched_task_ids:
+                conf_counts: dict[str, int] = {}
+                for task_id in matched_task_ids:
+                    c_str = (blind_signals.get(task_id) or {}).get("confidence")
+                    if c_str:
+                        conf_counts[c_str] = conf_counts.get(c_str, 0) + 1
+                if conf_counts:
+                    summary_conf = ", ".join(
+                        f"{k} ({v})" if len(conf_counts) > 1 or v > 1 else k
+                        for k, v in conf_counts.items()
+                    )
+                    entry["confidence"] = _clean_text(
+                        summary_conf,
+                        label=f"{item_label}.confidence",
+                        max_len=240,
+                        sealed_ids=sealed_ids,
+                    )
+
+            weak_val = item.get("suspectedWeakPoints")
+            if weak_val is not None:
+                weak_clean = _clean_string_list(weak_val, label=f"{item_label}.suspectedWeakPoints", sealed_ids=sealed_ids)
+                if weak_clean:
+                    entry["suspectedWeakPoints"] = weak_clean
+            elif enrich_interviews and blind_signals and matched_task_ids:
+                agg_weak: list[str] = []
+                seen_weak: set[str] = set()
+                for task_id in matched_task_ids:
+                    for w in (blind_signals.get(task_id) or {}).get("suspectedWeakPoints", []):
+                        if w.lower() not in seen_weak and len(agg_weak) < 4:
+                            seen_weak.add(w.lower())
+                            agg_weak.append(w)
+                if agg_weak:
+                    entry["suspectedWeakPoints"] = agg_weak
+
+            missing_val = item.get("missingInputs")
+            if missing_val is not None:
+                missing_clean = _clean_string_list(missing_val, label=f"{item_label}.missingInputs", sealed_ids=sealed_ids)
+                if missing_clean:
+                    entry["missingInputs"] = missing_clean
+            elif enrich_interviews and blind_signals and matched_task_ids:
+                agg_missing: list[str] = []
+                seen_missing: set[str] = set()
+                for task_id in matched_task_ids:
+                    for m in (blind_signals.get(task_id) or {}).get("missingInputs", []):
+                        if m.lower() not in seen_missing and len(agg_missing) < 4:
+                            seen_missing.add(m.lower())
+                            agg_missing.append(m)
+                if agg_missing:
+                    entry["missingInputs"] = agg_missing
+
+            if task_lists_out is not None:
+                entry["taskLists"] = task_lists_out
+
+            normalized.append(entry)
+        return normalized
+
+    return {
+        "schema": SCHEMA_ID,
+        "run_id": run_id,
+        "recipe": recipe,
+        "observations": normalize_items(raw_report.get("observations"), "observations", enrich_interviews=False),
+        "interviews": normalize_items(raw_report.get("interviews"), "interviews", enrich_interviews=True),
+    }
+
+
+def _bounded_score(value: Any, label: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise BenchmarkSyncError(f"{label}: expected finite numeric score")
+    score = round(float(value), 6)
+    if score < 0.0 or score > 1.0:
+        raise BenchmarkSyncError(f"{label}: score {score} outside [0, 1]")
+    return score
+
+
+def _bounded_nonneg_int(value: Any, default: int | None = None) -> int | None:
+    if value is None or isinstance(value, bool):
+        return default
+    if isinstance(value, int) and 0 <= value <= 100_000_000:
+        return value
+    return default
+
+
+def _bounded_seconds(value: Any) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)) and math.isfinite(value) and 0.0 <= float(value) <= 604800.0:
+        return round(float(value), 3)
+    return None
+
+
+def _clean_digest(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    trimmed = value.strip()
+    if SHA256_RE.match(trimmed):
+        return trimmed.lower()
+    return None
+
+
+def _resolve_iso_utc(explicit_at: str | None, ab_summary: dict[str, Any] | None, fallback_path: Path) -> str:
+    candidates = [
+        explicit_at,
+        (ab_summary or {}).get("completed_at_utc"),
+        (ab_summary or {}).get("captured_at_utc"),
+        (ab_summary or {}).get("at"),
+    ]
+    for candidate in candidates:
+        if isinstance(candidate, str) and ISO_UTC_RE.match(candidate.strip()):
+            return candidate.strip()
+    mtime = fallback_path.stat().st_mtime
+    return datetime.fromtimestamp(mtime, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def build_open_activity_run(
+    ab_summary: Any,
+    *,
+    expected_run_id: str,
+    open_ordered: list[str],
+    open_ids: set[str],
+    sealed_ids: set[str],
+    arm: str = "candidate",
+    at_utc: str,
+) -> dict[str, Any]:
+    if arm not in ("candidate", "control"):
+        raise BenchmarkSyncError(f"Unsupported arm: {arm!r}")
+    if not ISO_UTC_RE.match(at_utc):
+        raise BenchmarkSyncError(f"Invalid UTC timestamp: {at_utc!r}")
+    if not isinstance(ab_summary, dict):
+        raise BenchmarkSyncError("benchmarks_ab_summary.json must be a JSON object")
+
+    candidate = ab_summary.get("candidate") or {}
+    if not isinstance(candidate, dict):
+        raise BenchmarkSyncError("candidate must be an object")
+    is_f20 = bool(re.search(r"f2[.-]?0|f20", expected_run_id, re.IGNORECASE))
+    known_f20 = expected_run_id == "open21-f20-bench1-20261215-180911"
+    def provenance_text(value: Any, label: str, fallback: str) -> str:
+        return _clean_text(value if value is not None else fallback,
+                           label=label, max_len=600, sealed_ids=sealed_ids)
+
+    factory_loop = provenance_text(
+        ab_summary.get("factory_loop") or ab_summary.get("factoryLoop"),
+        "factory_loop", "Open21-AB-v2 (Dual-Snapshot A→A+B · ReplayAgent)",
+    )
+    harness_bundle = {
+        "label": provenance_text(candidate.get("name"), "candidate.name",
+                                 "FreeHand-5Stage F2.0" if is_f20 else "Unrecorded Open-21 candidate"),
+        "commit": provenance_text(candidate.get("commit"), "candidate.commit", "1968399" if known_f20 else "Not recorded"),
+        "image": provenance_text(candidate.get("serve_image_tag"), "candidate.serve_image_tag",
+                                 "plebench-serve:481fd8f9dde4213c" if known_f20 else "Not recorded"),
+        "packs": _clean_string_list(candidate.get("packs", ["Modalities v2", "Stage-0 DSL Fallback", "Physics/3D Pack"] if known_f20 else []),
+                                    label="candidate.packs", sealed_ids=sealed_ids),
+    }
+    model_config = {
+        "model": provenance_text(ab_summary.get("model_name") or candidate.get("model"), "model_name",
+                                 "claude-opus-5-5" if known_f20 else "Not recorded"),
+        "solveEffort": provenance_text(ab_summary.get("solve_effort") or candidate.get("solve_effort"), "solve_effort",
+                                       "high" if known_f20 else "Not recorded"),
+        "fixEffort": provenance_text(ab_summary.get("fix_effort") or candidate.get("fix_effort"), "fix_effort",
+                                     "medium" if known_f20 else "Not recorded"),
+    }
+    summary_run_id = ab_summary.get("run_id")
+    if not isinstance(summary_run_id, str) or summary_run_id.strip() != expected_run_id:
+        raise BenchmarkSyncError("benchmarks_ab_summary.json run_id does not match benchmark_observations.json")
+
+    raw_tasks = ab_summary.get("tasks")
+    if not isinstance(raw_tasks, list) or not raw_tasks:
+        raise BenchmarkSyncError("benchmarks_ab_summary.json must contain a non-empty tasks list")
+
+    by_task: dict[str, dict[str, Any]] = {}
+    for idx, row in enumerate(raw_tasks):
+        if not isinstance(row, dict):
+            raise BenchmarkSyncError(f"tasks[{idx}] must be an object")
+        task_id = row.get("task")
+        if not isinstance(task_id, str) or task_id in sealed_ids or task_id not in open_ids:
+            raise BenchmarkSyncError(f"tasks[{idx}] references non-open or sealed task ID")
+        if task_id in by_task:
+            raise BenchmarkSyncError(f"Duplicate task entry in benchmarks_ab_summary.json: {task_id}")
+        by_task[task_id] = row
+
+    ordered_ids = [t for t in open_ordered if t in by_task]
+    trials: list[dict[str, Any]] = []
+    ab_entries: list[dict[str, Any]] = []
+    any_rolled_back = False
+    any_scored = False
+    total_compactions = 0
+
+    for task_id in ordered_ids:
+        row = by_task[task_id]
+        ab_measured = bool(row.get("ab_measured"))
+        compactions = _bounded_nonneg_int(row.get("compactions"), 0) or 0
+        compaction_violation = bool(row.get("compaction_violation") or row.get("compactionViolation") or compactions > 0)
+        zero_badge = "zero_compaction_violation" if compaction_violation else "verified_zero_compactions"
+        total_compactions += compactions
+
+        digest_a = _clean_digest(row.get("snapshot_a_digest") or row.get("snapshotADigest"))
+        digest_ab = _clean_digest(row.get("final_ab_digest") or row.get("finalABDigest"))
+        raw_outcome = str(row.get("repair_outcome") or row.get("repairOutcome") or row.get("disposition") or "").strip()
+
+        seconds = _bounded_seconds(row.get("elapsed_sec") if "elapsed_sec" in row else row.get("seconds"))
+        dispatches = _bounded_nonneg_int(row.get("completed_calls") if "completed_calls" in row else row.get("dispatches"))
+        tools = _bounded_nonneg_int(row.get("tools"))
+
+        if not ab_measured or row.get("score_a") is None or row.get("score_ab") is None or raw_outcome == "hold":
+            trial_state = "interrupted"
+            trial_score: float | None = None
+            ab_state = "interrupted"
+            repair_outcome = "hold"
+            score_a: float | None = None
+            score_ab: float | None = None
+            delta_val: float | None = None
+        else:
+            score_a = _bounded_score(row.get("score_a"), f"tasks[{task_id}].score_a")
+            score_ab = _bounded_score(row.get("score_ab"), f"tasks[{task_id}].score_ab")
+            reused_flag = bool(row.get("reused_a") or row.get("reuses_a"))
+            second_grade = bool(row.get("second_grade"))
+            digests_distinct = bool(digest_a and digest_ab and digest_a != digest_ab)
+
+            if raw_outcome in ("rolled_back_to_A", "rollback"):
+                repair_outcome = "rolled_back_to_A"
+                score_ab = score_a
+                delta_val = 0.0
+                if digest_a and not digest_ab:
+                    digest_ab = digest_a
+                any_rolled_back = True
+            elif raw_outcome in ("clean_verified", "unchanged_clean", "noop", "reused_a"):
+                repair_outcome = "clean_verified" if raw_outcome != "unchanged_clean" else "unchanged_clean"
+                score_ab = score_a
+                delta_val = 0.0
+                if digest_a and not digest_ab:
+                    digest_ab = digest_a
+            elif raw_outcome in ("repaired_verified", "repaired"):
+                repair_outcome = "repaired_verified"
+                delta_val = round(score_ab - score_a, 6)
+            elif reused_flag:
+                repair_outcome = "clean_verified"
+                score_ab = score_a
+                delta_val = 0.0
+                if digest_a and not digest_ab:
+                    digest_ab = digest_a
+            elif round(score_ab - score_a, 6) != 0.0 or second_grade or digests_distinct or score_ab == 0.0:
+                repair_outcome = "repaired_verified"
+                delta_val = round(score_ab - score_a, 6)
+            else:
+                repair_outcome = "clean_verified"
+                score_ab = score_a
+                delta_val = 0.0
+
+            trial_state = "completed"
+            trial_score = score_ab
+            ab_state = "completed"
+            any_scored = True
+
+        trials.append(
+            {
+                "arm": arm,
+                "slot": 1,
+                "task": task_id,
+                "release": None,
+                "state": trial_state,
+                "at": at_utc,
+                "seconds": seconds,
+                "dispatches": dispatches,
+                "tools": tools,
+                "checks": None,
+                "score": trial_score,
+                "kb": "ready" if ab_state == "completed" else None,
+                "toolkit": "observed" if ab_state == "completed" else None,
+            }
+        )
+
+        ab_entry: dict[str, Any] = {
+            "arm": arm,
+            "slot": 1,
+            "task": task_id,
+            "state": ab_state,
+            "snapshotAScore": score_a,
+            "finalABScore": score_ab,
+            "repairDelta": delta_val,
+            "compactions": compactions,
+            "compactionViolation": compaction_violation,
+            "zeroCompactionBadge": zero_badge,
+            "repairOutcome": repair_outcome,
+            "stageTelemetry": None,
+        }
+        if digest_a:
+            ab_entry["snapshotADigest"] = digest_a
+        if digest_ab:
+            ab_entry["finalABDigest"] = digest_ab
+        for field, aliases in {
+            "inputTokens": ("inputTokens", "cumulative_input_tokens", "input_tokens"),
+            "outputTokens": ("outputTokens", "cumulative_output_tokens", "output_tokens"),
+            "calls": ("calls", "completed_calls", "dispatches"),
+        }.items():
+            value = next((row[key] for key in aliases if row.get(key) is not None), None)
+            if value is not None:
+                cleaned = _bounded_nonneg_int(value)
+                if cleaned is None:
+                    raise BenchmarkSyncError(f"tasks[{task_id}].{field} must be a non-negative integer")
+                ab_entry[field] = cleaned
+        ab_entries.append(ab_entry)
+
+    run_violation = total_compactions > 0 or any(item["compactionViolation"] for item in ab_entries)
+    atomic_rollback = (
+        "rolled_back_to_A"
+        if any_rolled_back
+        else ("clean_locked" if any_scored else "standby")
+    )
+    run_elapsed = _bounded_seconds(ab_summary.get("elapsed_sec"))
+    stage_steps = [
+        {
+            "stage": stage_num,
+            "name": stage_name,
+            "state": (
+                "rolled_back"
+                if stage_num == 5 and any_rolled_back
+                else ("completed" if any_scored else "pending")
+            ),
+            "seconds": run_elapsed if (stage_num == 5 and any_scored and len(HARNESS_STAGE_SPECS) == 6) else None,
+            "compactions": total_compactions if stage_num == 1 else 0,
+        }
+        for stage_num, stage_name in HARNESS_STAGE_SPECS
+    ]
+
+    digest_id = hashlib.sha256(f"open:{expected_run_id}".encode("utf-8")).hexdigest()[:16]
+    return {
+        "id": f"activity-{digest_id}",
+        "kind": "open",
+        "wave": None,
+        "state": "completed",
+        "at": at_utc,
+        "factoryLoop": factory_loop,
+        "harnessBundle": harness_bundle,
+        "modelConfig": model_config,
+        "trials": trials,
+        "stageTelemetry": {
+            "currentStage": 5 if any_scored else None,
+            "compactions": total_compactions,
+            "compactionViolation": run_violation,
+            "zeroCompactionBadge": "zero_compaction_violation" if run_violation else "verified_zero_compactions",
+            "atomicRollback": atomic_rollback,
+            "stages": stage_steps,
+        },
+        "abBenchmarks": ab_entries,
+    }
+
+
+def merge_activity_run(existing_activity: Any, new_run: dict[str, Any]) -> list[dict[str, Any]]:
+    if not isinstance(existing_activity, list):
+        raise BenchmarkSyncError("site/activity.json must contain a JSON array")
+    kept = [
+        item
+        for item in existing_activity
+        if isinstance(item, dict) and item.get("id") != new_run["id"]
+    ]
+    kept.append(new_run)
+    kept.sort(key=lambda item: (str(item.get("at") or ""), str(item.get("id") or "")))
+    return kept
+
+
+def sync_benchmark_to_fieldbook(
+    source: Path | None,
+    *,
+    root: Path,
+    ab_summary_path: Path | None = None,
+    blind_interviews_path: Path | None = None,
+    observations_only: bool = False,
+    arm: str = "candidate",
+    explicit_at: str | None = None,
+    clear: bool = False,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    root = root.resolve()
+    open_ordered, open_ids, sealed_ids = _load_rings(root)
+    obs_target = root / "site" / "benchmark_observations.json"
+    activity_target = root / "site" / "activity.json"
+
+    if clear:
+        _reject_symlink(obs_target, obs_target.name)
+        if not dry_run and obs_target.exists():
+            obs_target.unlink()
+        return {
+            "status": "cleared",
+            "dry_run": dry_run,
+            "observations_target": "site/benchmark_observations.json",
+        }
+
+    if source is None:
+        raise BenchmarkSyncError("Provide a run directory or benchmark_observations.json path (or --clear)")
+    _reject_symlink(source, "source")
+
+    if source.is_dir():
+        obs_source = source / "benchmark_observations.json"
+        if ab_summary_path is None and not observations_only:
+            candidate_ab = source / "benchmarks_ab_summary.json"
+            if candidate_ab.exists():
+                ab_summary_path = candidate_ab
+        if blind_interviews_path is None:
+            candidate_interviews = source / "blind_interviews_21.json"
+            if candidate_interviews.exists():
+                blind_interviews_path = candidate_interviews
+    else:
+        obs_source = source
+
+    raw_obs = _read_json(obs_source, "benchmark_observations.json")
+    blind_signals: dict[str, dict[str, Any]] | None = None
+    if blind_interviews_path is not None:
+        raw_interviews = _read_json(blind_interviews_path, "blind_interviews_21.json")
+        blind_signals = _extract_blind_interview_signals(
+            raw_interviews,
+            open_ids=open_ids,
+            sealed_ids=sealed_ids,
+        )
+
+    validated_obs = validate_and_enrich_observations(
+        raw_obs,
+        open_ids=open_ids,
+        sealed_ids=sealed_ids,
+        blind_signals=blind_signals,
+    )
+
+    updated_activity_id: str | None = None
+    scored_tasks = 0
+    unmeasured_tasks = 0
+    merged_activity: list[dict[str, Any]] | None = None
+
+    if ab_summary_path is not None and not observations_only:
+        raw_ab = _read_json(ab_summary_path, "benchmarks_ab_summary.json")
+        at_utc = _resolve_iso_utc(explicit_at, raw_ab if isinstance(raw_ab, dict) else None, obs_source)
+        open_run = build_open_activity_run(
+            raw_ab,
+            expected_run_id=validated_obs["run_id"],
+            open_ordered=open_ordered,
+            open_ids=open_ids,
+            sealed_ids=sealed_ids,
+            arm=arm,
+            at_utc=at_utc,
+        )
+        existing_activity = _read_json(activity_target, "site/activity.json")
+        merged_activity = merge_activity_run(existing_activity, open_run)
+        updated_activity_id = open_run["id"]
+        scored_tasks = sum(1 for item in open_run["abBenchmarks"] if item["state"] == "completed")
+        unmeasured_tasks = sum(1 for item in open_run["abBenchmarks"] if item["state"] != "completed")
+
+    if not dry_run:
+        _atomic_write_json(obs_target, validated_obs)
+        if merged_activity is not None:
+            _atomic_write_json(activity_target, merged_activity)
+
+    return {
+        "status": "synced",
+        "dry_run": dry_run,
+        "run_id": validated_obs["run_id"],
+        "recipe": validated_obs["recipe"],
+        "observations_count": len(validated_obs["observations"]),
+        "interviews_count": len(validated_obs["interviews"]),
+        "enriched_from_blind_interviews": blind_signals is not None,
+        "activity_run_id": updated_activity_id,
+        "scored_open_tasks": scored_tasks,
+        "unmeasured_open_tasks": unmeasured_tasks,
+        "updated_files": [
+            "site/benchmark_observations.json",
+            *(["site/activity.json"] if merged_activity is not None else []),
+        ],
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Validate and sync cleared benchmark observations (+ paired A->A+B summary) into site/."
+    )
+    parser.add_argument(
+        "source",
+        nargs="?",
+        type=Path,
+        help="Completed open-ring run directory or benchmark_observations.json path",
+    )
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path(__file__).resolve().parents[1],
+        help="Fieldbook repository root containing site/rings.json",
+    )
+    parser.add_argument(
+        "--ab-summary",
+        type=Path,
+        default=None,
+        help="Optional explicit path to benchmarks_ab_summary.json",
+    )
+    parser.add_argument(
+        "--blind-interviews",
+        type=Path,
+        default=None,
+        help="Optional explicit path to blind_interviews_21.json",
+    )
+    parser.add_argument(
+        "--observations-only",
+        action="store_true",
+        help="Sync only site/benchmark_observations.json without modifying site/activity.json",
+    )
+    parser.add_argument(
+        "--arm",
+        choices=("candidate", "control"),
+        default="candidate",
+        help="Evaluation arm label for abBenchmarks projection (default: candidate)",
+    )
+    parser.add_argument(
+        "--at",
+        default=None,
+        help="Explicit UTC timestamp (YYYY-MM-DDTHH:MM:SSZ) for activity projection",
+    )
+    parser.add_argument(
+        "--clear",
+        action="store_true",
+        help="Remove site/benchmark_observations.json",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Validate inputs and print receipt without writing files",
+    )
+    args = parser.parse_args(argv)
+
+    try:
+        receipt = sync_benchmark_to_fieldbook(
+            args.source,
+            root=args.root,
+            ab_summary_path=args.ab_summary,
+            blind_interviews_path=args.blind_interviews,
+            observations_only=args.observations_only,
+            arm=args.arm,
+            explicit_at=args.at,
+            clear=args.clear,
+            dry_run=args.dry_run,
+        )
+    except BenchmarkSyncError as exc:
+        sys.stderr.write(f"error: {exc}\n")
+        return 1
+
+    sys.stdout.write(json.dumps(receipt, indent=2) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -124,7 +124,24 @@ export function validateActivity(runs, rings) {
   if (!Array.isArray(runs) || runs.length > 1000) throw new Error("Invalid activity inventory");
   const seen = new Set();
   for (const run of runs) {
-    exactOptional(run, ["id", "kind", "wave", "state", "at", "trials"], ["abBenchmarks", "stageTelemetry"], "Activity run");
+    exactOptional(run, ["id", "kind", "wave", "state", "at", "trials"],
+      ["abBenchmarks", "stageTelemetry", "factoryLoop", "harnessBundle", "modelConfig"], "Activity run");
+    const publicText = value => typeof value === "string" && value.trim().length > 0 && value.length <= 600 &&
+      !/(?:\/(?:home|mnt|Users)\/|\b(?:\d{1,3}\.){3}\d{1,3}\b|-----BEGIN|gh[pousr]_|github_pat_|xox[baprs]-|stage_b_sealed_holdout|(?:test-stdout|reward)\.txt)/i.test(value) &&
+      !rings.sealedHoldout.some(id => value.includes(id));
+    if (Object.hasOwn(run, "factoryLoop") && !publicText(run.factoryLoop)) {
+      throw new Error("Invalid public Factory Loop provenance");
+    }
+    if (Object.hasOwn(run, "harnessBundle")) {
+      exact(run.harnessBundle, ["label", "commit", "image", "packs"], "Harness Bundle");
+      const {label, commit, image, packs} = run.harnessBundle;
+      if (![label, commit, image].every(publicText) || !Array.isArray(packs) ||
+          packs.length > 12 || !packs.every(publicText)) throw new Error("Invalid public Harness Bundle provenance");
+    }
+    if (Object.hasOwn(run, "modelConfig")) {
+      exact(run.modelConfig, ["model", "solveEffort", "fixEffort"], "Model config");
+      if (!Object.values(run.modelConfig).every(publicText)) throw new Error("Invalid public model provenance");
+    }
     const arena = run.kind === "arena";
     const tasks = run.kind === "wave"
       ? rings.openWave

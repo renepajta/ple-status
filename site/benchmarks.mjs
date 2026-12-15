@@ -64,6 +64,44 @@ const STANDALONE_SET = new Set(STANDALONE_OPEN_TASKS);
 
 export const LIVE_TELEMETRY_STALE_SEC = 180;
 
+export const CURRENT_PROVENANCE = {
+  factoryLoop: "Open21-AB-v2 · Dual-Snapshot A→A+B · ReplayAgent · 14-Lane LPT",
+  harnessBundle: {
+    label: "FreeHand-5Stage F2.0",
+    commit: "1968399",
+    image: "plebench-serve:481fd8f9dde4213c",
+    packs: ["Modalities v2", "Stage-0 DSL Fallback", "Physics/3D Pack"],
+  },
+  modelConfig: {model: "claude-opus-5-5", solveEffort: "high", fixEffort: "medium"},
+};
+
+export function runProvenance(run = {}, legacyLabel = null) {
+  if (legacyLabel) return {
+    factoryLoop: "Hermes-Harbor-v1 (Single-Snapshot · 8 Anchors)",
+    harnessBundle: {
+      label: legacyLabel === "H13" ? "H13-ZeroProse (-72.8% static prose)" : legacyLabel,
+      commit: ({"H8.3": "c77b48c", "H13": "4967508"})[legacyLabel] ?? "Not recorded",
+      image: "Not recorded", packs: [],
+    },
+    modelConfig: {model: "Claude Opus 5.5", solveEffort: "Not recorded", fixEffort: "Single-snapshot"},
+  };
+  const candidate = run.candidate ?? {};
+  return {
+    factoryLoop: run.factoryLoop ?? run.factory_loop ?? "Open21-AB-v2 (Dual-Snapshot A→A+B · ReplayAgent)",
+    harnessBundle: run.harnessBundle ?? {
+      label: candidate.name ?? "Unrecorded Open-21 candidate",
+      commit: candidate.commit ?? "Not recorded",
+      image: candidate.serve_image_tag ?? "Not recorded",
+      packs: candidate.packs ?? [],
+    },
+    modelConfig: run.modelConfig ?? {
+      model: run.model_name ?? "Not recorded",
+      solveEffort: run.solve_effort ?? "Not recorded",
+      fixEffort: run.fix_effort ?? "Not recorded",
+    },
+  };
+}
+
 export const LIVE_RUNNER_STAGES = [
   {stage: 0, shortLabel: "0 Spec Compiler", label: "Spec Compiler", tone: "stone", pillClass: "stage-pill-0"},
   {stage: 1, shortLabel: "1 Clean Solve [A]", label: "Clean Solve [A]", tone: "blue", pillClass: "stage-pill-1"},
@@ -80,6 +118,14 @@ export const INTERVIEW_TAKEAWAY_THEMES = [
     summary:
       "Reconcile late correspondence, addenda, and authority-having-jurisdiction amendments before locking governing criteria; record a formal authority hold when primary authority inputs are missing or superseded rather than extrapolating.",
     guardrail: "Stage 0 Spec Compiler indexes dated .eml / addendum supersedes chains before any calculation begins.",
+    confidence: "Guarded until supersedes chain verified",
+    suspectedWeakPoints: [
+      "Late .eml or addendum overriding earlier sheet notes",
+      "Implicit jurisdiction threshold assumed without stamped authority",
+    ],
+    missingInputs: [
+      "Signed authority-having-jurisdiction determination when correspondence conflicts",
+    ],
     openTasks: [
       "eor-review-corrections",
       "permission-to-operate-memo",
@@ -94,6 +140,14 @@ export const INTERVIEW_TAKEAWAY_THEMES = [
     summary:
       "Evaluate calculated and prescriptive limits across the full bounded load, thermal, and operating envelope—keeping chord, collector, geotechnical, and transient actions distinct instead of collapsing to one assumed governing case.",
     guardrail: "Stage 2 Deterministic Audit verifies separate demand/capacity rows for every required load and operating combination.",
+    confidence: "High when full load-case matrix audited",
+    suspectedWeakPoints: [
+      "Single assumed governing load case masking uplift or collector demand",
+      "Prescriptive minimum floor omitted alongside calculated demand",
+    ],
+    missingInputs: [
+      "Explicit load-combination or seasonal operating boundary confirmation",
+    ],
     openTasks: [
       "roof-deck-design",
       "wind-diaphragm-shear",
@@ -111,6 +165,14 @@ export const INTERVIEW_TAKEAWAY_THEMES = [
     summary:
       "Reopen exported IFC and mesh deliverables in world coordinates to verify physical port-to-solid contact, mapped-item transforms, shared-entry routing clearance, and non-oscillatory mesh refinement before closure.",
     guardrail: "Stage 2 reopens saved IFC/mesh bytes in world coordinates and rejects floating ports or solid-clearance collisions.",
+    confidence: "Moderate until world-coordinate solid check passes",
+    suspectedWeakPoints: [
+      "Nested IFC mapped-item transform offset leaving floating ports",
+      "Shared-corridor clearance collision or coarse boundary mesh",
+    ],
+    missingInputs: [
+      "Post-export world-coordinate bounding-box and clash verification",
+    ],
     openTasks: [
       "data-center-site-model",
       "data-hall-mep-routing",
@@ -125,6 +187,14 @@ export const INTERVIEW_TAKEAWAY_THEMES = [
     summary:
       "Recompute saved formula caches, audit full referenced cell ranges and flagged rows, and verify byte-exact parity between calculation workbooks, quantity takeoffs, and narrative engineering reports.",
     guardrail: "Stage 2 & Stage 5 recompute workbook formula caches and cross-check summary tables against report prose.",
+    confidence: "High after headless formula-cache recalculation",
+    suspectedWeakPoints: [
+      "Stale cached .xlsx formula values diverging from edited cell formulas",
+      "Summary table rounding drift between workbook tabs and .docx narrative",
+    ],
+    missingInputs: [
+      "Recalculated workbook cache values and cross-sheet parity check",
+    ],
     openTasks: [
       "data-hall-device-takeoff",
       "engineers-estimate-check",
@@ -300,12 +370,6 @@ export function formatDenominator(scored, comparable, total) {
   return `${scored} / ${total} scored · ${comparable} / ${total} comparable`;
 }
 
-export function formatBenchmarkScore(value) {
-  if (value === null || value === undefined || !Number.isFinite(value)) return "N/E";
-  if (value === 0) return "0.00%";
-  return `${(value * 100).toFixed(1)}%`;
-}
-
 export function estimateOpusCostUsd({inputTokens, outputTokens, calls = 1} = {}) {
   for (const value of [inputTokens, outputTokens, calls]) {
     if (value != null && (!Number.isFinite(value) || value < 0)) {
@@ -329,11 +393,17 @@ function sumEstimatedCosts(costs) {
   return measured.length ? Math.round(measured.reduce((sum, cost) => sum + cost, 0) * 100) / 100 : null;
 }
 
-export function formatRepairDelta(value) {
+export function formatBenchmarkScore(value, digits = 1) {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "N/E";
+  if (value === 0) return "0.00%";
+  return `${(value * 100).toFixed(digits)}%`;
+}
+
+export function formatRepairDelta(value, digits = 1) {
   if (value === null || value === undefined || !Number.isFinite(value)) return "N/E";
   const pp = value * 100;
-  if (Math.abs(pp) < 0.005) return "0.0 pp";
-  return `${pp > 0 ? "+" : ""}${pp.toFixed(1)} pp`;
+  if (Math.abs(pp) < 0.005) return `${(0).toFixed(digits)} pp`;
+  return `${pp > 0 ? "+" : ""}${pp.toFixed(digits)} pp`;
 }
 
 export function cellStateMeta(state) {
@@ -655,6 +725,8 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
     });
 
     return {
+      ...runProvenance(match?.run ?? CURRENT_PROVENANCE),
+      runId: match?.run.id ?? null,
       id: desc.id,
       order: desc.order,
       ring: desc.ring,
@@ -849,6 +921,7 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
   }));
 
   return {
+    ...runProvenance(latestTelemetryRun ?? CURRENT_PROVENANCE),
     arm,
     summary,
     cohorts,
@@ -1048,8 +1121,26 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
 
   const rawTotals = payload.totals;
   const totalCompactions = nonNegInt(rawTotals.compactions, 0);
+  const text = value => typeof value === "string" && value.trim() ? value.trim() : null;
+  const factoryLoop = text(payload.factory_loop) ?? "Open21-AB-v2 · Dual-Snapshot A→A+B · 14-Lane LPT";
+  const bundle = payload.harness_bundle;
+  const harnessBundle = {
+    name: text(bundle?.name) ?? "freehand-opus-candidate-f20",
+    commit: text(bundle?.commit) ?? "1968399",
+    image: text(bundle?.image) ?? "plebench-serve:481fd8f9dde4213c",
+  };
 
   return {
+    factory_loop: factoryLoop,
+    harness_bundle: harnessBundle,
+    factoryLoop,
+    harnessBundle: {label: bundle ? harnessBundle.name : CURRENT_PROVENANCE.harnessBundle.label, commit: harnessBundle.commit, image: harnessBundle.image,
+      packs: !bundle || harnessBundle.commit === CURRENT_PROVENANCE.harnessBundle.commit ? CURRENT_PROVENANCE.harnessBundle.packs : []},
+    modelConfig: {
+      model: text(payload.model_name) ?? "Not recorded",
+      solveEffort: text(payload.solve_effort) ?? "Not recorded",
+      fixEffort: text(payload.fix_effort) ?? "Not recorded",
+    },
     schema_version: 1,
     vm_size: typeof payload.vm_size === "string" && payload.vm_size ? payload.vm_size : "Standard_D48s_v5",
     vcpus: nonNegInt(payload.vcpus, 48),
@@ -1263,18 +1354,33 @@ export function computeScoreTrends(book = {}) {
     },
   ];
 
-  const slotCount = Math.max(plannedSweeps.length, openRuns.length);
+  const sweepCode = run => {
+    const name = run.harnessBundle?.label ?? run.candidate?.name ?? "";
+    const match = name.match(/f([12])[.-]?([01])(?:\b|[-_])/i);
+    return match ? `F${match[1]}.${match[2]}` : null;
+  };
+  const unlabelledRuns = openRuns.filter(run => !sweepCode(run));
+  const assigned = new Set();
+  const scheduled = plannedSweeps.map(slot => {
+    const run = openRuns.find(run => sweepCode(run) === slot.code) ?? unlabelledRuns.shift() ?? null;
+    if (run) assigned.add(run.id);
+    return {...slot, run};
+  });
+  for (const run of openRuns.filter(run => !assigned.has(run.id))) scheduled.push({
+    id: run.id, code: sweepCode(run) ?? `Open #${scheduled.length + 1}`,
+    label: run.harnessBundle?.label ?? "Open-21 Sweep", subtitle: "Additional recorded Open-21 evaluation", run,
+  });
+  const slotCount = scheduled.length;
   const open21Sweeps = [];
   for (let idx = 0; idx < slotCount; idx += 1) {
-    const slot = plannedSweeps[idx] ?? {
-      id: `sweep-open-${idx + 1}`,
-      code: `Open #${idx + 1}`,
-      label: `Open-21 Sweep #${idx + 1}`,
-      subtitle: "Release-approved full Open-21 evaluation sweep",
-    };
-    const matchedRun = openRuns[idx] ?? null;
+    const slot = scheduled[idx];
+    const matchedRun = slot.run;
     if (!matchedRun) {
       open21Sweeps.push({
+        ...runProvenance({...CURRENT_PROVENANCE, harnessBundle: {
+          ...CURRENT_PROVENANCE.harnessBundle, label: slot.code === "F2.0" ? CURRENT_PROVENANCE.harnessBundle.label : `${slot.code} (planned; bundle not pinned)`,
+          ...(slot.code === "F2.0" ? {} : {commit: "Not pinned", image: "Not pinned", packs: []}),
+        }}),
         id: slot.id,
         code: slot.code,
         label: slot.label,
@@ -1309,26 +1415,25 @@ export function computeScoreTrends(book = {}) {
     let scoredCount = singleRunBench.summary.scoredCount;
     let comparableCount = singleRunBench.summary.comparableCount;
 
-    // Fallback if an open activity run carries trial scores without abBenchmarks yet
+    // Historical candidate/control arms are not draft/repair checkpoints.
     if (scoredCount === 0 && Array.isArray(matchedRun.trials) && matchedRun.trials.length > 0) {
-      const ctrlByTask = new Map();
       const candByTask = new Map();
       for (const t of matchedRun.trials) {
         if (!t || !t.task || sealedSet.has(t.task) || t.state !== "completed" || typeof t.score !== "number") continue;
-        const map = t.arm === "control" ? ctrlByTask : candByTask;
-        if (!map.has(t.task)) map.set(t.task, []);
-        map.get(t.task).push(t.score);
+        if (t.arm !== "candidate") continue;
+        if (!candByTask.has(t.task)) candByTask.set(t.task, []);
+        candByTask.get(t.task).push(t.score);
       }
       const candTasks = [...candByTask.keys()];
-      const pairedTasks = candTasks.filter(id => ctrlByTask.has(id));
       scoredCount = candTasks.length;
-      comparableCount = pairedTasks.length;
-      beforeMean = pairedTasks.length ? meanOf(pairedTasks.map(id => meanOf(ctrlByTask.get(id)))) : null;
-      afterMean = candTasks.length ? meanOf(candTasks.map(id => meanOf(candByTask.get(id)))) : null;
-      deltaMean = beforeMean !== null && afterMean !== null ? round6(afterMean - beforeMean) : null;
+      comparableCount = 0;
+      beforeMean = null;
+      afterMean = null;
+      deltaMean = null;
     }
 
     open21Sweeps.push({
+      ...runProvenance(matchedRun),
       id: matchedRun.id,
       code: slot.code,
       label: slot.label,
@@ -1347,7 +1452,8 @@ export function computeScoreTrends(book = {}) {
       liveMcpScored: singleRunBench.summary.liveMcpScoredCount,
       liveMcpTotal: singleRunBench.summary.liveMcpCount,
       denominatorLabel: formatDenominator(scoredCount, comparableCount, openCount),
-      note: singleRunBench.summary.gateStatusLabel,
+      note: beforeMean === null ? "No paired A→A+B snapshots recorded; candidate/control scores are not repair evidence."
+        : singleRunBench.summary.gateStatusLabel,
     });
   }
 
@@ -1375,6 +1481,7 @@ export function computeScoreTrends(book = {}) {
     const uniqueTasks = [...byTask.keys()];
     const latestAt = h6AnchorRuns.map(r => r.at).filter(Boolean).sort().at(-1) ?? null;
     anchorProbes.push({
+      ...runProvenance({}, "H6"),
       id: "probe-h6-pilot",
       code: "H6 Pilot",
       label: "H6 Exploratory Anchor Subset",
@@ -1480,6 +1587,7 @@ export function computeScoreTrends(book = {}) {
     }
 
     anchorProbes.push({
+      ...runProvenance(run, candidateLabel),
       id: run.id,
       code,
       label,
@@ -1506,10 +1614,36 @@ export function computeScoreTrends(book = {}) {
     });
   });
 
+  const canary = {
+    ...CURRENT_PROVENANCE,
+    factoryLoop: "Open21-AB-v2 (Dual-Snapshot A→A+B · ReplayAgent)",
+    harnessBundle: {...CURRENT_PROVENANCE.harnessBundle,
+      label: "FreeHand-5Stage F2.0 (1968399 · Modalities v2 + Physics Stage-0)"},
+    id: "canary-f20-20261215", code: "Canary F2.0", scope: "2/2 open tasks · stratified canary",
+    timestamp: "2026-12-15T17:09:00Z", state: "completed",
+    beforeMean: 0.1154, afterMean: 0.6154, deltaMean: 0.5,
+    estCostUsd: 6.08, compactions: 0,
+    note: "data-center-site-model 0% → 100% · $6.08 est. · Compactions = 0; probe, not full-ring evidence.",
+  };
+  const milestones = [
+    ...anchorProbes.map(probe => ({
+      ...probe, scope: `${probe.scoredCount}/${probe.totalTasks} anchors · single-snapshot${probe.isPaired ? " H2H" : ""}`,
+      beforeMean: null, afterMean: probe.candidateMean, deltaMean: null,
+    })),
+    canary,
+    ...open21Sweeps.map(sweep => ({...sweep, scope: `${sweep.scoredCount}/${sweep.totalTasks} open tasks`})),
+  ].sort((a, b) => a.timestamp && b.timestamp ? a.timestamp.localeCompare(b.timestamp)
+    : a.timestamp ? -1 : b.timestamp ? 1 : 0).map((point, index, list) => {
+    const previous = list.slice(0, index).filter(item => item.state === "completed").at(-1);
+    return {...point, deltaType: point.state !== "completed" ? "Planned / unmeasured" : !previous ? "Baseline"
+      : previous.factoryLoop !== point.factoryLoop ? "Loop + Harness changed"
+      : JSON.stringify(previous.harnessBundle) !== JSON.stringify(point.harnessBundle) ? "Harness-only delta" : "Same bundle"};
+  });
   return {
     compositePolicy:
       "Strict single-run denominators only: targeted R&D and subset anchor probes are never combined into synthetic 'best-of-campaign' composites, and Open-21 sweeps stay strictly separated from Anchor-8 development probes.",
     open21Sweeps,
     anchorProbes,
+    milestones,
   };
 }

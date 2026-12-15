@@ -38,8 +38,10 @@ export {resolveStepId} from "./workflow.mjs";
 
 const scoreMax = rows => rows.reduce((max, row) => row.score !== null && (max === null || row.score > max) ? row.score : max, null);
 
-const OBSERVATION_FORBIDDEN_RE =
-  /(?:[a-z]:[\\/](?:Users|Windows)[\\/]|\/(?:home|mnt|Users)\/)[^"' ]+|\b(?:\d{1,3}\.){3}\d{1,3}\b|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:gh[pousr]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|xox[baprs]-[a-z0-9-]{20,})|test-stdout\.txt|reward\.txt|stage_b_sealed_holdout/i;
+const OBSERVATION_FORBIDDEN_RE = new RegExp(
+  "(?:[a-z]:[\\\\/](?:Users|Windows)[\\\\/]|\\/(?:home|mnt|Users)\\/)[^\"' ]+|\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b|-----BEGIN [A-Z ]*PRIVATE KEY-----|\\b(?:gh[pousr]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|xox[baprs]-[a-z0-9-]{20,})|(?:test-stdout|reward)[.]txt|stage_b_sealed_holdout",
+  "i",
+);
 
 export function validateBenchmarkObservations(report, rings) {
   if (report === undefined || report === null) return null;
@@ -113,7 +115,13 @@ export function mergeActivity(earlier, latest) {
   const byId = new Map(earlier.map(run => [run.id, run]));
   for (const run of latest) {
     const prior = byId.get(run.id);
-    if (!prior || run.at >= prior.at) byId.set(run.id, run);
+    if (!prior || run.at >= prior.at) {
+      const provenance = {};
+      for (const key of ["factoryLoop", "harnessBundle", "modelConfig"]) {
+        if (prior?.[key] !== undefined) provenance[key] = prior[key];
+      }
+      byId.set(run.id, {...provenance, ...run});
+    }
   }
   return [...byId.values()].sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id));
 }

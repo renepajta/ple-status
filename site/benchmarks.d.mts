@@ -14,8 +14,11 @@ import type {
   RepairOutcome,
   ScoreTrendsView,
   StageState,
+  RunProvenance,
 } from "../src/model";
 
+export const CURRENT_PROVENANCE: RunProvenance;
+export function runProvenance(run?: object, legacyLabel?: string | null): RunProvenance;
 export const REPAIR_OUTCOMES: RepairOutcome[];
 export const STAGE_STATES: StageState[];
 export const CELL_STATES: BenchmarkCellState[];
@@ -47,8 +50,8 @@ export function waveInfoForOpenTask(
   taskId: string,
   openWaveIndex?: number,
 ): {ringGroup: string; ringLabel: string; waveNumber: number};
-export function formatBenchmarkScore(value: number | null | undefined): string;
-export function formatRepairDelta(value: number | null | undefined): string;
+export function formatBenchmarkScore(value: number | null | undefined, digits?: number): string;
+export function formatRepairDelta(value: number | null | undefined, digits?: number): string;
 export function cellStateMeta(state: BenchmarkCellState): Omit<BenchmarkCellClassification, "displayValue" | "reusesSnapshotA">;
 export function classifyBenchmarkCell(params?: {
   ring?: "anchor" | "openWave" | "sealedHoldout";
@@ -81,7 +84,7 @@ export function liveStageMeta(stage: number): LiveRunnerStageMeta;
 export function validateLiveTelemetryPayload(
   payload: unknown,
   sealedIds?: string[],
-): LiveTelemetryPayload | null;
+): (LiveTelemetryPayload & RunProvenance) | null;
 export function mergeLiveTelemetrySnapshot(
   prevState: LiveTelemetryState | null,
   nextPayload: unknown,

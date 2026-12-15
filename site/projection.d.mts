@@ -13,6 +13,7 @@ import type {
   LiveTelemetryState,
   Open21BenchmarkView,
   RepairOutcome,
+  RunProvenance,
   ScoreTrendsView,
 } from "../src/model";
 export {estimateOpusCostUsd, formatUsdCost} from "./benchmarks.mjs";
@@ -47,9 +48,9 @@ export function computeOpen21Benchmarks(
 export function computeScoreTrends(
   book: Pick<Book, "rings" | "tasks" | "runs" | "activity">,
 ): ScoreTrendsView;
-export function formatBenchmarkScore(value: number | null | undefined): string;
+export function formatBenchmarkScore(value: number | null | undefined, digits?: number): string;
 export function formatDenominator(scored: number, comparable: number, total: number): string;
-export function formatRepairDelta(value: number | null | undefined): string;
+export function formatRepairDelta(value: number | null | undefined, digits?: number): string;
 export function cellStateMeta(state: BenchmarkCellState): Omit<BenchmarkCellClassification, "displayValue" | "reusesSnapshotA">;
 export function classifyBenchmarkCell(params?: {
   ring?: "anchor" | "openWave" | "sealedHoldout";
@@ -80,7 +81,7 @@ export function liveStageMeta(stage: number): LiveRunnerStageMeta;
 export function validateLiveTelemetryPayload(
   payload: unknown,
   sealedIds?: string[],
-): LiveTelemetryPayload | null;
+): (LiveTelemetryPayload & RunProvenance) | null;
 export function mergeLiveTelemetrySnapshot(
   prevState: LiveTelemetryState | null,
   nextPayload: unknown,

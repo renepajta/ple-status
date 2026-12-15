@@ -59,6 +59,9 @@ export type InterviewTakeawayTheme = {
   title: string;
   summary: string;
   guardrail: string;
+  confidence: string;
+  suspectedWeakPoints: string[];
+  missingInputs: string[];
   openTasks: string[];
 };
 
@@ -66,6 +69,10 @@ export type BenchmarkObservation = {
   kind: string;
   title: string;
   summary: string;
+  theme?: string;
+  confidence?: string;
+  suspectedWeakPoints?: string[];
+  missingInputs?: string[];
   taskLists?: {label: string; ids: string[]}[];
 };
 
@@ -119,7 +126,15 @@ export type LiveTelemetryTotals = {
   host_ram_used_gib: number;
 };
 
+export type RunProvenance = {
+  factoryLoop: string;
+  harnessBundle: {label: string; commit: string; image: string; packs: string[]};
+  modelConfig: {model: string; solveEffort: string; fixEffort: string};
+};
+
 export type LiveTelemetryPayload = {
+  factory_loop?: string;
+  harness_bundle?: {name: string; commit: string; image: string};
   schema_version: 1;
   vm_size: string;
   vcpus: number;
@@ -134,7 +149,9 @@ export type LiveTelemetryPayload = {
   totals: LiveTelemetryTotals;
 };
 
-export type LiveTelemetryState = LiveTelemetryPayload & {
+export type LiveTelemetryState = LiveTelemetryPayload & RunProvenance & {
+  factory_loop: string;
+  harness_bundle: {name: string; commit: string; image: string};
   estCostUsd: number | null;
   cycleKey: string | null;
   ageSec: number;
@@ -154,7 +171,7 @@ export type LiveTelemetryState = LiveTelemetryPayload & {
   compactionViolation: boolean;
 };
 
-export type Open21SweepTrendPoint = {
+export type Open21SweepTrendPoint = RunProvenance & {
   id: string;
   code: string;
   label: string;
@@ -176,7 +193,7 @@ export type Open21SweepTrendPoint = {
   note: string;
 };
 
-export type AnchorProbeTrendPoint = {
+export type AnchorProbeTrendPoint = RunProvenance & {
   id: string;
   code: string;
   label: string;
@@ -204,6 +221,11 @@ export type ScoreTrendsView = {
   compositePolicy: string;
   open21Sweeps: Open21SweepTrendPoint[];
   anchorProbes: AnchorProbeTrendPoint[];
+  milestones: (RunProvenance & {
+    id: string; code: string; scope: string; timestamp: string | null;
+    beforeMean: number | null; afterMean: number | null; deltaMean: number | null;
+    note: string; deltaType: string; state: string; estCostUsd?: number | null;
+  })[];
 };
 
 export type HarnessStageName =
@@ -293,6 +315,9 @@ export type ActivityTrial = {
 };
 
 export type ActivityRun = {
+  factoryLoop?: string;
+  harnessBundle?: RunProvenance["harnessBundle"];
+  modelConfig?: RunProvenance["modelConfig"];
   id: string;
   kind: "arena" | "anchor" | "wave" | "open";
   wave: number | null;
@@ -303,7 +328,8 @@ export type ActivityRun = {
   stageTelemetry?: StageTelemetry | null;
 };
 
-export type Open21TaskRow = {
+export type Open21TaskRow = RunProvenance & {
+  runId: string | null;
   estCostUsd: number | null;
   id: string;
   order: number;
@@ -418,7 +444,7 @@ export type Open21StagePipeline = {
   }[];
 };
 
-export type Open21BenchmarkView = {
+export type Open21BenchmarkView = RunProvenance & {
   arm: "control" | "candidate";
   summary: {
     estCostUsd: number | null;
