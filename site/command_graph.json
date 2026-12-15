@@ -15,7 +15,7 @@
     {
       "id": "session:phone-checkin",
       "kind": "session",
-      "topic": "strategy/mobile · Phone Check-In",
+      "topic": "strategy/mobile",
       "label": "Phone Check-In",
       "session_id": "f11cb9e0-5fcb-46ed-bc5e-f3941f8e09b0",
       "role": "Steering",
@@ -29,7 +29,7 @@
     {
       "id": "session:wwrs-afk",
       "kind": "session",
-      "topic": "strategy/afk · WWRS (45m)",
+      "topic": "strategy/afk",
       "label": "WWRS",
       "session_id": "ee9a6f8b-aaa4-4fac-b114-f0353541c736",
       "role": "AFK Proxy",
