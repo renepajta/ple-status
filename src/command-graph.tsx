@@ -4,6 +4,7 @@ import type {CommandGraph, CommandGraphNode} from "./model";
 import {Badge, shortDuration, utc} from "./ui";
 
 const state = (node: CommandGraphNode) => node.status ?? node.state ?? "unknown";
+const standingRoles = ["strategy/desktop", "strategy/mobile", "strategy/afk", "ops/meta-factory", "ops/guardian"];
 const area = (node: CommandGraphNode) => node.area ?? node.lane?.match(/^(harness|factory|ui|bench)[/-]/)?.[1];
 const completed = (node: CommandGraphNode) => ["completed", "done", "exited"].includes(state(node)) &&
   (node.exit_code == null || node.exit_code === 0);
@@ -40,6 +41,10 @@ export function CommandGraphPanel({graph: input, sealedIds, liveConnected}: {
   const graph = useMemo(() => validateCommandGraph(input, sealedIds), [input, sealedIds]);
   const [history, setHistory] = useState(false);
   const health = graph ? commandGraphHealth(graph) : null;
+  const crew = standingRoles.flatMap(role => {
+    const node = graph?.nodes.find(node => node.kind === "session" && node.topic === role);
+    return node ? [node] : [];
+  });
   const workers = graph?.nodes.filter(node => node.kind === "worker") ?? [];
   const running = workers.filter(node => ["harness", "factory", "ui"].includes(area(node) ?? "") && state(node) === "running");
   const recent = workers.filter(node => state(node) !== "running");
@@ -55,7 +60,7 @@ export function CommandGraphPanel({graph: input, sealedIds, liveConnected}: {
     <div className="command-graph-header">
       <h2 id="command-graph-title">Active Workstreams</h2>
       <div className="command-context" data-command-health>
-        <Badge tone="purple"><code>strategy/main</code></Badge>
+        <Badge tone="purple">Standing crew · {crew.length}/5</Badge>
         {peers.map(peer => <span className="command-peer" key={peer.id}>erjadi/kaggle-ple · {peer.machine ?? peer.label ?? "peer"}</span>)}
         <Badge tone={!health ? "stone" : health.collisions.length ? "red" : "green"}>
           {health ? `${health.collisions.length} repo collision${health.collisions.length === 1 ? "" : "s"}` : "Repo locks unknown"}
@@ -69,6 +74,22 @@ export function CommandGraphPanel({graph: input, sealedIds, liveConnected}: {
     {Boolean(health?.collisions.length) && <p className="command-collision" role="alert">{health?.collisions.map(row =>
       `${row.repo_scope}: ${row.lanes.join(" + ")}`).join(" · ")}</p>}
     {Boolean(graph?.source_errors?.length) && <p className="command-collision" role="status">Partial workstream feed: {graph?.source_errors?.join(" · ")}</p>}
+    {graph && <section data-standing-crew aria-label="Standing crew">
+      <h3>Standing Crew · 3 Steering Hubs + 2 Always-On Daemons</h3>
+      <div className="command-table-scroll" tabIndex={0} role="region" aria-label="Standing crew status table">
+        <table className="workstream-table">
+          <thead><tr><th scope="col">Standing Role</th><th scope="col">Live Action / Last Run</th><th scope="col">Status / Heartbeat</th></tr></thead>
+          <tbody>{crew.map(node => <tr key={node.id} data-standing-role={node.topic}>
+            <th scope="row"><code>{node.topic}</code><span className="command-repo">{node.label ?? node.role}</span></th>
+            <td><strong className="command-action">{node.current_action || "Last-run evidence not reported"}</strong>
+              {node.recent_steps?.map((step, index) => <small className="command-updated" key={index}>{step}</small>)}</td>
+            <td className="command-runtime"><Badge tone={state(node) === "active" ? "green" : "amber"}>{state(node)}</Badge>
+              <small>{node.heartbeat_age_sec == null ? "Heartbeat not reported" : `${Math.round(node.heartbeat_age_sec)}s ago`}</small></td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      {crew.length !== 5 && <p role="status">Standing crew incomplete · {crew.length}/5 roles reported.</p>}
+    </section>}
     {!graph ? <p className="command-empty" role="status">{input ? "Workstream feed rejected by public-safety validation." :
       "No public workstream snapshot available. Runner telemetry remains independent."}</p>
       : !history && !running.length ? <div className="command-idle" data-command-idle>
