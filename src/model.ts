@@ -601,6 +601,8 @@ export type CommandGraphNode = {
   machine?: string;
   epoch?: number;
   service_status?: string;
+  role?: string;
+  reports_to?: string;
 };
 
 export type CommandGraph = {

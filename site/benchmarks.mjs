@@ -1073,7 +1073,7 @@ export function validateCommandGraph(graph, sealedIds = []) {
       graph.nodes.length > 300 || graph.edges.length > 1000) return null;
   const ids = new Set();
   const textFields = ["label", "lane", "topic", "repo_scope", "status", "state", "session_id", "commit",
-    "run_id", "started_at", "finished_at", "flock", "machine", "service_status"];
+    "run_id", "started_at", "finished_at", "flock", "machine", "service_status", "role", "reports_to"];
   const numericFields = ["heartbeat_age_sec", "runtime_sec", "active_lanes", "completed_lanes",
     "effective_llm_limit", "slot_429_signals", "epoch"];
   for (const node of graph.nodes) {

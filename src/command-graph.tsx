@@ -33,7 +33,7 @@ function visibleNodes(graph: CommandGraph, history: boolean) {
   }
   const visible = new Set(graph.nodes.filter(node => node.kind === "collaborator"
     ? node.machine === "DESKTOP-2R3PAUG" || state(node) === "online"
-    : node.kind === "session" ? active(node) || ["Master Session", "WWRS", "Meta-Factory"].includes(node.topic ?? "")
+    : node.kind === "session" ? active(node) || node.role === "Coordinator" || ["Master Session", "WWRS", "Meta-Factory"].includes(node.topic ?? "")
     : node.kind !== "worker" || node.lane === "f20-relaunch-coord" || active(node) ||
       latest.get(node.repo_scope ?? "unscoped")?.id === node.id).map(node => node.id));
   // Keep dependency ancestors so compact mode never implies an independent worker.
@@ -158,7 +158,7 @@ export function CommandGraphPanel({graph: input, sealedIds, liveConnected}: {
     </details>
     <div className="command-inspector" data-command-inspector role="status">
       <strong>{selected ? `${title(selected)} · Session ${selected.session_id ?? "N/E"} · Commit ${selected.commit ?? "N/E"}` : "Select any node to inspect its exact session and commit."}</strong>
-      <span>{selected ? `Dependencies: ${[...new Set([...(selected.depends_on ?? []), ...(dependencies ?? [])])].join(", ") || "none reported"} · ${state(selected)}${selected.exit_code != null ? ` · Exit ${selected.exit_code}` : ""}` : "Solid: reported dependencies. Dashed: orchestration context, not a reported dependency."}</span>
+      <span>{selected ? `Dependencies: ${[...new Set([...(selected.depends_on ?? []), ...(dependencies ?? [])])].join(", ") || "none reported"} · ${state(selected)}${selected.exit_code != null ? ` · Exit ${selected.exit_code}` : ""}${selected.role ? ` · ${selected.role}` : ""}${selected.reports_to ? ` → ${selected.reports_to}` : ""}` : "Solid: reported dependencies. Dashed: orchestration context, not a reported dependency."}</span>
     </div>
     <a className="command-runner-link" href="#live-runner-title">Benchmark Engine → Live 5-Second Task Lanes ↓</a>
   </section>;

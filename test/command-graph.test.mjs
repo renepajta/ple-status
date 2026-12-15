@@ -7,7 +7,7 @@ import {readFieldbook} from "../scripts/fieldbook-data.mjs";
 const fixture = () => ({
   schema: "PLE_COMMAND_GRAPH_V1", updated_at_utc: "2026-12-15T18:00:00Z",
   nodes: [
-    {id: "session:master", kind: "session", topic: "Master Session", status: "blocked_steering", session_id: "master"},
+    {id: "session:master", kind: "session", topic: "Master Session", status: "blocked_steering", session_id: "master", role: "Coordinator", reports_to: "PLE Strategy"},
     {id: "worker:a", kind: "worker", lane: "a", topic: "Graph UI", repo_scope: "ple-status", status: "running", depends_on: [], exit_code: null},
     {id: "worker:b", kind: "worker", lane: "b", topic: "Graph data", repo_scope: "ple-status", state: "running", depends_on: ["a"], exit_code: null},
     {id: "worker:done", kind: "worker", lane: "done", repo_scope: "solver-factory", state: "completed", exit_code: 0},
