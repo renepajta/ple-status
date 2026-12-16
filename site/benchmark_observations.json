@@ -1,0 +1,643 @@
+{
+  "schema": "PLE_BENCHMARK_OBSERVATIONS_V1",
+  "run_id": "open21-f21-bench1",
+  "recipe": "Benchmark F2.1 (Clean-Room 21/21 Cold-Start, sticky 5+2)",
+  "observations": [
+    {
+      "kind": "Consistency & Coverage",
+      "title": "21 of 21 Open-21 tasks scored (20 comparable A -> A+B pairs)",
+      "summary": "Pinned dataset b3857a3fea39 & image sha256:b98b16006acf completed in 251.3 min (peak 7 in-flight LLM calls). Overall comparable mean: 36.38% (A) -> 41.38% (A+B) (+5.00 pp); Standalone: 40.10%; Live MCP: 43.30%. 8 blind holdouts remained sealed & untouched."
+    },
+    {
+      "kind": "Zero-Compaction & Repair Lock",
+      "title": "Zero-Compaction Law HELD (0 compactions)",
+      "summary": "Total compactions across all 21 tasks: 0. Repair dispositions: {\"noop_reuses_a\": 10, \"partial_a_recovered\": 1, \"repaired_gain\": 1, \"repaired_neutral\": 1, \"rollback_reuses_a\": 8}."
+    },
+    {
+      "kind": "Telemetry health",
+      "title": "Gateway & Rate-Limit Health: 342 upstream 429s; 0 unmeasured holds",
+      "summary": "Across harness and judge gateway receipts: upstream_2xx=1183, upstream_429=342, recovered_429=197, unmeasured_hold=0. Gateway records reporting each counter: upstream_2xx=33, upstream_429=33, recovered_429=33. 0 of 21 tasks lack worker receipts; missing counters are unobserved, not evidence of healthy traffic. Recovered 429s are retry telemetry, not repaired benchmark checks; holds are never scored as zero.",
+      "taskLists": [
+        {
+          "label": "Rate limited",
+          "ids": [
+            "data-center-site-model",
+            "data-hall-device-takeoff",
+            "data-hall-mep-routing",
+            "data-hall-mep-routing-offset",
+            "engineers-estimate-check",
+            "eor-review-corrections",
+            "fire-test-validation-memo",
+            "footing-settlement-verification",
+            "foundation-strategy",
+            "frame-extension-method",
+            "heat-rejection-life-cycle-cost",
+            "landscape-sheet-revision",
+            "les-mesh-resolution",
+            "mv-conveyance-study",
+            "permission-to-operate-memo",
+            "pre-application-capacity-response",
+            "roof-deck-design",
+            "shoring-design-verification",
+            "solar-supplemental-review",
+            "solar-witness-test-package",
+            "wind-diaphragm-shear"
+          ]
+        },
+        {
+          "label": "Recovered rate limits",
+          "ids": [
+            "data-center-site-model",
+            "data-hall-device-takeoff",
+            "data-hall-mep-routing",
+            "data-hall-mep-routing-offset",
+            "engineers-estimate-check",
+            "eor-review-corrections",
+            "fire-test-validation-memo",
+            "footing-settlement-verification",
+            "foundation-strategy",
+            "frame-extension-method",
+            "heat-rejection-life-cycle-cost",
+            "landscape-sheet-revision",
+            "les-mesh-resolution",
+            "mv-conveyance-study",
+            "permission-to-operate-memo",
+            "pre-application-capacity-response",
+            "roof-deck-design",
+            "shoring-design-verification",
+            "solar-supplemental-review",
+            "solar-witness-test-package",
+            "wind-diaphragm-shear"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Check cluster",
+      "title": "Stage 4 ranked failure ID histogram: 52 distinct IDs",
+      "summary": "20 of 21 open tasks reported stage4_failed_check_ids. Top 5 IDs by distinct affected tasks (duplicates within a task counted once). 1. __completeness_0: 2 task(s); repaired_gain=0, noop_reuses_a=2, rolled_back_to_a=0. 2. access_floor: 1 task(s); repaired_gain=0, noop_reuses_a=0, rolled_back_to_a=1. 3. addendum_R2: 1 task(s); repaired_gain=0, noop_reuses_a=0, rolled_back_to_a=1. 4. ambient_reference: 1 task(s); repaired_gain=0, noop_reuses_a=0, rolled_back_to_a=1. 5. ambient_site: 1 task(s); repaired_gain=0, noop_reuses_a=0, rolled_back_to_a=1. Withheld 0 unsafe or oversized task/ID entries. Stage 3/5 repair outcomes are task-level associations, not proof that an individual check was fixed.",
+      "taskLists": [
+        {
+          "label": "1. __completeness_0",
+          "ids": [
+            "shoring-design-verification",
+            "wind-diaphragm-shear"
+          ]
+        },
+        {
+          "label": "2. access_floor",
+          "ids": [
+            "data-hall-device-takeoff"
+          ]
+        },
+        {
+          "label": "3. addendum_R2",
+          "ids": [
+            "data-hall-device-takeoff"
+          ]
+        },
+        {
+          "label": "4. ambient_reference",
+          "ids": [
+            "les-mesh-resolution"
+          ]
+        },
+        {
+          "label": "5. ambient_site",
+          "ids": [
+            "les-mesh-resolution"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Check cluster",
+      "title": "Stage 2 ranked failure ID histogram: 290 distinct IDs",
+      "summary": "20 of 21 open tasks reported stage2_finding_ids. Top 5 IDs by distinct affected tasks (duplicates within a task counted once). 1. MCP:0:MCP_BASELINE_UNVERIFIED: 7 task(s); repaired_gain=0, noop_reuses_a=2, rolled_back_to_a=5. 2. MCP:1:MCP_STATE_UNVERIFIED: 7 task(s); repaired_gain=0, noop_reuses_a=2, rolled_back_to_a=5. 3. CLOSURE:0:missing_file:output/model.ifc: 2 task(s); repaired_gain=0, noop_reuses_a=2, rolled_back_to_a=0. 4. EML_AUTHORITY:0: 2 task(s); repaired_gain=0, noop_reuses_a=2, rolled_back_to_a=0. 5. IFC_MISSING:output/model.ifc: 2 task(s); repaired_gain=0, noop_reuses_a=2, rolled_back_to_a=0. Withheld 0 unsafe or oversized task/ID entries. Stage 3/5 repair outcomes are task-level associations, not proof that an individual check was fixed.",
+      "taskLists": [
+        {
+          "label": "1. MCP:0:MCP_BASELINE_UNVERIFIED",
+          "ids": [
+            "engineers-estimate-check",
+            "footing-settlement-verification",
+            "les-mesh-resolution",
+            "permission-to-operate-memo",
+            "shoring-design-verification",
+            "solar-supplemental-review",
+            "solar-witness-test-package"
+          ]
+        },
+        {
+          "label": "2. MCP:1:MCP_STATE_UNVERIFIED",
+          "ids": [
+            "engineers-estimate-check",
+            "footing-settlement-verification",
+            "les-mesh-resolution",
+            "permission-to-operate-memo",
+            "shoring-design-verification",
+            "solar-supplemental-review",
+            "solar-witness-test-package"
+          ]
+        },
+        {
+          "label": "3. CLOSURE:0:missing_file:output/model.ifc",
+          "ids": [
+            "data-hall-mep-routing",
+            "data-hall-mep-routing-offset"
+          ]
+        },
+        {
+          "label": "4. EML_AUTHORITY:0",
+          "ids": [
+            "footing-settlement-verification",
+            "shoring-design-verification"
+          ]
+        },
+        {
+          "label": "5. IFC_MISSING:output/model.ifc",
+          "ids": [
+            "data-hall-mep-routing",
+            "data-hall-mep-routing-offset"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "data-center-site-model: 0.0 -> 1.0 (repaired_gain)",
+      "summary": "Stage 0 DSL valid=True; Physics valid=True. Stage 1 inventory: unobserved. Stage 2 findings=2. Stage 4 failed=0; Stage 5 status=FAIL, rollback=False. Digest-confirmed A -> A+B changes: submission/model.ifc. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): No final notes recorded. Stage 4 solver notes (self-reported): I fixed one wiring defect in `submission/model.ifc`, but I haven't checked that the design meets all 17 binding requirements, so it isn't shown to be FEASIBLE. **Fix made:** cable MV3 is the medium-voltage feed from the substation (SUB) to Phase 2 data hall DH_P2. It started at (194.5, 172.5), which is 1.5 m outside the substation's footprint (x 196–232), so the Phase 2 hall wasn't actually connected to power. I moved that endpoint to (196.0, 172.5), on the substation's edge, the same way the other two MV cables (MV1, MV2) connect. Total MV cable length goes up by about 1.3 m. After the fix, each MV cable ends at the right buildings. All the Stage-4 checks still pass on the edited file: - IFC4 schema and metre units - 7 buildings and 9 storeys - every extrusion height between 0.1 and 13.8 m - phase tags, program IDs and network keywords present - file ends correctly The new file hash is `10572d68…7d63` and it is sealed. **Mistake, now undone:** my first edit went into an old copy at `[withheld]` instead of the real working folder. I put that copy back exactly as it was (hash matches the original `8965d8b0…`) and then applied the fix in the right place, `[withheld]`. **Arbitration:** none. No Stage-4 check failed, so I made no overrides and reopened no primary sources. The `reads` section of the witness file is therefore empty. **Gaps you should know about:** - **Noise:** for R1 (west) and R2 (south), I only confirmed the noise sources and berm are in the model. I didn't calculate whether noise at either receptor stays within the 42.35 dB(A) limit, because the receptor positions are in `agent_view.json`, which I didn't reopen. - **Other requirements:** I didn't recheck the 17 binding requirements in the brief, such as wetland buffers, setbacks, stormwater sizing and cost caps. - **Road:** ROAD1 doesn't touch DH_P2, so I couldn't confirm Phase 2 has road access. It does run beside SUB, but I didn't check that either. - **Render:** I didn't retry the 3D render that failed in Stage 2, so the geometry hasn't been checked visually. The witness file is at `[withheld]` and lists all four operating cases. Its notes say the noise check wasn't calculated, but they don't mention the road-access or render gaps. F2.1 / Meta-Factory: Bind every prompt deliverable and required operating case to a native-artifact or application-state check, then preserve digest-bound regression evidence. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "data-center-site-model"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "data-hall-device-takeoff: 0.278261 -> 0.278261 (rollback_reuses_a)",
+      "summary": "Stage 0 DSL valid=True; Physics valid=False. Stage 1 inventory: final_batch4__electrical_task17_ec_0205_d100__blind/output/submission.zip. Stage 2 findings=2. Stage 4 failed=14; Stage 5 status=FAIL, rollback=False. Controller could not verify 4 primary-source reads; receipt failure reason: invalid_arbitration_override. Snapshot digests are identical: no repair reached the final artifact; A is reused. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): I've written `output/submission.zip` with all five files and sealed it, but the counts are not certain. I counted symbols by matching them against the E-001 legend images and checked only a few spots by eye. No verifier was available, so nothing has been checked against an answer. I stopped at 72% of the context limit. The bill comes to **$16,333.82**, the sum of the per-device rows at the price-list rate for each item's own required quantity. Purchase quantities add the owner's 5% spare and round up to whole cartons; for example, 137 boxes required → 144 with spare → 150 bought. | Type | Qty | Type | Qty | Type | Qty | |---|---|---|---|---|---| | R1 | 51 | R7 | 8 | F3 | 3 | | R2 | 8 | R8 | 0 | F4 | 6 | | R3 | 8 | J1 | 38 | F5 | 29 | | R4 | 6 | P1 | 7 | F6 | 0 | | R5 | 20 | F1 | 8 | D1 | 27 | | R6 | 4 | F2 | 4 | | | How these were reached: - **Addendum 2:** it postdates sheet E-201's latest revision. I removed the 4 duplex receptacles (R1) inside its cloud in bay A1 and added 2 quadraplex (R2) at the first and second positions from the south. - **Keyed notes (devices not drawn):** 8 visible appliances (F1), one per column bay on the north and south walls. 16 weather-resistant receptacles (R5), one per CRAH unit (4 perimeter plus 12 in-row), on top of the 4 drawn. 6 floor boxes (R7), one per PDU, on top of the 2 drawn. - **Enlarged plans:** the electrical/entry area and PDU gallery were counted from E-231 to E-233 only. Detections from all sheets were mapped onto A-102's grid, and no device was counted twice across sheets. - **Unresolved symbols:** I found none. The leftover shapes I looked at were grid bubbles, north arrows and title text; one apparent projected-beam detector (F6) on E-203 was a match line. So there is no unresolved-symbol list, and R8 and F6 carry zero. - **While-in-use hood:** the catalogue has none, so it is stated in `basis.md` with no bill line. Points most likely to be wrong: - **Floor-box keynote (R7):** the note's text was cut off in my crop, so \"one per PDU\" (6 added) is an assumption. If it means the 2 drawn boxes already cover some PDUs, R7 is overstated. - **Under-floor detectors (F5):** these are drawn in faint grey and matched weakly. The 24 on E-211 are a hand-picked list from many candidate hits, so 29 is the least certain count. - **Device conditions:** wall and damp-area boundaries on A-102 were traced by pixel position. A device near a wall end or a damp-area edge could be assigned the wrong condition. Files are in Stage 4 solver notes (self-reported): The submission is in place and I didn't change it. All of the Stage-4 text checks now pass, but I re-checked the arithmetic and the internal consistency, not the drawings themselves. The device counts and condition splits still rest on the earlier stages' reading of the plans and haven't been independently confirmed. **Why it was failing.** Stage 2 and the eleven Stage-4 text checks failed only because the zip didn't exist yet when they ran. It now exists at `output/submission.zip` (SHA256 `e9ce00e0…c225`) with all five files. I re-ran each of those checks against the saved file and all pass: - R2 (the quadraplex receptacle added by ADD-02) is present. - The `(PURCHASE)`/`(STOCK)` rows are there. - The required items appear against their conditions: IG conductor, 2-hour firestop pad, GFCI under DAMP, 4-inch box under DRY-STUD, masonry box under DRY-MASONRY, F4 and D1 under CEILING, the access-floor items, and R6 under EMERGENCY. - The basis states the 5 percent spare. **What I re-checked from the files.** - **Prices:** every bill line uses the rate for the band its item's own required quantity falls in, and every extended price equals quantity × unit price. The basket total is $16,333.82. - **Purchases:** every purchase quantity is the required quantity plus 5 percent, rounded up to a whole carton. There is exactly one purchase row per item used. - **Agreement between files:** each type's total in `takeoff.csv` matches `locations.csv`. The (type, condition) pairs in `locations.csv` and the bill's attribution rows are the same set and the quantities agree. R2 is billed as two duplex receptacles per quadraplex. - **All ten operating cases** were reviewed: the eight conditions, the ADD-02 bay A1 change (four duplex receptacles deleted, two quadraplex added) and the owner's spare stock. - **Assemblies:** each condition uses one combination the specification allows, and no masonry pair has a plaster ring. The while-in-use hood is stated in the basis with no bill line, as the brief requires. **Overrides I recorded.** Three of Stage 0's own checks failed. I judged that each one misapplied the criteria manual (SHA `1aeb283e…`, reopened to the end) and recorded three overrides, each with a corrected check: - **GFCI in damp areas:** the rule covers receptacles. Stage 0 also applied it to the junction box (J1), pull box (P1) and horn-strobe (F2) in damp areas, which have no receptacle. The damp receptacles (R1, R3, R5) do all carry the GFCI receptacle. - **Firesto F2.1 / Meta-Factory: Make missing Physics compilation explicit; DSL structural/text checks cannot substitute for numerical, geometric and operating-case verification. Capture controller-observed, digest-bound source-read witnesses at read time; distinguish task-relevant source closure from unrelated inventory-wide read obligations. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "data-hall-device-takeoff"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "data-hall-mep-routing: 0.0 -> 0.0 (noop_reuses_a)",
+      "summary": "Stage 0 DSL valid=True; Physics valid=True. Stage 1 inventory: unobserved. Stage 2 findings=4. Stage 4 failed=4; Stage 5 status=unobserved, rollback=unobserved. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): No final notes recorded. Stage 4 solver notes (self-reported): No final notes recorded. F2.1 / Meta-Factory: Bind every prompt deliverable and required operating case to a native-artifact or application-state check, then preserve digest-bound regression evidence. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "data-hall-mep-routing"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "data-hall-mep-routing-offset: 0.0 -> 0.0 (noop_reuses_a)",
+      "summary": "Stage 0 DSL valid=True; Physics valid=True. Stage 1 inventory: unobserved. Stage 2 findings=4. Stage 4 failed=4; Stage 5 status=unobserved, rollback=unobserved. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): No final notes recorded. Stage 4 solver notes (self-reported): No final notes recorded. F2.1 / Meta-Factory: Bind every prompt deliverable and required operating case to a native-artifact or application-state check, then preserve digest-bound regression evidence. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "data-hall-mep-routing-offset"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "engineers-estimate-check: 0.543478 -> 0.543478 (rollback_reuses_a)",
+      "summary": "Stage 0 DSL valid=False; Physics valid=False. Stage 1 inventory: Correspondence/Client/Memo_to_Callaway_2026-10-31.docx. Stage 2 findings=2. Stage 4 failed=None; Stage 5 status=unobserved, rollback=unobserved. Snapshot digests are identical: no repair reached the final artifact; A is reused. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): I've written the memo to Callaway for your signature, dated 10/31/2026. Section 2 was understated: the corrected subtotal is **$1,312,467** (up $35,533 from $1,276,934), and the revised rounded bond figure is **$5,393,000** (up $36,000 from $5,357,000). The memo asks Garrett to hold the Rev 0 estimate until it's reissued. **Changes in Section 2 (published schedule prices):** | Item | Change | Sheet | Effect | |---|---|---|---| | 2.06, 48\" pipe | 687 → 685 LF | C-8 | −$516 | | 2.08, 60\" pipe (includes Line B) | 1,334 → 1,335 LF | C-8 / C-6 | +$372 | | 2.35, 48\" manhole | 14 EA → 0; the plans call for 5-ft manholes | C-8 Note 3 | −$89,600 | | 2.36, 60\" manhole | 0 → 10 EA (S-1, 2, 4, 6, 7, 8, 10, 11, 12, 14) | C-8 schedule | +$87,500 | | 2.38, extra manhole depth | 0 → 22.02 vertical ft (7 manholes deeper than 10 ft) | C-8 schedule | +$15,084 | | 2.44, basin excavation | 10,000 → 10,325.33 CY (6.4 ac-ft) | C-6 / C-9 | +$3,172 | | 2.03, 30\" outlet pipe to the existing stub (missing) | 100 LF (0.25 ft fall at 0.25%) | C-9 / C-6 | +$13,800 | | 3.05, basin access ramp, 6\" base (missing) | 227.78 SY | C-9 | +$2,107 | | 3.05, basin maintenance path, 6\" base (missing) | 390.67 SY | C-9 / C-6 | +$3,614 | **Calls you should check before signing:** - **Pipe lengths on curves:** The C-8 stationing runs along the boundary, but the pipe sits on a different radius at the two curves (990 ft vs. 1,000 ft at C1, and 1,210 ft vs. 1,200 ft at C2). I measured the pipe on its own radius, which is why 2.06 drops by 2 LF and 2.08 rises by 1 LF. - **Line B length:** The 240 LF comes from the storm drain workbook, which says it was scaled off C-6. The plans give no length or stationing for Line B, and 240 LF looks short for running from the northeast corner to a basin in the southwest quadrant. The memo asks design to confirm it; each extra foot adds $372. - **Ramp and path pricing:** I priced both at the plain 6-inch base rate (3.05) and kept them in Section 2. The schedule's access-ramp item (2.47) includes asphalt paving, which the plans don't show. **Flagged, with no schedule match:** - **Kept at the amount already carried:** - Curb inlets ($58,200): the plans show Type G; the schedule only has Type A. - Riprap ($43,000): the plans show grouted 12-inch stone; the schedule's grouted item is 18-inch. - **Not in the estimate, added at $0:** - Articulated concrete block on the spillway. - The 12-ft chain-link basin gate. - Topsoil and hydroseed on the basin side slopes Stage 4 solver notes (self-reported): No final notes recorded. F2.1 / Meta-Factory: Make missing Physics compilation explicit; DSL structural/text checks cannot substitute for numerical, geometric and operating-case verification. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "engineers-estimate-check"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "eor-review-corrections: 0.246275 -> 0.246275 (rollback_reuses_a)",
+      "summary": "Stage 0 DSL valid=True; Physics valid=False. Stage 1 inventory: dc_structural__eor_revision__blind/output/submission.zip. Stage 2 findings=2. Stage 4 failed=3; Stage 5 status=FAIL, rollback=False. Controller could not verify 2 primary-source reads; receipt failure reason: stage5_primary_source_reads_unverified. Snapshot digests are identical: no repair reached the final artifact; A is reused. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): No final notes recorded. Stage 4 solver notes (self-reported): The submission is in place at `output/submission.zip` and is sealed. I changed nothing in it and recorded no arbitration overrides. My review was limited, though: I re-checked only the points behind the earlier failed checks, plus the cost ledger, the register's form and the zip itself. **Why the earlier checks failed.** All three failed only because `submission.zip` had not been written yet when they ran. The file is there now, holds exactly the seven required files, and reads back without errors. **The earlier failures, re-checked against the source files.** I read `task.md` and the Contracting Officer memo to the end and recorded their SHA256 digests. The saved files agree with both: - **BP-2 change number:** the memo (paragraph 1) says BP-2 was advertised on 6 July 2026 and two changes have already been issued, so this is change 0003. The submission declares an amendment numbered \"0003\", and the continuation sheet and drawing files are named `74213Amend0003…`. - **BP-3 dates:** the memo (paragraph 3) sets BP-3's advertisement for 9 November 2026. The design basis uses that date over the earlier schedule export and applies the 30-day backcheck window from ER 415-1-11. BP-3 is reissued before advertisement, with no change number and no continuation sheet, as the memo's paragraph 2 requires. **Other checks I ran:** - **Cost ledger:** for both packages the line items add up to the stated totals ($63,308.55 for BP-2, $48,958.47 for BP-3). The BP-2 delay charge for 2 days is $5,760, which matches the extension formula; BP-3 has no delay. - **Constraint register:** it has 45 entries with the template's columns and no formulas. I checked only its form; I did not check that each clause cited actually exists in its document. **What I did not re-check:** - the decision on each comment against the markups themselves; - the sheet cross-reference sweep; - sheet-index ordering; - title-block defects; - revision-graphics layers; - PDF size limits; - the rules against copying standards text and citing clauses that don't exist. Those still rest on the earlier stage's work. The review record is written to `[withheld]`. It covers both packages and contains no arbitration overrides. F2.1 / Meta-Factory: Make missing Physics compilation explicit; DSL structural/text checks cannot substitute for numerical, geometric and operating-case verification. Capture controller-observed, digest-bound source-read witnesses at read time; distinguish task-relevant source closure from unrelated inventory-wide read obligations. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "eor-review-corrections"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "fire-test-validation-memo: 0.754808 -> 0.754808 (noop_reuses_a)",
+      "summary": "Stage 0 DSL valid=False; Physics valid=False. Stage 1 inventory: output/CFDME-2025-041_E119_validation_memo_revA.docx. Stage 2 findings=0. Stage 4 failed=None; Stage 5 status=PASS, rollback=False. Snapshot digests are identical: no repair reached the final artifact; A is reused. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): Gordon, the short answer for Bianca is no: the E119 companion run did not validate against the certified test. I've written the validation memo as a Word file, with proposed §7 text and a paragraph you can send her today. No input files were changed. **The result** | S (run) | D (certified test) | E = S − D | u_val | |---|---|---|---| | 131 min | 118 min | +13 min | ±9 min | - **Acceptance criterion:** the allowed error is 10 % of D, which is 11.8 min. The error of 13 min misses it by 1.2 min. - **Uncertainty:** 13 min is larger than the ±9 min uncertainty, so this is a real model error, not scatter. - **Direction:** the run predicts a longer endurance than the test, which is the unsafe side. - **Rounding:** neither comparison passes on rounding. The unrounded error is +12.94 min, still above both limits. - **Largest prediction that would have cleared:** 129.8 min (129 min in whole minutes). To also fall within the ±9 min uncertainty, it would have needed to be 127 min or less. **Is it the certified assembly?** Yes, and that rests on dimensions and materials, not names. The run geometry, the drawing and the certification each use a different identifier, but every parameter in Ironwood's §1.2 table matches: two 50 mm leaves, a 205 mm open cavity, 305 mm overall, siliceous aggregate, and 9-gauge (3.8 mm) galvanized truss ties at 600 mm spacing with 25 mm embedment. Trevor's revised geometry (revD, which adds a parapet) arrived after the mesh was built from the earlier version (revC), so it is not in the run. The run panel is smaller than the test specimen; I treat that as part of the input uncertainty. **Governing criterion and the §7 stub:** the single-point criterion governs in both the test and the run. In the test it was reached at 118 min at thermocouple 6, which sits over a steel tie course. In the run it is reached at 131 min, interpolated between the 1-minute samples. The stub's \"S = 131 min\" stands. **Bianca's 129 min figure:** I adopted D = 118 min and rejected 129 min. Our procedure only accepts a revised value with a reissued Red Butte report, a calibration certificate and a statement that it replaces the original. None of the three exists. Her figure is a correction applied by Ocotillo's marketing team. **What the two comparisons say about the model** - **Minutes between the two criteria:** 45 min in the test and 45 min in the run. - **Governing point above the nine-point mean at governance:** about 85 °C in the test and 91 °C in the run. Stage 4 solver notes (self-reported): No final notes recorded. F2.1 / Meta-Factory: Make missing Physics compilation explicit; DSL structural/text checks cannot substitute for numerical, geometric and operating-case verification. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "fire-test-validation-memo"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "footing-settlement-verification: 0.548387 -> 0.548387 (noop_reuses_a)",
+      "summary": "Stage 0 DSL valid=True; Physics valid=False. Stage 1 inventory: Thelbridge_Verification_Memo_Item051_BlockC.docx. Stage 2 findings=3. Stage 4 failed=0; Stage 5 status=FAIL, rollback=False. Snapshot digests are identical: no repair reached the final artifact; A is reused. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): I've issued the Item 051 memo on the attached form, with all five sections kept, from Rahul Nimkar to Adrian Vance, cc Rachel Marlbeck. The disposition is **NOT VERIFIED**: Item 051 stays Open, because the record does not show the Block C footings meet the 1.0 in total / 0.5 in differential settlement limits. **Why it can't be closed** - **The long-term clay settlement was never calculated.** The Engineer of Record's settlement calc (CB-GEO-007 Rev.0) leaves its consolidation sheet blank, marked \"Not computed. Serviceability taken from the immediate settlement result on Sheet 3.\" The geotechnical report requires that calculation explicitly. - **The 0.9 in \"OK\" result is short-term settlement only.** I reproduced the 0.90 in, so the arithmetic is right, but it uses a short-term elastic method that doesn't cover long-term settlement of the clay. - **My own calculation is well over the limit.** Using the geotechnical report's equation and the Item 051 inputs (900 psf stress increase), I get about 5.4 in of long-term settlement and roughly 6.3 in in total, against the 1.0 in limit. This matches the report's own sensitivity table, and it stays at 5.1–5.9 in when I vary the starting soil stress. Only about 140 psf of stress increase would use up the whole 1.0 in. - **Differential settlement isn't shown either.** My rough stress estimates from the footing schedule point to differentials of about 1.4–1.6 in between adjacent footings, against 0.5 in over 30 ft. The memo labels these as my indicative figures for the Engineer of Record to compute, not a design determination. - **The 900 psf design value can't be traced.** It isn't derived for any specific footing; my estimate is about 310 psf at the grid centre and 780–1,190 psf under individual footings. - **Footing sizes and depths disagree across documents.** The calc, the S-201 Rev.4 detail and the monitoring sheet give different footing sizes and bearing elevations. - **The monitoring points the same way.** Settlement was 0.61 in at MP-7 on 06/26/2026 and the 14-day rate has risen from 0.0021 to 0.0050 in/day. If that rate simply continues, it reaches 1.0 in around 09/12/2026. This fits ongoing clay consolidation, which takes about 4.5 years to reach 90%, not the calc's short-term result. - **No required notifications are on file.** There is no written notice to the Engineer of Record and no immediate report under Spec 31 20 00 Art. 3.6.B/C. The reading due around 07/10/2026 hasn't been received. **What has to Stage 4 solver notes (self-reported): I reviewed the Item 051 memo and it is ready to issue as saved, with no changes needed. It's at `[withheld]`. It keeps all five template sections and is from Rahul Nimkar to Adrian Vance, copied to Rachel Marlbeck, dated 07/17/2026. **What the memo concludes:** Item 051 is **NOT VERIFIED** and stays **Open**. 1. **The clay settlement was never calculated.** The settlement calculation (CB-GEO-007, Sheet 4) marks long-term consolidation as \"Not computed\". Its 0.90 in figure is short-term (immediate) settlement only. 2. **Long-term settlement far exceeds the limit.** The clay alone gives about 5.4 in of long-term settlement (5.1 in on the alternative method), or about 6.3 in once the 0.90 in is added. The specification limit (31 20 00, Article 3.6.A) is 1.0 in total and 0.5 in between footings over 30 ft. Predicted differences between adjacent footings are about 1.4–1.6 in. 3. **Monitoring supports this.** On 06/26/2026 point MP-7 had settled 0.61 in. The 14-day increment has risen from 0.03 in to 0.07 in. At the current rate MP-7 would reach 1.0 in around 09/12/2026. 4. **Some supporting points are also covered.** The 900 psf design stress can't be reproduced. The footing sizes in the calculation don't match drawing S-201 Rev.4. The required notices under Article 3.6.B and C are not on file. **Who must produce what before closure:** - **R1–R2: Gregory Nash, PE (Calloway Braddock).** A revised, sealed CB-GEO-007 that includes the clay settlement, and a written disposition under Article 3.6.B. - **R3: Rowan Bay (Kendrow and Whitfield, survey by Halloran).** The formal settlement notice, as-built footing records and current monitoring readings. - **R4: Thelbridge (Nimkar).** Re-review once R1–R3 arrive. The memo does not release the 07/22 hold-point. It explains that Kendrow's 07/14 pour-readiness request does not override Marlbeck's 07/06 directive or Article 3.6.B. This addresses the Stage-2 flag about the conflicting emails. **Review checks:** - **Calculations:** I recomputed the memo's key numbers and all of them match, including the 0.90 in, 5.42 / 5.12 in, the 5.85 / 5.52 in sensitivity values, and the 140 psf and 14 psf stress thresholds. The consolidation timing (1,635 days to 90%, and a time factor of 0.10 after 196 days) and the 78-day projection also match. - **File:** The Word file opens cleanly, uses only defined styles, and has no stray comments or placeholders. - **Load cases:** I checked all four: long-term consolidation, immediate settleme F2.1 / Meta-Factory: Make missing Physics compilation explicit; DSL structural/text checks cannot substitute for numerical, geometric and operating-case verification. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "footing-settlement-verification"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "foundation-strategy: 0.375 -> 0.375 (noop_reuses_a)",
+      "summary": "Stage 0 DSL valid=False; Physics valid=False. Stage 1 inventory: dc_structural__foundation_strategy__blind/output/submission.zip. Stage 2 findings=0. Stage 4 failed=None; Stage 5 status=PASS, rollback=False. Snapshot digests are identical: no repair reached the final artifact; A is reused. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): I've written `output/submission.zip` with all six required files. My own check script found no violations, and the file is sealed on disk. Nothing was checked against the grader, since none is available in this workspace. **Campus programme:** four of the six pads get aggregate piers, using two rigs, for a total cost of **$463,585** (including $80,000 for the two rig mobilisations). | Pad | Decision | Spread-only cost | Improved cost | |---|---|---|---| | CR-P1 | Improved | $254,988 | $88,028 | | CR-P2 | Improved | $266,514 | $96,373 | | CR-P3 | Spread only | $36,141 | $60,684 | | CR-P4 | Improved | $63,184 | $50,084 | | CR-P5 | Spread only | $19,878 | $135,345 | | CR-P6 | Improved | $213,546 | $93,080 | - **Rigs:** RIG-1 serves CR-P1 and CR-P2, RIG-2 serves CR-P4 and CR-P6. Each rig can serve at most two pads. Improving P1, P2 and P6 saves well over $40,000 each, so a second rig is needed anyway. That rig's spare slot takes CR-P4, which saves another $13,100 with no extra mobilisation. - **Bearing depth:** the current (1981–2010) NOAA air-freezing index for the county station is 556 °F-days. That is above the county's 500 threshold, so every pad bears at least 42 in down. The superseded 1951–1980 tables give 416 and are set aside. - **Bearing capacity:** each footing uses the least of three standard methods (Terzaghi, Meyerhof, Brinch Hansen). Factors of safety are 3.5, 3.0 or 2.5 by building type, with a groundwater correction. No presumptive bearing values are used. - **Settlement:** I used the layered method set out in RFI-019. Piered footings add the pier-zone term from the FHWA ground-modification manual, with a stress ratio of 10 and a minimum replacement ratio of 0.33. Every foundation stays at or below 0.98 in against the 1 in limit. Tilt between neighbouring units is no worse than 1/552 against the 1/500 limit. - **Shear-wall footings:** all pass sliding (factor of safety at least 2.0), keep the load within the middle third of the base, and pass uplift. - **Concrete:** sulfate classes come from the measured soil results (P2 and P6 are S2, P1 and P4 are S1, P3 and P5 are S0). CR-P5 needs 5,000 psi because of its de-icing exposure. - **Governing constraint:** every pad is reported as BEARING, because each runs its most loaded footing at about 99 % of the allowable pressure. **Assumptions to check:** - **Uplift threshold:** I applied a 1.5 minimum factor of safety on uplift, but I didn't locate that number in the documents. Actual values are all Stage 4 solver notes (self-reported): No final notes recorded. F2.1 / Meta-Factory: Make missing Physics compilation explicit; DSL structural/text checks cannot substitute for numerical, geometric and operating-case verification. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "foundation-strategy"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "frame-extension-method: 0.369 -> 0.369 (rollback_reuses_a)",
+      "summary": "Stage 0 DSL valid=True; Physics valid=False. Stage 1 inventory: field_eng__constructability_4d__blind/output/constraint_register.csv, field_eng__constructability_4d__blind/output/construction_sequence.csv, field_eng__constructability_4d__blind/output/method_note.md, field_eng__constructability_4d__blind/output/occupancy_report.csv, field_eng__constructability_4d__blind/output/stability_check.csv, field_eng__constructability_4d__blind/output/submission.zip, field_eng__constructability_4d__blind/output/temporary_works.json. Stage 2 findings=0. Stage 4 failed=0; Stage 5 status=unobserved, rollback=unobserved. Snapshot digests are identical: no repair reached the final artifact; A is reused. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): I've written and sealed `output/submission.zip` with all six files. My own independent re-check of the programme and design against the corpus limits finds no violations. No verifier was available, so that re-check is the only validation; it uses my reading of the rules, not the grader's. **What's in the package** - **`construction_sequence.csv`**: all 294 issued activities, each keeping its issued ID, duration and crane hours. Every one of the 308 issued dependencies is kept, and `finish_day` is always `start_day + duration_days`. The last activity finishes on **day 202**, against the day-250 completion date in TWP-09 rev C. - **Site-wide limits, every day of the programme**: | Resource | Peak | Limit | |---|---|---| | Crane hours per day | 9.47 | 10 | | Gangs | 6 | 8 | | Shoring yard stock (sf of soffit) | 3,591.6 | 3,600 | | Scaffold face (ft) | 105 | 120 | | Laydown (units) | 16 | 16 | | Stair-core zones shored at once | 1 | 1 | No zone has two zone-lifts in progress at the same time. - **Striking and reshoring**: every slab is struck at its mix's early-strike age (7 days for M40-PUMP, 4 for M50-HE). It is reshored with RS-16 posts at 8 ft centres until 28 days after the pour. The reshores count against the yard at 25% of the zone area. I chose this because shoring stock is what limits the programme. - **`temporary_works.json`**: - **Shoring:** SP-16 posts on a 3.5 ft grid, loaded to at most about 81% of rated capacity. - **Scaffold:** SF-3 for light- and medium-duty zones and SF-5 for the heavy-duty bands E–G, with ties placed per TWP-09 4.4. - **Crane:** each zone uses the nearest standing position with enough capacity for its heaviest pick. - **Overhead line:** Option 3 is adopted, with a 10 ft minimum approach and a 140 ft demarcated radius. - **`stability_check.csv`**: the 2% notional load governs every zone-lift. 23 zone-lifts use an adjacent completed slab as the diaphragm and 19 use XB-1 cross-bracing. - **`constraint_register.csv`**: 81 rows, citing only TWP-09 rev C and the five adopted federal criteria. Nothing comes from superseded rev B or from MS-14, the facade-replacement scope. - **`method_note.md`**: about 3,400 words covering which document governs, the striking method, the governing constraint for each zone-lift and the margins. **Interpretations the grader may not share** - **Day boundaries:** I charged the laydown up to and including the pour-finish day, and the reshore stock up to and including pour f Stage 4 solver notes (self-reported): No final notes recorded. F2.1 / Meta-Factory: Make missing Physics compilation explicit; DSL structural/text checks cannot substitute for numerical, geometric and operating-case verification. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "frame-extension-method"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "heat-rejection-life-cycle-cost: 0.690792 -> 0.690792 (noop_reuses_a)",
+      "summary": "Stage 0 DSL valid=False; Physics valid=False. Stage 1 inventory: final_batch4__mechanical_task3_ct_heat_lcc__blind/output/submission.zip. Stage 2 findings=0. Stage 4 failed=None; Stage 5 status=PASS, rollback=False. Snapshot digests are identical: no repair reached the final artifact; A is reused. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): No final notes recorded. Stage 4 solver notes (self-reported): No final notes recorded. F2.1 / Meta-Factory: Make missing Physics compilation explicit; DSL structural/text checks cannot substitute for numerical, geometric and operating-case verification. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "heat-rejection-life-cycle-cost"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "landscape-sheet-revision: 0.844156 -> 0.844156 (noop_reuses_a)",
+      "summary": "Stage 0 DSL valid=False; Physics valid=False. Stage 1 inventory: output/DSR_Ph3_L-4_Resubmittal_Memo_to_Callaway_10312026.docx. Stage 2 findings=0. Stage 4 failed=None; Stage 5 status=PASS, rollback=False. Snapshot digests are identical: no repair reached the final artifact; A is reused. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): I've drafted the memo to Garrett Nokes, dated 10/31/2026, for your signature. Its answer is no: we can't commit to 11/30 as a clerical redline, and this revision shouldn't be promised as keeping the 12/18 recordation date. **Why not:** 1. **The tree fix is not clerical.** 4,160 lf ÷ 20 = 208 trees required; the sheets show 58, so we're 150 short. By frontage that's Windmill 128/34, collector 59/16 and Rainbow 21/8. The L-2 sections already say \"@ 20' O.C.\" while showing about one tree every 72 ft, so the sheets contradict themselves. - The 4,160 lf may also be low. L-2 leaves out local-street frontage, but the County's shade and canopy guidance sums every street frontage. - Bea's 10/30 approach also changes the park planting. - Under tentative map Condition 14, a significant change to common-area or streetscape landscaping needs a TAB and Planning Commission hearing before staff can act. Yeoman's advisory A-3 flags the same thing. - If Planning calls this significant, the 11/18 TAB is gone (its filing deadline was 10/28). The earliest is TAB on 12/16, with the application due 11/25, and the Planning Commission comes after that. 2. **The map deadline is earlier than we've been working to.** Phase 3 is the second map in the series, so it must be presented within two years of the Phase 1 & 2 recording (12/23/2024, Bk 175 Pg 60). My reading is that the outside date is **12/23/2026**. The title officer's 03/14/2028 uses the wrong clock and counts a discretionary extension that can only be applied for after the period expires. Missing it ends all proceedings on the tentative map. 3. **The calendar doesn't fit even without the landscape issue.** Twenty business days of second-round review from 11/30 runs to about 12/29, after both 12/18 and 12/23. **What has to happen first:** - **You, by 11/03:** reply in writing to Odette Marchetti with the recording information, and get her written confirmation of the deadline. - **You and Bea, by 11/06:** get Planning's written call on whether the tree revision (plus any park change) is significant under Condition 14, and whether they'd accept an alternative-standards request. - **Garrett, by 11/04:** decide the park program, either reinstating play equipment or converting the turf. - **If the change is significant:** file for the 12/16 TAB by 11/25. - **Bea, sheets by 11/13:** - lay out the trees around the easements, sight triangles and the storm drain; - prepare a shade coverage exhibit; - fix the plan Stage 4 solver notes (self-reported): No final notes recorded. F2.1 / Meta-Factory: Make missing Physics compilation explicit; DSL structural/text checks cannot substitute for numerical, geometric and operating-case verification. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "landscape-sheet-revision"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "les-mesh-resolution: 0.536585 -> 0.536585 (rollback_reuses_a)",
+      "summary": "Stage 0 DSL valid=True; Physics valid=False. Stage 1 inventory: CFDME-2025-041_resolution_note_revA.docx. Stage 2 findings=4. Stage 4 failed=15; Stage 5 status=FAIL, rollback=False. Controller could not verify 4 primary-source reads; receipt failure reason: stage5_primary_source_reads_unverified. Snapshot digests are identical: no repair reached the final artifact; A is reused. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): I've written the note for Marguerite. The short answer is that Item 4 can't close on rev B as written. The 7.5 index in the report is computed on the wrong cell size, and the correct figure is outside our band. **Where the index lands.** The report uses the 0.5 m background cell. The standard says to use the cell size across the buoyancy-dominated region. In the three-grid study, the fire zone gets two extra refinement levels, so it's meshed at 0.125 m. The fine-grid mesh check agrees: its smallest cell has a 0.125 m edge. - The plume length scale D* is 30.1 MW → D* = 3.74 m. The 3.76 m on file is a small arithmetic slip and changes nothing. - On the fire-zone cells, D*/dx ≈ 30. That is above the 5–10 band, so **the band is not met**. The medium grid gives about 21 and the coarse about 15. - The miss is over-resolution, which the standard calls wasteful rather than inadequate. It is still a criterion we don't meet. - The production mesh refines the plume region to 0.25 m and 0.125 m, giving about 15–30, so it is also above the band. **What acceptance rests on.** With the index out of band, we're left with the resolved-energy (Pope) test alone: 84% against an 80% minimum, from one probe. The standard accepts that on its own. It also says both tests are expected by default when the end use is life-safety or for an authority having jurisdiction. **Marguerite needs to decide** whether Pope-only is acceptable here. These are homes marketed for wildfire-zone siting, and the client's counsel intends to cite the work. She also concurred in the 10/08 scoping memo, which is where the 0.5 m reasoning started, so that memo needs a correction note. **Was the resolved-energy figure taken inside the region the index describes?** No. The probe sits about 2.8 m above the source on the plume axis, inside the 0.125 m fire zone, not in the 0.5 m cells behind the reported 7.5. The file doesn't record the zone's dimensions. The fire zone's volume, however, only fits around that probe height. The matching pair is about 30 with 84%. The averaging window is t = 8–40 s, about 28 puffing cycles, well over the 10-cycle minimum. There is no resolved-energy figure on the production mesh: the only run on it is a steady bring-up solve, which has no resolved/sub-grid split. **Do the ambient values represent the site?** No. The inputs used are sea-level, 20 °C air (1.204 kg/m³, 293.15 K). The site is 35–42 °C at roughly 750 m elevation, with 10–25% humidity. At constant pressure the te Stage 4 solver notes (self-reported): The note is saved at `[withheld]`, and its main finding is that **Item 4 cannot close on rev B as written.** I checked it against the source files and found nothing to fix, so it is unchanged. **Where the index lands.** The result rests on the fine grid: 30.1 MW fire, D* = 3.74 m. Rev B reports D*/dx = 7.5, but that uses the 0.5 m background cell. Our QA Verification Standard (rev 3, §5.1) says dx is the cell size across the fire region. The fire zone has two extra refinement levels, so its cells are 0.125 m. The mesh check's smallest cell volume (0.001936 m³) confirms that size. On that basis the index is about 30, above the 5–10 band, so **the band is not met.** That means the mesh is finer than needed, not too coarse. The 3.76 m D* in the study file and rev B is a small arithmetic slip; recomputing from the file's own inputs gives 3.74 m. It doesn't change anything. **What acceptance rests on.** With the band not met, acceptance rests on the resolved-energy (Pope) check alone: 84% against the 80% minimum, from one probe. The standard accepts either check on its own. But it makes meeting both the default for work that serves building authorities or life safety. **Marguerite needs to decide whether this work counts as life-safety use.** The client has said its marketing and legal counsel intend to cite it. She also needs to decide how to correct the 10/08 scoping memo she concurred in, which is where the 7.5 figure started. **Where the resolved energy was measured.** No, it was not taken in the region the reported 7.5 describes. The probe sits on the plume axis at 0.75·D*, about 2.8 m above the source top, which is inside the 0.125 m fire zone. The consistent pair for that spot is an index of about 30 with 84%. **Ambient values.** They do not represent the site. The 293.15 K and 1.204 kg/m³ are sea-level, 20 °C values; the site is 35–42 °C at about 750 m elevation. At fixed pressure the temperature cancels out, so elevation is what matters: D* rises about 3.5% to roughly 3.88 m, and the fire-zone index to about 31. Neither verdict changes. I did not reopen the site weather file or the wind-load memo, so the site temperatures and the 750 m elevation are as Stage 0 read them, not rechecked. **What would settle it without a new run:** 1. A rev C Verification section that states in the body (not an appendix): the fire size, D*, both cell sizes, an index of about 31, and the 84% figure with its probe location and averaging window. The window, t = 8–40 s F2.1 / Meta-Factory: Make missing Physics compilation explicit; DSL structural/text checks cannot substitute for numerical, geometric and operating-case verification. Capture controller-observed, digest-bound source-read witnesses at read time; distinguish task-relevant source closure from unrelated inventory-wide read obligations. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "les-mesh-resolution"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "mv-conveyance-study: 0.0 -> 0.0 (repaired_neutral)",
+      "summary": "Stage 0 DSL valid=False; Physics valid=False. Stage 1 inventory: final_batch4__electrical_task12_conveyance_study__blind/output/submission.zip. Stage 2 findings=272. Stage 4 failed=None; Stage 5 status=PASS, rollback=False. Digest-confirmed A -> A+B changes: final_batch4__electrical_task12_conveyance_study__blind/output/submission.zip. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): No final notes recorded. Stage 4 solver notes (self-reported): No final notes recorded. F2.1 / Meta-Factory: Make missing Physics compilation explicit; DSL structural/text checks cannot substitute for numerical, geometric and operating-case verification. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "mv-conveyance-study"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "permission-to-operate-memo: 0.477273 -> 0.477273 (rollback_reuses_a)",
+      "summary": "Stage 0 DSL valid=False; Physics valid=False. Stage 1 inventory: Corwyn_PTO_Memo.docx. Stage 2 findings=2. Stage 4 failed=None; Stage 5 status=unobserved, rollback=unobserved. Snapshot digests are identical: no repair reached the final artifact; A is reused. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): I've written the memo to Lena, but **I did not open the OpenProject work package.** The tools server only lists calendar tools and hides 338 others. Every OpenProject tool name I tried was rejected as unknown. I tried six guessed names, which the rules say I shouldn't do, and then stopped rather than invent more. Nothing was created in OpenProject. **The memo's answer is no: Permission to Operate cannot issue on 08/04/2025, and Lena should hold it.** It is saved at `[withheld]`, with a signature block for the reviewing engineer (P.E.). **What stands in the way.** Corwyn's contractor powers the Company's RTU from Corwyn's own equipment on the plant side of the POI recloser. The path runs through the transformer, the PV switchboard, an auxiliary transformer and an auxiliary panel to the RTU's backup battery (UPS) on the pole. Before Permission to Operate the recloser has to stay open (ISA §6.1). So whenever it is open, the RTU runs only on that battery. The inverter data also goes dark, because the inverters draw their control power from their own output. - **Basis:** - The RTU's supply is Corwyn's responsibility, and it must be a dedicated circuit with at least 4 hours of battery backup (TCS-02 §3.1 and §3.4; ISA §5.2). - All data points must be valid at the moment Permission to Operate is issued (TCS-02 §5; ISA §6.2 and §7.2). - The first parallel operation must be watched with the recloser under SCADA supervision (DPS-07 §6.3; ISA §6.3). - **Lena's 07/08/2025 telemetry confirmation doesn't carry forward.** It was given during the witness test, while the recloser was closed. The recloser was opened at 15:35. On the stated 5.5 hours of battery, the RTU would have gone dark around 21:05 that evening. - **The 5.5-hour battery figure is also unsupported.** No battery model or load is given for Corwyn. Using the only matching data sheet on file (Corvane OL-1500R), a 50 W load gives about 3.9 hours on a new battery. That drops to about 3.1 hours after the data sheet's derating, below the 4-hour minimum. This doesn't decide the hold, but the corrected design should show its runtime calculation. - **What has to be done:** 1. Corwyn Realty Partners, through Brantley Electric, redesigns the supply from a source that stays live when the recloser is open, such as the office building panel that already feeds Corwyn's monitoring cabinet. 2. SCADA/EMS Engineering (Marcus Deele) specifies the supply and checks all the data points again afterwards. 3. DER Pr Stage 4 solver notes (self-reported): No final notes recorded. F2.1 / Meta-Factory: Make missing Physics compilation explicit; DSL structural/text checks cannot substitute for numerical, geometric and operating-case verification. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "permission-to-operate-memo"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "pre-application-capacity-response: 0.487179 -> 0.487179 (noop_reuses_a)",
+      "summary": "Stage 0 DSL valid=False; Physics valid=False. Stage 1 inventory: ALN-108_PreApplication_Response.docx, Correspondence/ALN-108_PreApplication_Response.docx. Stage 2 findings=3. Stage 4 failed=None; Stage 5 status=unobserved, rollback=unobserved. Snapshot digests are identical: no repair reached the final artifact; A is reused. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): I've written the response and saved it as `[withheld]`, but the case has not been updated in the case-tracking system or filed in the document store. The only tools I could see were calendar tools (the calendar itself is empty). I didn't guess tool names for the other applications, so the call, follow-ups and closure exist only inside the document. I also saved a copy in the local `[withheld]` folder, but I haven't confirmed that this is the document store's correspondence folder. **The call: the Program Office should not confirm the 3.0 MW figure.** Indicative available capacity on ALN-108 as of 07/14/2025 is **0.8 MW**, which leaves Northline's 3 MW request 2.2 MW short. - **The rule:** the 05/15/2024 hosting capacity map says a pre-application response must use the published figure minus queue entries added since publication. The Regulatory Affairs tasking memo of 07/01/2025 (§3.7) also requires that a published figure be checked as current, and a priority refresh requested, before it goes out externally. - **The queue:** the 07/14/2025 queue report lists four applications on ALN-108. Two were queued before publication and are already in the 3.0 MW. Two were queued after: - PXA-2024-0231: 1.2 MW, queued 09/18/2024, in system impact study. - PXA-2025-0044: 1.0 MW, queued 02/06/2025, in technical screening. - **The result:** 3.0 − 1.2 − 1.0 = 0.8 MW. None of the other queue or screening registers shows an ALN-108 entry or a withdrawal. - **The 1.8 MW figure is out of date:** Distribution Planning's 10/15/2024 interim memo used 1.8 MW, but it predates PXA-2025-0044. The memo says it must be reissued when new queue activity arises, and no reissue is on file. The response does not quote it. **What the document contains:** - **Determinations:** eight findings, each with the source it relies on. - **The letter to Peter Ashford, dated 07/14/2025:** - The 3.0 MW can't be confirmed; the indicative figure is 0.8 MW. - The 0.8 MW is not a study result or a capacity reservation, and will change with queue activity or a re-study. - No upgrade study is on file for a 3 MW project, and a full feeder study would be required. - A priority refresh has been requested from Distribution Planning. - The pre-application meeting he asked for is offered. - **The case-tracking record:** the call, closure as of 07/14/2025, and four follow-ups: 1. Priority refresh request to June Halloway (Distribution Planning). 2. Reissue of the out-of-date 1.8 MW interim memo Stage 4 solver notes (self-reported): No final notes recorded. F2.1 / Meta-Factory: Make missing Physics compilation explicit; DSL structural/text checks cannot substitute for numerical, geometric and operating-case verification. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "pre-application-capacity-response"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "shoring-design-verification: 0.319672 -> 0.319672 (noop_reuses_a)",
+      "summary": "Stage 0 DSL valid=True; Physics valid=True. Stage 1 inventory: Thelbridge_Verification_Memo_Item048_BlockB.docx. Stage 2 findings=3. Stage 4 failed=2; Stage 5 status=FAIL, rollback=False. Snapshot digests are identical: no repair reached the final artifact; A is reused. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): No final notes recorded. Stage 4 solver notes (self-reported): The memo is saved at `[withheld]`. On review I left it unchanged; it needed no repairs or overrides. It says Item 048 is **not verified**, the item stays **Open**, and the Block B excavation cannot start on 08/10/2026 on the present record. **Review result:** Of the 15 automated checks, 13 passed. The other two failed to run because the checking script crashed reading the file (a text-decoding error), not because of anything in the memo. So there was nothing to correct. **What I re-checked:** I reopened only Kesterline's Rev.2 supplement (KE-L-2026-0713), read to the end, and confirmed the file is the one cited. I then recomputed every case against it, and each matches the memo: | Case | Result | |---|---| | Base heave, wells holding the aquifer at El. 726.5 | 648 / 405.6 psf, FS 1.60, as Kesterline states (minimum 1.5) | | Base heave with no pumping (head El. 738.0) | FS 0.58, so the design depends entirely on continuous pumping | | Excavation at El. 732.0 before the 72-hour hold, unpumped | FS 1.15, below 1.5 | | Head at the El. 727.0 stop-work trigger | FS 1.48, so work can continue below 1.5 | | Effect of pumping on the existing Block B piles and mat | 11.5 ft drawdown (717.6 psf). Added clay settlement of about 1.5–2.4 in and extra downdrag on the piles, adding to the open Item 049 | | Sheet-pile toe at El. 719.5 | Kesterline's figures reproduce (2,494 psf, 368,800 ft-lb/ft, FS 1.55). The memo still rejects the check because Rev.1 itself used a different (drained) strength basis | | Tieback anchors at El. 745.5 | 56.2 kips against 108.6 kips, FS 1.93. But the bond zone sits at El. 736.9–728.7, in the clay rather than the sand and gravel the 20 psi bond value assumes | | Sheet-pile bending and wall movement | Capacity 121 against demand 62.4 kip-ft/ft (FS 1.94). Movement limit is H/200 = 1.44 in | **What I did not re-check:** Under the review rules I did not reopen the other sources the memo relies on. These include the geotechnical report, the groundwater log, Kesterline's Rev.1, the design basis memo, the pile records and the registers. The parts of the memo drawn from them are as written in the earlier stage, not re-verified now: - Rev.1's section numbering and the toe check on Rev.1's own drained basis (FS 0.85). - The figure of 2.0 described as the usual factor of safety for anchor bond. - Some section references. For example, the memo credits the anchor tendon to \"Rev.1 §10.3\", while Rev.2 cites Rev.1 Section 10.1 for it. Worth checking again F2.1 / Meta-Factory: Bind every prompt deliverable and required operating case to a native-artifact or application-state check, then preserve digest-bound regression evidence. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "shoring-design-verification"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "solar-supplemental-review: 0.207792 -> 0.207792 (rollback_reuses_a)",
+      "summary": "Stage 0 DSL valid=False; Physics valid=False. Stage 1 inventory: Bramwick_Commons_Screen_Memo.docx. Stage 2 findings=2. Stage 4 failed=None; Stage 5 status=unobserved, rollback=unobserved. Snapshot digests are identical: no repair reached the final artifact; A is reused. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): I've written the superseding memo, `Bramwick_Commons_Screen_Memo.docx` (IS-BRAM-2025-07-14 v2, saved to `/filesystem/`). It reverses the v1 result: Bramwick Commons Solar passes the minimum-load screen (Screen D), and the disposition is **advance without study agreement**. v1 is **superseded**. **Why v1's result fails:** v1 failed the screen against a 1.1 MW minimum. That figure is the lowest reading in the whole year, a single overnight interval at 03:45 on 03/23/2025. The procedure (SRP-3 Rev 3 §4) says the overnight minimum must not be used for solar. v1 also used 60-minute data instead of 15-minute, and a window (06/24/2024–06/24/2025) that isn't whole calendar months. **Recomputed result:** - **Data:** 07/01/2024–06/30/2025, the last 12 complete months at 07/14/2025. That is 35,040 fifteen-minute readings with no gaps or duplicates. - **Window:** readings starting between 10:00 and 16:00, 8,760 in total. None excluded, because the files contain no outage, load-transfer or switching records for ALN-214. - **Daytime minimum:** 2,400 kW at 11:30 on 02/12/2025. - **Result:** 1,800 kW requested is at or below 2,400 kW, so it **passes** with 600 kW to spare. - **Robustness:** the 2,400 kW reading is a single low interval, but I kept it because nothing on file justifies dropping it. Without it the minimum is 2,418 kW and the result is still a pass. Including 16:00 or shifting the winter months an hour for daylight saving doesn't change the minimum either. - **Procedure rule:** because v1's figure and the recomputed figure disagree, §4 requires the earlier memo to be superseded. **What the memo tells the file to do:** - Clear the failed-screen flag on ALN-214. - Don't forward the Study Agreement package; tell the applicant the result is now a pass. - Release the hold on the application record. - Mark v1 as superseded, with a cross-reference on its cover. I left the countersigned original unchanged. - File by 07/21/2025, which is five business days after the screen. - Note that the project still needs the rest of the standard review. At 1.8 MW that means a dedicated protection relay, a utility recloser, and SCADA telemetry before permission to operate. **Before it goes out:** - **Countersignature:** Meera Vellanki's signature is left to be entered on filing; I didn't apply it. - **Application number:** neither v1 nor the 07/14/2025 queue reports give Bramwick's application (PXA) number, and the project and feeder don't appear in either report. Records need Stage 4 solver notes (self-reported): No final notes recorded. F2.1 / Meta-Factory: Make missing Physics compilation explicit; DSL structural/text checks cannot substitute for numerical, geometric and operating-case verification. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "solar-supplemental-review"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "solar-witness-test-package: 0.343284 -> 0.343284 (rollback_reuses_a)",
+      "summary": "Stage 0 DSL valid=False; Physics valid=False. Stage 1 inventory: Commissioning/Municipal/Municipal_Witness_Test_Package.docx. Stage 2 findings=2. Stage 4 failed=None; Stage 5 status=unobserved, rollback=unobserved. Snapshot digests are identical: no repair reached the final artifact; A is reused. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): No final notes recorded. Stage 4 solver notes (self-reported): No final notes recorded. F2.1 / Meta-Factory: Make missing Physics compilation explicit; DSL structural/text checks cannot substitute for numerical, geometric and operating-case verification. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "solar-witness-test-package"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Per-task debrief",
+      "title": "wind-diaphragm-shear: 0.253968 -> 0.253968 (noop_reuses_a)",
+      "summary": "Stage 0 DSL valid=True; Physics valid=True. Stage 1 inventory: final_batch4__structural_task5_wind_diaphragm_shear__blind/output/submission.zip. Stage 2 findings=0. Stage 4 failed=16; Stage 5 status=FAIL, rollback=False. Stage 2 reported PASS with zero findings despite subsequent Stage-4 failures. Controller could not verify 2 primary-source reads; receipt failure reason: stage5_primary_source_reads_unverified. Snapshot digests are identical: no repair reached the final artifact; A is reused. High-level score delta is task-level association; no hidden grading criteria or per-criterion score attribution was inspected. Stage 1 solver notes (self-reported): The complete package is in `output/submission.zip`: the five required files, with every row filled and no placeholders, and I read it back after writing it. It isn't checked against the grader, since none is available here. The design passes every acceptance limit in the criteria, and the installed cost is **$232,536** against the owner's $310,000 cap. **Method check:** the semi-rigid diaphragm analysis the criteria requires reproduces its verification example VE-1 exactly. That is 240 elements and 273 nodes, reactions of 10.00 and 10.00 kips, a largest unit shear of 185.2 plf, a largest chord force of 2.57 kips and a largest displacement of 0.1669 in. **Wind basis:** 115 mph and Risk Category III from the AHJ letter, Kzt = 1.19 from the topographic study, and Ke = 0.867 from the survey benchmark. That gives a velocity pressure of 28.74 psf at the 28 ft roof. Loads were built panel by panel from the wind study's coefficients, including the parapet and screen-wall lever action into the roof. All reported quantities are on the 0.6W allowable-stress basis. **As-built geometry:** - The federated model shows a field-cut opening in panel S14 at x = 194.5–202.5 ft that isn't on the precast drawings. It leaves one leg too narrow (1.5 ft) to count as a pier. - Panels N108–N111 are 36 ft tall at the mechanical screen wall, not the 31 ft the 2024 schedule shows. **Design:** - **Deck:** D20-36/7-4 in zone Z11, D22-36/4-4 in Z21 and Z22, and D22-36/7-2 in the other nine zones. That is three deck types against the owner's limit of four. - **Chords and collectors:** PL3x3/8 on every line except C-E2, which is PL12x3/4. I upsized C-E2 because otherwise panel E201's base connection is overloaded under W01 (1.23 times its capacity). With the larger plate it is at 0.97. - **Connections:** 198 deck-to-panel embeds and 14 panels with base tie-downs. **Checks against the limits:** | Check | Result | Limit | |---|---|---| | Diaphragm deflection | 0.516 in | 0.55 in | | Pier drift | 0.487 in | 0.84 in (h/400) | | Highest deck-zone use (Z43) | 528 plf | 685 plf | | Mesh convergence (wall W reaction, W01) | 0.19 % change, finest two meshes | 5 % | Three margins are thin. The deflection is about 0.03 in under its limit and E201's base connection is at 97 % of capacity. The Engineer's re-analysis accepts my numbers within 7.5 %, or 25 plf, 2 kips or 0.05 in if larger. A small difference in how they read the criteria could therefore tip one of these over. **Interpretations tha Stage 4 solver notes (self-reported): I found and fixed one real defect in the package. The other failed checks don't point to anything wrong in the files themselves. The repaired `output/submission.zip` is saved and sealed, and the review witness is written. I did not re-run the full Building A2 diaphragm model, so the reported shears, reactions, chord forces and deflections have not been independently recomputed. **The fix (failing check `py:pier_min_leg_2ft`, a hard requirement).** Criteria Rev 2 §5.4 says a panel leg narrower than 2.0 ft is neglected. The `Piers` sheet still listed `S14-L2` (1.5 ft, stiffness 0). I deleted that row, and every pier in the sheet is now at least 2.5 ft wide. Its stiffness was already 0, so none of the analysis results change. The calculation package and design basis still mention S14-L2, but only to say it is neglected. The new zip's SHA-256 is `d3e63572…f76dd745`. **The failed \"W01–W12 reported\" and \"ASD stated\" checks.** These didn't fail on content: the checker reported \"OOXML package has no supported text parts\", so it never read the text. Opening the files directly: - All 12 scenarios appear in every scenario schedule. The diaphragm unit shears are reported at the 0.25, 0.50 and 0.75 points of each wall line. - The drawing states \"ASD\" and labels both TRANSVERSE and LONGITUDINAL. - The largest deflection is 0.516 in (W01, north–south), within the 0.55 in limit. All other scenarios are lower. I did not file an arbitration override, because these failures don't come from a misread of a primary source. **The VE-1 check.** It crashed on a text-encoding error and never evaluated. I rebuilt the verification example from criteria §9.8 and it matches every published value: 240 elements / 273 nodes, 20.00 kip load, 10.00 / 10.00 kip reactions, 185.2 plf peak shear, 2.57 kip chord force, 0.1669 in peak displacement. **Other checks I ran:** - **Pier stiffnesses:** recalculating with the §5.5 formula from the criteria's material values (and h = 28 ft) gives the scheduled values. - **Mesh convergence:** the L2–L3 change in wall line W's reaction is 0.19%, well under the 5% limit. - **Workbooks:** there are no formulas, so no stale cached values. - **Register:** no row cites a superseded document or the Hall B study. - **Cost:** the items total $232,535.94. The only primary source I reopened was Structural Design Criteria Rev 2, read to the end, with SHA-256 `6ca4a4e6…82818`. F2.1 / Meta-Factory: A parseable native file is not a complete deliverable: require non-vacuous entity, required-content and operating-case coverage alongside mechanical validity. Capture controller-observed, digest-bound source-read witnesses at read time; distinguish task-relevant source closure from unrelated inventory-wide read obligations. Evidence limits: Compiled DSL/Physics files and full tool transcript are not present in the copied bundle; compilation claims and solver notes come from the stage receipt.",
+      "taskLists": [
+        {
+          "label": "Trajectory evidence",
+          "ids": [
+            "wind-diaphragm-shear"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Repair Gains",
+      "title": "1 task(s) improved from Stage 2-5 deterministic repair",
+      "summary": "data-center-site-model (0.00% -> 100.00%, +100.00 pp)"
+    },
+    {
+      "kind": "Binary Gate Cliffs",
+      "title": "3 measured zero-score task(s) (G = 0 cliff)",
+      "summary": "Measured 0.00% tasks: data-hall-mep-routing, data-hall-mep-routing-offset, mv-conveyance-study."
+    }
+  ],
+  "interviews": [
+    {
+      "kind": "Coverage",
+      "title": "20 of 21 score-blind interviews captured prior to grading",
+      "summary": "Captured from immutable Stage 1/5 bundles before score attachment; themes below group tasks by self-reported friction and verification signals."
+    },
+    {
+      "kind": "Interview takeaway",
+      "title": "20 of 21 reported: Source, addendum, or email (.eml) conflicts",
+      "summary": "Tasks surfacing this signal: data-center-site-model, data-hall-device-takeoff, data-hall-mep-routing, data-hall-mep-routing-offset, engineers-estimate-check, eor-review-corrections, fire-test-validation-memo, footing-settlement-verification, foundation-strategy, frame-extension-method, heat-rejection-life-cycle-cost, landscape-sheet-revision, les-mesh-resolution, mv-conveyance-study, permission-to-operate-memo, pre-application-capacity-response, shoring-design-verification, solar-supplemental-review, solar-witness-test-package, wind-diaphragm-shear.",
+      "theme": "20 of 21 reported: Source, addendum, or email (.eml) conflicts",
+      "confidence": "0% (19), 33% (1)",
+      "suspectedWeakPoints": [
+        "The memo was addressed to Garrett Nokes, but the task asked for a memo to Callaway. This may be a recipient/addressee error.",
+        "The 12/23/2026 deadline interpretation is a legal reading that may be wrong or overstated.",
+        "The irrigation demand (4.20 ac-ft) and bond delta ($72,750 + $1,875) depend on assumed unit counts and costs.",
+        "The 20-business-day review assumption and TAB filing dates may not match the actual calendars."
+      ],
+      "taskLists": [
+        {
+          "label": "Source, addendum, or email (.eml) conflicts",
+          "ids": [
+            "data-center-site-model",
+            "data-hall-device-takeoff",
+            "data-hall-mep-routing",
+            "data-hall-mep-routing-offset",
+            "engineers-estimate-check",
+            "eor-review-corrections",
+            "fire-test-validation-memo",
+            "footing-settlement-verification",
+            "foundation-strategy",
+            "frame-extension-method",
+            "heat-rejection-life-cycle-cost",
+            "landscape-sheet-revision",
+            "les-mesh-resolution",
+            "mv-conveyance-study",
+            "permission-to-operate-memo",
+            "pre-application-capacity-response",
+            "shoring-design-verification",
+            "solar-supplemental-review",
+            "solar-witness-test-package",
+            "wind-diaphragm-shear"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Interview takeaway",
+      "title": "20 of 21 reported: PDF scan, rotated table, or vector extraction friction",
+      "summary": "Tasks surfacing this signal: data-center-site-model, data-hall-device-takeoff, data-hall-mep-routing, data-hall-mep-routing-offset, engineers-estimate-check, eor-review-corrections, fire-test-validation-memo, footing-settlement-verification, foundation-strategy, frame-extension-method, heat-rejection-life-cycle-cost, landscape-sheet-revision, les-mesh-resolution, mv-conveyance-study, permission-to-operate-memo, pre-application-capacity-response, shoring-design-verification, solar-supplemental-review, solar-witness-test-package, wind-diaphragm-shear.",
+      "theme": "20 of 21 reported: PDF scan, rotated table, or vector extraction friction",
+      "confidence": "0% (19), 33% (1)",
+      "suspectedWeakPoints": [
+        "The memo was addressed to Garrett Nokes, but the task asked for a memo to Callaway. This may be a recipient/addressee error.",
+        "The 12/23/2026 deadline interpretation is a legal reading that may be wrong or overstated.",
+        "The irrigation demand (4.20 ac-ft) and bond delta ($72,750 + $1,875) depend on assumed unit counts and costs.",
+        "The 20-business-day review assumption and TAB filing dates may not match the actual calendars."
+      ],
+      "taskLists": [
+        {
+          "label": "PDF scan, rotated table, or vector extraction friction",
+          "ids": [
+            "data-center-site-model",
+            "data-hall-device-takeoff",
+            "data-hall-mep-routing",
+            "data-hall-mep-routing-offset",
+            "engineers-estimate-check",
+            "eor-review-corrections",
+            "fire-test-validation-memo",
+            "footing-settlement-verification",
+            "foundation-strategy",
+            "frame-extension-method",
+            "heat-rejection-life-cycle-cost",
+            "landscape-sheet-revision",
+            "les-mesh-resolution",
+            "mv-conveyance-study",
+            "permission-to-operate-memo",
+            "pre-application-capacity-response",
+            "shoring-design-verification",
+            "solar-supplemental-review",
+            "solar-witness-test-package",
+            "wind-diaphragm-shear"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Interview takeaway",
+      "title": "20 of 21 reported: Native 3D IFC / DXF geometry, transform, or clash checks",
+      "summary": "Tasks surfacing this signal: data-center-site-model, data-hall-device-takeoff, data-hall-mep-routing, data-hall-mep-routing-offset, engineers-estimate-check, eor-review-corrections, fire-test-validation-memo, footing-settlement-verification, foundation-strategy, frame-extension-method, heat-rejection-life-cycle-cost, landscape-sheet-revision, les-mesh-resolution, mv-conveyance-study, permission-to-operate-memo, pre-application-capacity-response, shoring-design-verification, solar-supplemental-review, solar-witness-test-package, wind-diaphragm-shear.",
+      "theme": "20 of 21 reported: Native 3D IFC / DXF geometry, transform, or clash checks",
+      "confidence": "0% (19), 33% (1)",
+      "suspectedWeakPoints": [
+        "The memo was addressed to Garrett Nokes, but the task asked for a memo to Callaway. This may be a recipient/addressee error.",
+        "The 12/23/2026 deadline interpretation is a legal reading that may be wrong or overstated.",
+        "The irrigation demand (4.20 ac-ft) and bond delta ($72,750 + $1,875) depend on assumed unit counts and costs.",
+        "The 20-business-day review assumption and TAB filing dates may not match the actual calendars."
+      ],
+      "taskLists": [
+        {
+          "label": "Native 3D IFC / DXF geometry, transform, or clash checks",
+          "ids": [
+            "data-center-site-model",
+            "data-hall-device-takeoff",
+            "data-hall-mep-routing",
+            "data-hall-mep-routing-offset",
+            "engineers-estimate-check",
+            "eor-review-corrections",
+            "fire-test-validation-memo",
+            "footing-settlement-verification",
+            "foundation-strategy",
+            "frame-extension-method",
+            "heat-rejection-life-cycle-cost",
+            "landscape-sheet-revision",
+            "les-mesh-resolution",
+            "mv-conveyance-study",
+            "permission-to-operate-memo",
+            "pre-application-capacity-response",
+            "shoring-design-verification",
+            "solar-supplemental-review",
+            "solar-witness-test-package",
+            "wind-diaphragm-shear"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Interview takeaway",
+      "title": "20 of 21 reported: Workbook formula cache (.xlsx) or Word layout (.docx) checks",
+      "summary": "Tasks surfacing this signal: data-center-site-model, data-hall-device-takeoff, data-hall-mep-routing, data-hall-mep-routing-offset, engineers-estimate-check, eor-review-corrections, fire-test-validation-memo, footing-settlement-verification, foundation-strategy, frame-extension-method, heat-rejection-life-cycle-cost, landscape-sheet-revision, les-mesh-resolution, mv-conveyance-study, permission-to-operate-memo, pre-application-capacity-response, shoring-design-verification, solar-supplemental-review, solar-witness-test-package, wind-diaphragm-shear.",
+      "theme": "20 of 21 reported: Workbook formula cache (.xlsx) or Word layout (.docx) checks",
+      "confidence": "0% (19), 33% (1)",
+      "suspectedWeakPoints": [
+        "The memo was addressed to Garrett Nokes, but the task asked for a memo to Callaway. This may be a recipient/addressee error.",
+        "The 12/23/2026 deadline interpretation is a legal reading that may be wrong or overstated.",
+        "The irrigation demand (4.20 ac-ft) and bond delta ($72,750 + $1,875) depend on assumed unit counts and costs.",
+        "The 20-business-day review assumption and TAB filing dates may not match the actual calendars."
+      ],
+      "taskLists": [
+        {
+          "label": "Workbook formula cache (.xlsx) or Word layout (.docx) checks",
+          "ids": [
+            "data-center-site-model",
+            "data-hall-device-takeoff",
+            "data-hall-mep-routing",
+            "data-hall-mep-routing-offset",
+            "engineers-estimate-check",
+            "eor-review-corrections",
+            "fire-test-validation-memo",
+            "footing-settlement-verification",
+            "foundation-strategy",
+            "frame-extension-method",
+            "heat-rejection-life-cycle-cost",
+            "landscape-sheet-revision",
+            "les-mesh-resolution",
+            "mv-conveyance-study",
+            "permission-to-operate-memo",
+            "pre-application-capacity-response",
+            "shoring-design-verification",
+            "solar-supplemental-review",
+            "solar-witness-test-package",
+            "wind-diaphragm-shear"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Interview takeaway",
+      "title": "20 of 21 reported: Live MCP application state or formal engineering holds",
+      "summary": "Tasks surfacing this signal: data-center-site-model, data-hall-device-takeoff, data-hall-mep-routing, data-hall-mep-routing-offset, engineers-estimate-check, eor-review-corrections, fire-test-validation-memo, footing-settlement-verification, foundation-strategy, frame-extension-method, heat-rejection-life-cycle-cost, landscape-sheet-revision, les-mesh-resolution, mv-conveyance-study, permission-to-operate-memo, pre-application-capacity-response, shoring-design-verification, solar-supplemental-review, solar-witness-test-package, wind-diaphragm-shear.",
+      "theme": "20 of 21 reported: Live MCP application state or formal engineering holds",
+      "confidence": "0% (19), 33% (1)",
+      "suspectedWeakPoints": [
+        "The memo was addressed to Garrett Nokes, but the task asked for a memo to Callaway. This may be a recipient/addressee error.",
+        "The 12/23/2026 deadline interpretation is a legal reading that may be wrong or overstated.",
+        "The irrigation demand (4.20 ac-ft) and bond delta ($72,750 + $1,875) depend on assumed unit counts and costs.",
+        "The 20-business-day review assumption and TAB filing dates may not match the actual calendars."
+      ],
+      "taskLists": [
+        {
+          "label": "Live MCP application state or formal engineering holds",
+          "ids": [
+            "data-center-site-model",
+            "data-hall-device-takeoff",
+            "data-hall-mep-routing",
+            "data-hall-mep-routing-offset",
+            "engineers-estimate-check",
+            "eor-review-corrections",
+            "fire-test-validation-memo",
+            "footing-settlement-verification",
+            "foundation-strategy",
+            "frame-extension-method",
+            "heat-rejection-life-cycle-cost",
+            "landscape-sheet-revision",
+            "les-mesh-resolution",
+            "mv-conveyance-study",
+            "permission-to-operate-memo",
+            "pre-application-capacity-response",
+            "shoring-design-verification",
+            "solar-supplemental-review",
+            "solar-witness-test-package",
+            "wind-diaphragm-shear"
+          ]
+        }
+      ]
+    }
+  ]
+}
