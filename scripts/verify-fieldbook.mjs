@@ -5,7 +5,8 @@ import {mkdir, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
 import {join, resolve} from "node:path";
 import {setTimeout as delay} from "node:timers/promises";
 import {pathToFileURL} from "node:url";
-import {parseFeed} from "../site/projection.mjs";
+import {computeOpen21Benchmarks, formatBenchmarkScore, formatRepairDelta, formatUsdCost, parseFeed} from "../site/projection.mjs";
+import {benchmarkRelease, completedBenchmarkRuns} from "../site/benchmarks.mjs";
 
 const [site, offlinePath, output = ".receipts/fieldbook-screenshots"] = process.argv.slice(2);
 assert(site && offlinePath, "Usage: node verify_fieldbook.mjs URL OFFLINE_INDEX [SCREENSHOTS]");
@@ -143,7 +144,10 @@ try {
     assert.equal(await evaluate("document.querySelectorAll('svg, .mast svg, .badge svg, .tag svg, .stage-pill svg').length"), 0);
     assert(!await evaluate("/[✓✔✕✖●⏳]|[\\u{1F300}-\\u{1FAFF}]/u.test(document.body.innerText)"));
     assert(!await evaluate("/Active Workstreams|Command Graph|Standing Crew|Historical Pre-F2|Canary F2.0/.test(document.body.innerText)"));
-    assert(await evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), "Page overflow");
+    assert(await evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"),
+      `Page overflow: ${JSON.stringify(await evaluate(
+        "[...document.querySelectorAll('.paper, .observation-columns, .observation-columns article')].filter(e => e.getBoundingClientRect().right > innerWidth).slice(0, 5).map(e => ({class: e.className, width: e.getBoundingClientRect().width, text: e.textContent.slice(0, 100)}))",
+      ))}`);
   };
   const visit = async (hash, selector, width = 1440) => {
     await send("Emulation.setDeviceMetricsOverride", {width, height: 1000, deviceScaleFactor: 1, mobile: false});
@@ -217,12 +221,43 @@ try {
   await screenshot("benchmarks-completed.png");
   for (const hash of ["#benchmarks", "#live"]) await visit(hash, hash === "#live" ? "[data-live-standby]" : ".benchmark-selector", 390);
   await screenshot("mobile.png");
+  await send("Fetch.disable");
+  const actualRuns = completedBenchmarkRuns(base);
+  const actualRun = actualRuns.at(-1);
+  if (actualRun) {
+    const actual = computeOpen21Benchmarks({...base, activity: [actualRun]});
+    for (const width of [1440, 390]) {
+      await visit("#benchmarks", ".benchmark-selector", width);
+      assert.equal(await evaluate("document.querySelector('.benchmark-selector select').selectedOptions[0].textContent"),
+        `Benchmark #${actualRuns.length} · ${benchmarkRelease(actualRun)}`);
+      assert.match(await evaluate("document.querySelector('.progress-summary').textContent"),
+        new RegExp(formatBenchmarkScore(actual.summary.afterRepairMean, 2).replace(".", "\\.")));
+      const visible = await evaluate("[...document.querySelectorAll('[data-benchmark-row]')].map(row => ({task: row.dataset.task, cells: [...row.querySelectorAll('td')].map(cell => cell.textContent)}))");
+      assert.equal(visible.length, 21);
+      for (const row of actual.rows) {
+        const cells = visible.find(item => item.task === row.id)?.cells;
+        const entry = actualRun.abBenchmarks.find(entry => entry.arm === "candidate" && entry.task === row.id);
+        const trial = actualRun.trials.find(trial => trial.arm === "candidate" && trial.task === row.id);
+        assert(cells, `Missing open task ${row.id}`);
+        assert.equal(cells[0], formatBenchmarkScore(row.snapshotAScore));
+        assert.equal(cells[1], formatBenchmarkScore(row.finalABScore));
+        assert.equal(cells[2], formatRepairDelta(row.repairDelta));
+        assert.equal(cells[5], String(entry.calls ?? trial?.dispatches ?? "—"));
+        assert.equal(cells[6], formatUsdCost(row.estCostUsd));
+      }
+      if (base.benchmarkObservations?.run_id === actualRun.benchmarkRunId) {
+        assert.equal(await evaluate("document.querySelectorAll('[data-benchmark-observations] article').length"),
+          base.benchmarkObservations.observations.length + base.benchmarkObservations.interviews.length);
+      }
+      await screenshot(`benchmarks-actual-${width}.png`);
+    }
+  }
   await send("Page.navigate", {url: pathToFileURL(resolve(offlinePath)).href});
   await until("!!document.querySelector('#benchmarks-heading')");
   await pure();
   assert.deepEqual(offlineRequests, []);
   assert.deepEqual(failures, []);
-  console.log("Verified two pure tabs, redirects, empty/full21 benchmarks, selector/compare, live/standby, mobile and offline.");
+  console.log("Verified two pure tabs, redirects, empty/full21 benchmarks, selector/compare, live/standby, actual published scores/turns/costs/observations, mobile and offline.");
 } finally {
   if (socket?.readyState === WebSocket.OPEN) await closeBrowser();
   socket?.close();

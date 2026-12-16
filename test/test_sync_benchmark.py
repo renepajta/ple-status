@@ -30,6 +30,7 @@ class SyncBenchmarkTests(unittest.TestCase):
 
         self.fieldbook = self.work / "fieldbook"
         shutil.copytree(REPO_ROOT / "site", self.fieldbook / "site")
+        (self.fieldbook / "site" / "benchmark_observations.json").unlink(missing_ok=True)
         rings = json.loads((self.fieldbook / "site" / "rings.json").read_text(encoding="utf-8"))
         self.open_tasks: list[str] = [*rings["anchor"], *rings["openWave"]]
         self.sealed_tasks: list[str] = list(rings["sealedHoldout"])
@@ -386,6 +387,77 @@ class SyncBenchmarkTests(unittest.TestCase):
         path.write_text(json.dumps(summary))
         with self.assertRaises(BenchmarkSyncError):
             sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook)
+
+    def test_f21_finished_summary_preserves_recovery_denominators_outcomes_and_turns(self) -> None:
+        run_dir = self._sample_run_dir("open21-f21-bench1")
+        path = run_dir / "benchmarks_ab_summary.json"
+        summary = json.loads(path.read_text())
+        summary["finished_at"] = summary.pop("completed_at_utc")
+        summary["candidate"] = {
+            "name": "freehand-opus-candidate-f21",
+            "commit": "d626ba022645285f581059802496838198e29737",
+            "serve_image_tag": "serve:f21",
+        }
+        summary["sealed_holdout_untouched"] = True
+        summary["sealed_holdout_count"] = 8
+        outcomes = ["repaired_gain", "rollback_reuses_a", "repaired_neutral", "partial_a_recovered"]
+        for idx, row in enumerate(summary["tasks"]):
+            row.update(
+                calls=7, agent_turns=7, completed_calls=99, gateway_http_dispatches=123,
+                input_tokens=1000, output_tokens=500,
+                repair_outcome=outcomes[idx] if idx < len(outcomes) else "noop_reuses_a",
+            )
+        summary["tasks"][3].update(
+            status="partial_a_recovered", comparable=False, ab_measured=True,
+            score_a=0.0, score_ab=0.25, delta=None,
+        )
+        path.write_text(json.dumps(summary))
+        receipt = sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook)
+        self.assertEqual(receipt["scored_open_tasks"], 21)
+        target = self.fieldbook / "site" / "activity.json"
+        activity = json.loads(target.read_text())
+        run = next(row for row in activity if row["id"] == receipt["activity_run_id"])
+        self.assertEqual(run["at"], summary["finished_at"])
+        self.assertEqual(run["factoryLoop"], "Open21-AB-v2 · Clean-Room Cold-Start")
+        self.assertEqual(run["modelConfig"], {"model": "claude-opus-5-5", "solveEffort": "high", "fixEffort": "medium"})
+        self.assertTrue(all(row["calls"] == 7 for row in run["abBenchmarks"]))
+        self.assertTrue(all(row["dispatches"] == 7 for row in run["trials"]))
+        self.assertEqual([row["repairOutcome"] for row in run["abBenchmarks"][:4]], [
+            "repaired_verified", "rolled_back_to_A", "repaired_verified", "repaired_verified",
+        ])
+        recovered = run["abBenchmarks"][3]
+        self.assertEqual((recovered["snapshotAScore"], recovered["finalABScore"], recovered["repairDelta"]),
+                         (0.0, 0.25, None))
+        self.assertFalse(recovered["comparable"])
+        check = subprocess.run(["node", "--input-type=module", "-e", (
+            "import assert from 'node:assert/strict';"
+            "import {pathToFileURL} from 'node:url';"
+            "import {readFieldbook} from './scripts/fieldbook-data.mjs';"
+            "import {computeOpen21Benchmarks, parseFeed} from './site/projection.mjs';"
+            "const book=readFieldbook(pathToFileURL(process.argv[1]+'/'));"
+            f"const run=book.activity.find(row=>row.id==='{receipt['activity_run_id']}');"
+            "const current={...book,activity:[run]};"
+            "const view=computeOpen21Benchmarks(parseFeed(current));"
+            "assert.equal(view.summary.scoredCount,21);"
+            "assert.equal(view.summary.comparableCount,20);"
+            "assert.equal(view.summary.netRepairDeltaMean,0.0125);"
+            "assert.equal(view.summary.afterRepairMean,0.571429);"
+            "assert.equal(view.cohorts.reduce((n,row)=>n+row.scoredTasks,0),21);"
+            "assert.equal(view.cohorts.reduce((n,row)=>n+row.comparableTasks,0),20);"
+            "assert.equal(view.disciplines.reduce((n,row)=>n+row.comparableTasks,0),20);"
+            "assert(view.rows.every(row=>row.estCostUsd!==null));"
+            "assert.throws(()=>parseFeed({...current,activity:[{...run,abBenchmarks:"
+            "run.abBenchmarks.map(row=>row.comparable===false?{...row,repairDelta:0.25}:row)}]}),"
+            "/score\\/delta consistency/);"
+        ), str(self.fieldbook)], cwd=REPO_ROOT, capture_output=True, text=True)
+        self.assertEqual(check.returncode, 0, check.stderr)
+        for changes in ({"sealed_holdout_untouched": False}, {"sealed_holdout_count": 7},
+                        {"tasks": [{**summary["tasks"][0], "comparable": "false"}, *summary["tasks"][1:]]}):
+            path.write_text(json.dumps({**summary, **changes}))
+            before = target.read_bytes()
+            with self.assertRaises(BenchmarkSyncError):
+                sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook)
+            self.assertEqual(target.read_bytes(), before)
 
 
 if __name__ == "__main__":

@@ -691,7 +691,8 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
         snapshotAScore = entries.every(e => typeof e.snapshotAScore === "number" && Number.isFinite(e.snapshotAScore))
           ? meanOf(entries.map(e => e.snapshotAScore)) : null;
         finalABScore = meanOf(entries.map(e => e.finalABScore));
-        repairDelta = snapshotAScore === null ? null : round6(finalABScore - snapshotAScore);
+        repairDelta = snapshotAScore === null || entries.some(e => e.comparable === false)
+          ? null : round6(finalABScore - snapshotAScore);
         if (entries.some(e => e.repairOutcome === "rolled_back_to_A")) {
           repairOutcome = "rolled_back_to_A";
         } else if (entries.some(e => e.repairOutcome === "repaired_verified")) {
@@ -762,7 +763,8 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
   // Aggregate Stage 0-5 Pipeline Telemetry
   const stagePipeline = buildStagePipeline(rows, latestTelemetryRun);
 
-  const scoredRows = rows.filter(
+  const scoredRows = rows.filter(r => r.finalABScore !== null);
+  const comparableRows = rows.filter(
     r => r.snapshotAScore !== null && r.finalABScore !== null && r.repairDelta !== null,
   );
   const measuredCompactionRows = rows.filter(r => r.compactions !== null);
@@ -808,7 +810,8 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
   const cohorts = BENCHMARK_COHORTS.map(cohort => {
     const meta = cohortMeta(cohort);
     const subset = rows.filter(r => r.cohort === cohort);
-    const scoredSubset = subset.filter(
+    const scoredSubset = subset.filter(r => r.finalABScore !== null);
+    const comparableSubset = subset.filter(
       r => r.snapshotAScore !== null && r.finalABScore !== null && r.repairDelta !== null,
     );
     return {
@@ -821,14 +824,14 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
       anchorTasks: subset.filter(r => r.ring === "anchor").length,
       waveTasks: subset.filter(r => r.ring === "openWave").length,
       scoredTasks: scoredSubset.length,
-      comparableTasks: scoredSubset.length,
-      denominatorLabel: formatDenominator(scoredSubset.length, scoredSubset.length, subset.length),
-      beforeRepairMean: meanOf(scoredSubset.map(r => r.snapshotAScore)),
-      beforeRepairMedian: medianOf(scoredSubset.map(r => r.snapshotAScore)),
+      comparableTasks: comparableSubset.length,
+      denominatorLabel: formatDenominator(scoredSubset.length, comparableSubset.length, subset.length),
+      beforeRepairMean: meanOf(comparableSubset.map(r => r.snapshotAScore)),
+      beforeRepairMedian: medianOf(comparableSubset.map(r => r.snapshotAScore)),
       afterRepairMean: meanOf(scoredSubset.map(r => r.finalABScore)),
       afterRepairMedian: medianOf(scoredSubset.map(r => r.finalABScore)),
-      netRepairDeltaMean: meanOf(scoredSubset.map(r => r.repairDelta)),
-      netRepairDeltaMedian: medianOf(scoredSubset.map(r => r.repairDelta)),
+      netRepairDeltaMean: meanOf(comparableSubset.map(r => r.repairDelta)),
+      netRepairDeltaMedian: medianOf(comparableSubset.map(r => r.repairDelta)),
       compactionViolations: subset.filter(r => r.compactionViolation).length,
       reusedACount: subset.filter(r => r.cellStateAB.state === "reused_a").length,
       measuredZeroCount: subset.filter(r => r.cellStateAB.state === "measured_zero" || r.cellStateA.state === "measured_zero").length,
@@ -853,13 +856,13 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
     standaloneCount: standaloneCohort?.totalTasks ?? 0,
     liveMcpCount: liveMcpCohort?.totalTasks ?? 0,
     scoredCount: scoredRows.length,
-    comparableCount: scoredRows.length,
+    comparableCount: comparableRows.length,
     standaloneScoredCount: standaloneCohort?.scoredTasks ?? 0,
     standaloneComparableCount: standaloneCohort?.comparableTasks ?? 0,
     liveMcpScoredCount: liveMcpCohort?.scoredTasks ?? 0,
     liveMcpComparableCount: liveMcpCohort?.comparableTasks ?? 0,
     independentSecondGradeCount: scoredRows.filter(r => !r.cellStateAB.reusesSnapshotA).length,
-    denominatorLabel: formatDenominator(scoredRows.length, scoredRows.length, rows.length),
+    denominatorLabel: formatDenominator(scoredRows.length, comparableRows.length, rows.length),
     pendingGate: scoredRows.length === 0,
     gateStatusLabel:
       scoredRows.length === 0
@@ -867,14 +870,14 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
         : scoredRows.length === rows.length
           ? "Open-21 Release-Approved"
           : `Partial Open Projection (${scoredRows.length}/${rows.length})`,
-    beforeRepairMean: meanOf(scoredRows.map(r => r.snapshotAScore)),
-    beforeRepairMedian: medianOf(scoredRows.map(r => r.snapshotAScore)),
+    beforeRepairMean: meanOf(comparableRows.map(r => r.snapshotAScore)),
+    beforeRepairMedian: medianOf(comparableRows.map(r => r.snapshotAScore)),
     afterRepairMean: meanOf(scoredRows.map(r => r.finalABScore)),
     afterRepairMedian: medianOf(scoredRows.map(r => r.finalABScore)),
-    netRepairDeltaMean: meanOf(scoredRows.map(r => r.repairDelta)),
-    netRepairDeltaMedian: medianOf(scoredRows.map(r => r.repairDelta)),
-    netRepairPointGain: scoredRows.length
-      ? round6(scoredRows.reduce((sum, r) => sum + r.repairDelta, 0))
+    netRepairDeltaMean: meanOf(comparableRows.map(r => r.repairDelta)),
+    netRepairDeltaMedian: medianOf(comparableRows.map(r => r.repairDelta)),
+    netRepairPointGain: comparableRows.length
+      ? round6(comparableRows.reduce((sum, r) => sum + r.repairDelta, 0))
       : null,
     measuredCompactionTasks: measuredCompactionRows.length,
     zeroCompactionTasks: zeroCompactionRows.length,
@@ -891,7 +894,8 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
 
   const disciplines = BENCHMARK_DISCIPLINES.map(discipline => {
     const subset = rows.filter(r => r.discipline === discipline);
-    const scoredSubset = subset.filter(
+    const scoredSubset = subset.filter(r => r.finalABScore !== null);
+    const comparableSubset = subset.filter(
       r => r.snapshotAScore !== null && r.finalABScore !== null && r.repairDelta !== null,
     );
     return {
@@ -902,11 +906,11 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
       standaloneTasks: subset.filter(r => r.cohort === "standalone").length,
       liveMcpTasks: subset.filter(r => r.cohort === "live-mcp").length,
       scoredTasks: scoredSubset.length,
-      comparableTasks: scoredSubset.length,
-      denominatorLabel: formatDenominator(scoredSubset.length, scoredSubset.length, subset.length),
-      beforeRepairMean: meanOf(scoredSubset.map(r => r.snapshotAScore)),
+      comparableTasks: comparableSubset.length,
+      denominatorLabel: formatDenominator(scoredSubset.length, comparableSubset.length, subset.length),
+      beforeRepairMean: meanOf(comparableSubset.map(r => r.snapshotAScore)),
       afterRepairMean: meanOf(scoredSubset.map(r => r.finalABScore)),
-      netRepairDeltaMean: meanOf(scoredSubset.map(r => r.repairDelta)),
+      netRepairDeltaMean: meanOf(comparableSubset.map(r => r.repairDelta)),
       compactionViolations: subset.filter(r => r.compactionViolation).length,
       outcomes: {
         repaired: subset.filter(r => r.repairOutcome === "repaired_verified").length,

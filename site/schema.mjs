@@ -198,7 +198,7 @@ export function validateActivity(runs, rings) {
             "repairDelta", "compactions", "compactionViolation", "zeroCompactionBadge",
             "repairOutcome", "stageTelemetry",
           ],
-          ["snapshotADigest", "finalABDigest", "inputTokens", "outputTokens", "calls", "toolAudit"],
+          ["snapshotADigest", "finalABDigest", "inputTokens", "outputTokens", "calls", "toolAudit", "comparable"],
           "AB benchmark",
         );
         if (Object.hasOwn(item, "toolAudit")) {
@@ -209,6 +209,9 @@ export function validateActivity(runs, rings) {
         }
         const abKey = `${item.task}/${item.slot}/${item.arm}`;
         const stepCompleted = run.state === "completed" && item.state === "completed";
+        if (Object.hasOwn(item, "comparable") && typeof item.comparable !== "boolean") {
+          throw new Error("AB benchmark comparable must be a boolean");
+        }
         for (const field of ["inputTokens", "outputTokens", "calls"]) {
           if (Object.hasOwn(item, field) && !nullable(item[field], v => Number.isSafeInteger(v) && v >= 0)) {
             throw new Error("AB benchmark token/call telemetry must contain non-negative integers");
@@ -253,10 +256,13 @@ export function validateActivity(runs, rings) {
             typeof item.snapshotADigest === "string" &&
             typeof item.finalABDigest === "string" &&
             item.snapshotADigest !== item.finalABDigest;
-          if (!bounded(item.snapshotAScore, 1) || !bounded(item.finalABScore, 1) ||
-              typeof item.repairDelta !== "number" || !Number.isFinite(item.repairDelta) ||
-              item.repairDelta < -1 || item.repairDelta > 1 ||
-              Math.round((item.finalABScore - item.snapshotAScore) * 1e6) !== Math.round(item.repairDelta * 1e6) ||
+          const validPair = item.comparable === false
+            ? !reusesA && nullable(item.snapshotAScore, v => bounded(v, 1)) && item.repairDelta === null
+            : bounded(item.snapshotAScore, 1) &&
+              typeof item.repairDelta === "number" && Number.isFinite(item.repairDelta) &&
+              item.repairDelta >= -1 && item.repairDelta <= 1 &&
+              Math.round((item.finalABScore - item.snapshotAScore) * 1e6) === Math.round(item.repairDelta * 1e6);
+          if (!validPair || !bounded(item.finalABScore, 1) ||
               (reusesA && Math.round(item.repairDelta * 1e6) !== 0) ||
               digestMismatch) {
             throw new Error("AB benchmark score/delta consistency check failed");

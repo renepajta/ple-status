@@ -287,6 +287,7 @@ export type StageTelemetry = {
 };
 
 export type ABBenchmarkEntry = {
+  comparable?: boolean;
   toolAudit?: {mcp?: string; toolkit?: string};
   inputTokens?: number | null;
   outputTokens?: number | null;

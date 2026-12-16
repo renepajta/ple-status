@@ -551,6 +551,7 @@ test("the local factory roster takes precedence, and sealed evidence never reach
   const row = {...book.runs[0], task: replacement, source: "pilot-runs/sealed-example/eval/results.json"};
   const {data, sources} = mergeLocal(book, {
     schema: 1, mode: "local", generated_at: "2026-12-11T00:00:00Z", rings, ringSource: "factory", runs: [row],
+    activity: [], benchmarkObservations: null,
     ops: {
       mentor: {passed: evidence.mentor.passed, total: evidence.mentor.total, modules: Array(evidence.mentor.modules), checked_at: evidence.mentor.checkedAt},
       submission: {checks: Array.from({length: 6}, (_, i) => ({present: i < evidence.submission.present}))},

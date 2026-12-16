@@ -441,6 +441,7 @@ def _resolve_iso_utc(explicit_at: str | None, ab_summary: dict[str, Any] | None,
     candidates = [
         explicit_at,
         (ab_summary or {}).get("completed_at_utc"),
+        (ab_summary or {}).get("finished_at"),
         (ab_summary or {}).get("captured_at_utc"),
         (ab_summary or {}).get("at"),
     ]
@@ -473,13 +474,14 @@ def build_open_activity_run(
         raise BenchmarkSyncError("candidate must be an object")
     is_f20 = bool(re.search(r"f2[.-]?0|f20", expected_run_id, re.IGNORECASE))
     known_f20 = expected_run_id == "open21-f20-bench1-20261215-180911"
+    known_f21 = expected_run_id == "open21-f21-bench1" and candidate.get("commit") == "d626ba022645285f581059802496838198e29737"
     def provenance_text(value: Any, label: str, fallback: str) -> str:
         return _clean_text(value if value is not None else fallback,
                            label=label, max_len=600, sealed_ids=sealed_ids)
 
     factory_loop = provenance_text(
         ab_summary.get("factory_loop") or ab_summary.get("factoryLoop"),
-        "factory_loop", "Open21-AB-v2 (Dual-Snapshot A→A+B · ReplayAgent)",
+        "factory_loop", "Open21-AB-v2 · Clean-Room Cold-Start" if known_f21 else "Open21-AB-v2 (Dual-Snapshot A→A+B · ReplayAgent)",
     )
     harness_bundle = {
         "label": provenance_text(candidate.get("name"), "candidate.name",
@@ -492,11 +494,11 @@ def build_open_activity_run(
     }
     model_config = {
         "model": provenance_text(ab_summary.get("model_name") or candidate.get("model"), "model_name",
-                                 "claude-opus-5-5" if known_f20 else "Not recorded"),
+                                 "claude-opus-5-5" if known_f20 or known_f21 else "Not recorded"),
         "solveEffort": provenance_text(ab_summary.get("solve_effort") or candidate.get("solve_effort"), "solve_effort",
-                                       "high" if known_f20 else "Not recorded"),
+                                       "high" if known_f20 or known_f21 else "Not recorded"),
         "fixEffort": provenance_text(ab_summary.get("fix_effort") or candidate.get("fix_effort"), "fix_effort",
-                                     "medium" if known_f20 else "Not recorded"),
+                                     "medium" if known_f20 or known_f21 else "Not recorded"),
     }
     summary_run_id = ab_summary.get("run_id")
     if not isinstance(summary_run_id, str) or summary_run_id.strip() != expected_run_id:
@@ -521,8 +523,13 @@ def build_open_activity_run(
         raise BenchmarkSyncError("Only completed full 21-task Open-21 sweeps may be synced")
     if ab_summary.get("status", "completed") != "completed":
         raise BenchmarkSyncError("Open-21 sweep is not completed")
-    if "status" not in ab_summary and not ISO_UTC_RE.match(str(ab_summary.get("completed_at_utc", ""))):
+    if "status" not in ab_summary and not any(
+        ISO_UTC_RE.fullmatch(str(ab_summary.get(key, ""))) for key in ("completed_at_utc", "finished_at")
+    ):
         raise BenchmarkSyncError("Open-21 sweep needs an explicit completion status or timestamp")
+    if (ab_summary.get("sealed_holdout_untouched", True) is not True or
+            ab_summary.get("sealed_holdout_count", 8) != 8):
+        raise BenchmarkSyncError("Open-21 sweep must leave all 8 sealed holdouts untouched")
     if any(row.get("status") in {"running", "queued", "pending", "paused"} for row in by_task.values()):
         raise BenchmarkSyncError("Open-21 sweep contains unfinished tasks")
 
@@ -544,12 +551,30 @@ def build_open_activity_run(
         digest_a = _clean_digest(row.get("snapshot_a_digest") or row.get("snapshotADigest"))
         digest_ab = _clean_digest(row.get("final_ab_digest") or row.get("finalABDigest"))
         raw_outcome = str(row.get("repair_outcome") or row.get("repairOutcome") or row.get("disposition") or "").strip()
+        raw_outcome = {
+            "noop_reuses_a": "clean_verified",
+            "rollback_reuses_a": "rolled_back_to_A",
+            "repaired_gain": "repaired_verified",
+            "repaired_neutral": "repaired_verified",
+            "repaired_regression": "repaired_verified",
+            "repaired_regressed": "repaired_verified",
+            "repaired_unchanged": "repaired_verified",
+            "repaired_unmeasured_a": "repaired_verified",
+            "partial_a_recovered": "repaired_verified",
+            "unmeasured_hold": "hold",
+        }.get(raw_outcome, raw_outcome)
+        comparable = row.get("comparable", True)
+        if not isinstance(comparable, bool):
+            raise BenchmarkSyncError(f"tasks[{task_id}].comparable must be a boolean")
 
         seconds = _bounded_seconds(row.get("elapsed_sec") if "elapsed_sec" in row else row.get("seconds"))
-        dispatches = _bounded_nonneg_int(row.get("completed_calls") if "completed_calls" in row else row.get("dispatches"))
+        dispatches = _bounded_nonneg_int(next(
+            (row[key] for key in ("agent_turns", "calls", "completed_calls", "dispatches") if row.get(key) is not None),
+            None,
+        ))
         tools = _bounded_nonneg_int(row.get("tools"))
 
-        if not ab_measured or row.get("score_a") is None or row.get("score_ab") is None or raw_outcome == "hold":
+        if not ab_measured or (comparable and row.get("score_a") is None) or row.get("score_ab") is None or raw_outcome == "hold":
             trial_state = "interrupted"
             trial_score: float | None = None
             ab_state = "interrupted"
@@ -558,13 +583,16 @@ def build_open_activity_run(
             score_ab: float | None = None
             delta_val: float | None = None
         else:
-            score_a = _bounded_score(row.get("score_a"), f"tasks[{task_id}].score_a")
+            score_a = None if row.get("score_a") is None else _bounded_score(row["score_a"], f"tasks[{task_id}].score_a")
             score_ab = _bounded_score(row.get("score_ab"), f"tasks[{task_id}].score_ab")
             reused_flag = bool(row.get("reused_a") or row.get("reuses_a"))
             second_grade = bool(row.get("second_grade"))
             digests_distinct = bool(digest_a and digest_ab and digest_a != digest_ab)
 
-            if raw_outcome in ("rolled_back_to_A", "rollback"):
+            if not comparable:
+                repair_outcome = "repaired_verified"
+                delta_val = None
+            elif raw_outcome in ("rolled_back_to_A", "rollback"):
                 repair_outcome = "rolled_back_to_A"
                 score_ab = score_a
                 delta_val = 0.0
@@ -631,6 +659,8 @@ def build_open_activity_run(
             "repairOutcome": repair_outcome,
             "stageTelemetry": None,
         }
+        if not comparable:
+            ab_entry["comparable"] = False
         if digest_a:
             ab_entry["snapshotADigest"] = digest_a
         if digest_ab:
@@ -645,7 +675,7 @@ def build_open_activity_run(
         for field, aliases in {
             "inputTokens": ("inputTokens", "cumulative_input_tokens", "input_tokens"),
             "outputTokens": ("outputTokens", "cumulative_output_tokens", "output_tokens"),
-            "calls": ("calls", "completed_calls", "dispatches"),
+            "calls": ("agent_turns", "calls", "completed_calls", "dispatches"),
         }.items():
             value = next((row[key] for key in aliases if row.get(key) is not None), None)
             if value is not None:

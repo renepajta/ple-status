@@ -615,9 +615,9 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
 .milestone-ledger td { max-width: 12rem; }
 .milestone-ledger .takeaway-cell { font-size: .7rem; max-width: 18rem; }
 .row-sub { display: block; color: var(--muted); font-size: .66rem; font-weight: 450; }
-.compact-observations { font-size: .78rem; }
+.compact-observations { font-size: .78rem; overflow-wrap: anywhere; }
 .compact-observations p { margin-top: .35rem; }
-.observation-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1.3rem; margin-top: .5rem; }
+.observation-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.3rem; margin-top: .5rem; }
 .observation-columns article { padding-block: .6rem; border-bottom: 1px solid var(--rule); }
 .compact-observations details { margin-top: .5rem; }
 .compact-observations details article { padding: .5rem 0; border-top: 1px solid var(--rule); }

@@ -116,7 +116,8 @@ function CompletedBenchmarks({book}: {book: Book}) {
         <article className="paper"><small>Verified Mean [A+B]</small><strong>{formatBenchmarkScore(summary.afterRepairMean, 2)}</strong>
           <span>Draft [A] {formatBenchmarkScore(summary.beforeRepairMean, 2)} → [A+B] · {formatRepairDelta(summary.netRepairDeltaMean, 2)}</span>
           {compare && prior && <span>Previous benchmark: {formatRepairDelta(summary.afterRepairMean === null || prior.summary.afterRepairMean === null ? null : summary.afterRepairMean - prior.summary.afterRepairMean, 2)}</span>}</article>
-        <article className="paper"><small>Scored Coverage</small><strong>{summary.scoredCount} / 21 <small>Open</small></strong><span>8 Holdouts Sealed</span></article>
+        <article className="paper"><small>Scored Coverage</small><strong>{summary.scoredCount} / 21 <small>Open</small></strong>
+          <span>{summary.comparableCount} / 21 comparable A → A+B</span><span>8 Holdouts Sealed</span></article>
         <article className="paper"><small>Total Cost</small><strong data-benchmark-sweep-cost>{formatUsdCost(cost)}</strong><span>Token-based estimate · not billed usage</span></article>
         <article className="paper"><small>Compactions</small><strong>{summary.totalCompactions ?? "—"}</strong></article>
       </section>
