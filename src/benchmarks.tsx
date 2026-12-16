@@ -10,8 +10,9 @@ import {Badge, EvidenceTime, human, shortDuration, utc} from "./ui";
 
 function BundleStrip({bundle}: {bundle: RunProvenance}) {
   return <section className="paper bundle-strip" data-bundle-provenance>
-    <div><strong>Factory Loop</strong><span>{bundle.factoryLoop}</span></div>
-    <div><strong>Harness Bundle</strong><span>{bundle.harnessBundle.label} · <code>{bundle.harnessBundle.commit}</code> · <code>{bundle.harnessBundle.image}</code></span></div>
+    <div><strong>Factory Loop</strong><span data-factory-loop>{bundle.factoryLoop}</span></div>
+    <div><strong>Harness Bundle</strong><span data-harness-bundle>{bundle.harnessBundle.label} · <code>{bundle.harnessBundle.commit}</code> · {bundle.harnessBundle.image === "Not recorded"
+      ? "Image not recorded" : <code>{bundle.harnessBundle.image}</code>}</span></div>
     <div><strong>Model / Effort</strong><span>{bundle.modelConfig.model} · Solve {bundle.modelConfig.solveEffort} / Fix {bundle.modelConfig.fixEffort}</span></div>
   </section>;
 }

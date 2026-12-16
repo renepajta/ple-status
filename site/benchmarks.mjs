@@ -1302,20 +1302,29 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
   const scored = lanes.filter(lane => lane.score_ab !== null);
   const totalCompactions = nonNegInt(rawTotals.compactions, 0);
   const text = value => typeof value === "string" && value.trim() ? value.trim() : null;
-  const factoryLoop = text(payload.factory_loop) ?? "Open21-AB-v2 · Dual-Snapshot A→A+B · 14-Lane LPT";
+  const cycle = text(payload.cycle) ?? "";
+  const candidate = cycle.match(/\b(F\d+(?:\.\d+)?)\b(?:\s*\(([a-f0-9]{7,40})\))?/i);
+  const tag = candidate?.[1].toUpperCase();
+  const cycleLabel = tag === "F22" ? "Pure 3-Phase FreeHand F2.2"
+    : tag === "F20" ? CURRENT_PROVENANCE.harnessBundle.label
+    : tag ? `FreeHand Candidate ${tag}` : null;
+  const loop = cycle.match(/(?:^|·)\s*([\w-]+-AB-v\d+)\s*\((\d+-Lane LPT)\)/i);
+  const factoryLoop = text(payload.factory_loop) ??
+    (loop ? `${loop[1]} · Dual-Snapshot A→A+B · ${loop[2]}`
+      : cycle ? "Not recorded" : "Open21-AB-v2 · Dual-Snapshot A→A+B · 14-Lane LPT");
   const bundle = payload.harness_bundle;
   const harnessBundle = {
-    name: text(bundle?.name) ?? "freehand-opus-candidate-f20",
-    commit: text(bundle?.commit) ?? "1968399",
-    image: text(bundle?.image) ?? "plebench-serve:481fd8f9dde4213c",
+    name: text(bundle?.name) ?? cycleLabel ?? (cycle ? "Not recorded" : "freehand-opus-candidate-f20"),
+    commit: text(bundle?.commit) ?? candidate?.[2] ?? (cycle ? "Not recorded" : "1968399"),
+    image: text(bundle?.image) ?? (cycle ? "Not recorded" : "plebench-serve:481fd8f9dde4213c"),
   };
 
   return {
     factory_loop: factoryLoop,
     harness_bundle: harnessBundle,
     factoryLoop,
-    harnessBundle: {label: bundle ? harnessBundle.name : CURRENT_PROVENANCE.harnessBundle.label, commit: harnessBundle.commit, image: harnessBundle.image,
-      packs: !bundle || harnessBundle.commit === CURRENT_PROVENANCE.harnessBundle.commit ? CURRENT_PROVENANCE.harnessBundle.packs : []},
+    harnessBundle: {label: bundle || cycle ? harnessBundle.name : CURRENT_PROVENANCE.harnessBundle.label, commit: harnessBundle.commit, image: harnessBundle.image,
+      packs: harnessBundle.commit === CURRENT_PROVENANCE.harnessBundle.commit ? CURRENT_PROVENANCE.harnessBundle.packs : []},
     modelConfig: {
       model: text(payload.model_name) ?? "Not recorded",
       solveEffort: text(payload.solve_effort) ?? "Not recorded",
@@ -1326,7 +1335,7 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
     vcpus: nonNegInt(payload.vcpus, 48),
     ram_gib: nonNegNum(payload.ram_gib, 188),
     status: payload.status,
-    cycle: typeof payload.cycle === "string" ? payload.cycle.trim() : "",
+    cycle,
     model_name: typeof payload.model_name === "string" ? payload.model_name : "",
     solve_effort: typeof payload.solve_effort === "string" ? payload.solve_effort : "",
     fix_effort: typeof payload.fix_effort === "string" ? payload.fix_effort : "",

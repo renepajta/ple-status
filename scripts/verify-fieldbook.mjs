@@ -39,6 +39,7 @@ try {
   let count = 0;
   let running = false;
   let missingTokens = false;
+  let relayCycle = null;
   let telemetryRequests = 0;
   let visits = 0;
   const pending = new Map();
@@ -79,9 +80,11 @@ try {
   });
   const fixture = () => ({
     schema_version: 1, vm_size: "Standard_D48s_v5", vcpus: 48, ram_gib: 189,
-    status: running ? "running" : "idle", cycle: missingTokens ? "open21-unknown-usage" : "open21-f21-browser",
-    captured_at_utc: new Date().toISOString(), factory_loop: "Open21-AB-v2",
-    harness_bundle: {name: "FreeHand F2.1", commit: "abcdef0", image: "serve:example"},
+    status: running ? "running" : "idle", cycle: relayCycle ?? (missingTokens ? "open21-unknown-usage" : "open21-f21-browser"),
+    captured_at_utc: new Date().toISOString(), ...(!relayCycle && {
+      factory_loop: "Open21-AB-v2",
+      harness_bundle: {name: "FreeHand F2.1", commit: "abcdef0", image: "serve:example"},
+    }),
     model_name: "Pinned model", solve_effort: "high", fix_effort: "medium",
     lanes: running ? [
       {lane: "data-center-site-model", phase: "completed", score_a: 0, score_ab: 1, repair_outcome: "repaired_verified"},
@@ -192,6 +195,17 @@ try {
   await until("document.querySelector('[data-live-sweep-cost]').textContent === '—'");
   assert(telemetryRequests > polls, "Telemetry did not poll");
   assert.equal(await evaluate("document.querySelector('[data-live-task-cost]').textContent"), "—");
+  for (const [cycle, label, commit, loop] of [
+    ["F22 (83386d9) · Open21-AB-v2 (10-Lane LPT)", "Pure 3-Phase FreeHand F2.2", "83386d9", "Open21-AB-v2 · Dual-Snapshot A→A+B · 10-Lane LPT"],
+    ["F23 (abc1234) · All29-AB-v2 (14-Lane LPT)", "FreeHand Candidate F23", "abc1234", "All29-AB-v2 · Dual-Snapshot A→A+B · 14-Lane LPT"],
+  ]) {
+    relayCycle = cycle;
+    await until(`document.querySelector('[data-harness-bundle]')?.textContent.includes(${JSON.stringify(commit)})`);
+    assert.equal(await evaluate("document.querySelector('[data-factory-loop]').textContent"), loop);
+    assert.equal(await evaluate("document.querySelector('[data-harness-bundle]').textContent"), `${label} · ${commit} · Image not recorded`);
+    assert(!await evaluate("/1968399|FreeHand-5Stage F2\\.0|481fd8f9dde4213c/.test(document.querySelector('[data-bundle-provenance]').textContent)"));
+  }
+  relayCycle = null;
   running = false;
   await until("!!document.querySelector('[data-live-standby]')");
   count = 1;
