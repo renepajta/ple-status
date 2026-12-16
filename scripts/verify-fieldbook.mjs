@@ -7,7 +7,7 @@ import {setTimeout as delay} from "node:timers/promises";
 import {pathToFileURL} from "node:url";
 import {computeOpen21Benchmarks, formatBenchmarkScore, formatRepairDelta, formatUsdCost} from "../site/projection.mjs";
 import {validateActivity} from "../site/schema.mjs";
-import {benchmarkRelease, completedBenchmarkRuns} from "../site/benchmarks.mjs";
+import {benchmarkRelease, benchmarkTakeaways, completedBenchmarkRuns} from "../site/benchmarks.mjs";
 
 const [site, offlinePath, output = ".receipts/fieldbook-screenshots"] = process.argv.slice(2);
 assert(site && offlinePath, "Usage: node verify_fieldbook.mjs URL OFFLINE_INDEX [SCREENSHOTS]");
@@ -72,15 +72,21 @@ try {
       compactions: 0, compactionViolation: false, zeroCompactionBadge: "verified_zero_compactions",
       repairOutcome: "repaired_verified", stageTelemetry: null, inputTokens: 1000, outputTokens: 500,
       cachedInputTokens: 800, wallSeconds: 100, calls: 7,
+      blindInterview: {confidence: 0.12, hardestJudgment: "Choose the governing source.",
+        conflicts: ["The earlier memo conflicts with the addendum."], weakPoints: ["Verify cached formulas."]},
     })),
   });
   const feed = () => ({
     ...base,
     activity: Array.from({length: count}, (_, i) => run(i + 1)),
     benchmarkObservations: count ? {
-      schema: "PLE_BENCHMARK_OBSERVATIONS_V1", run_id: `open21-f2${count}-benchmark${count}`, recipe: "Full Open-21",
-      observations: [{kind: "Repair", title: "Completed sweep finding", summary: "All open lanes finished."}],
-      interviews: [{kind: "Coverage", title: "Exit interviews", summary: "Captured before scoring."}],
+      schema: "PLE_BENCHMARK_TAKEAWAYS_V2", runs: Object.fromEntries(Array.from({length: count}, (_, i) => {
+        const id = run(i + 1).benchmarkRunId;
+        return [id, {run_id: id, recipe: "Full Open-21",
+          takeaways: Array.from({length: 4}, () => ({
+            tag: "Architecture", title: `Completed sweep finding ${i + 1}`, summary: "All open lanes finished.",
+          }))}];
+      })),
     } : null,
   });
   const fixture = () => ({
@@ -163,7 +169,7 @@ try {
     assert(!await evaluate("/Active Workstreams|Command Graph|Standing Crew|Historical Pre-F2|Canary F2.0/.test(document.body.innerText)"));
     assert(await evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"),
       `Page overflow: ${JSON.stringify(await evaluate(
-        "[...document.querySelectorAll('.paper, .observation-columns, .observation-columns article')].filter(e => e.getBoundingClientRect().right > innerWidth).slice(0, 5).map(e => ({class: e.className, width: e.getBoundingClientRect().width, text: e.textContent.slice(0, 100)}))",
+        "[...document.querySelectorAll('.paper, .takeaway-list')].filter(e => e.getBoundingClientRect().right > innerWidth).slice(0, 5).map(e => ({class: e.className, width: e.getBoundingClientRect().width, text: e.textContent.slice(0, 100)}))",
       ))}`);
   };
   const visit = async (hash, selector, width = 1440) => {
@@ -270,8 +276,17 @@ try {
   await until("document.querySelectorAll('.benchmark-selector option').length === 2");
   await input(".benchmark-selector select", run(1).id);
   await until("document.querySelector('.progress-summary').textContent.includes('75.00%')");
+  assert.match(await evaluate("document.querySelector('[data-benchmark-observations]').textContent"), /Completed sweep finding 1/);
+  await evaluate("document.querySelector('.task-interview-toggle').click()");
+  await until("document.querySelector('.task-interview-toggle').getAttribute('aria-expanded') === 'true'");
+  assert.match(await evaluate("document.querySelector('.task-interview-drawer:not([hidden])').textContent"),
+    /Self-Confidence.*12%.*Hardest Engineering Judgment.*Top Risks/);
+  await evaluate("document.querySelector('[data-benchmark-row]').click()");
+  await until("document.querySelector('.task-interview-toggle').getAttribute('aria-expanded') === 'false'");
   await input(".benchmark-selector select", run(2).id);
   await until("document.querySelector('.progress-summary').textContent.includes('80.00%')");
+  assert.match(await evaluate("document.querySelector('[data-benchmark-observations]').textContent"), /Completed sweep finding 2/);
+  assert(!await evaluate("/[{}]|\\|\\s*\\|/.test(document.body.innerText)"));
   await evaluate("document.querySelector('.benchmark-selector button').click()");
   assert.match(await evaluate("document.querySelector('.progress-summary').textContent"), /Previous benchmark: \+5.00 pp/);
   for (const [cohort, expected] of [["standalone", 13], ["live-mcp", 8], ["", 21]]) {
@@ -344,10 +359,8 @@ try {
           ? `${(row.cachedInputTokens / row.inputTokens * 100).toFixed(1)}%` : "Not recorded"}`;
         assert.equal(cells[7], formatUsdCost(row.estCostUsd) + cache);
       }
-      if (base.benchmarkObservations?.run_id === actualRun.benchmarkRunId) {
-        assert.equal(await evaluate("document.querySelectorAll('[data-benchmark-observations] article').length"),
-          base.benchmarkObservations.observations.length + base.benchmarkObservations.interviews.length);
-      }
+      assert.equal(await evaluate("document.querySelectorAll('.takeaway-list > li').length"),
+        benchmarkTakeaways(base, actualRun.benchmarkRunId).length);
       await screenshot(`benchmarks-actual-${width}.png`);
     }
   }

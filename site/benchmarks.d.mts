@@ -20,9 +20,16 @@ import type {
   CommandGraphNode,
   ActivityRun,
   PaperDiscipline,
+  BenchmarkTakeaway,
+  BlindInterview,
+  BenchmarkObservations,
 } from "../src/model";
 
 export const OBSERVATION_FORBIDDEN_RE: RegExp;
+export const POST_GRADE_INTERVIEW_RE: RegExp;
+export function validateBlindInterview(interview: unknown, sealedIds: string[]): BlindInterview;
+export function validateTakeawayRuns(report: unknown, sealedIds: string[]): BenchmarkObservations;
+export function benchmarkTakeaways(book: Pick<Book, "benchmarkObservations">, runId: string): BenchmarkTakeaway[];
 export function validateCommandGraph(graph: unknown, sealedIds?: string[]): CommandGraph | null;
 export function commandGraphHealth(graph: CommandGraph): {
   activeSessions: number; runningWorkers: number; completedWorkers: number;

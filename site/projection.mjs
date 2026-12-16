@@ -3,7 +3,7 @@ import {
   exact, exactOptional, validateActivity, validateEvidence, validateFactoryEvidence, validateRuns, validateState,
 } from "./schema.mjs";
 import {validateRingPlan, withoutHoldout} from "./rings.mjs";
-import {OBSERVATION_FORBIDDEN_RE, validateCommandGraph} from "./benchmarks.mjs";
+import {OBSERVATION_FORBIDDEN_RE, validateCommandGraph, validateTakeawayRuns} from "./benchmarks.mjs";
 
 export {
   BENCHMARK_COHORTS,
@@ -42,6 +42,7 @@ const scoreMax = rows => rows.reduce((max, row) => row.score !== null && (max ==
 
 export function validateBenchmarkObservations(report, rings) {
   if (report === undefined || report === null) return null;
+  if (report.schema === "PLE_BENCHMARK_TAKEAWAYS_V2") return validateTakeawayRuns(report, rings.sealedHoldout);
   const label = "Benchmark observations";
   exact(report, ["schema", "run_id", "recipe", "observations", "interviews"], label);
   const openIds = new Set([...rings.anchor, ...rings.openWave]);
@@ -117,7 +118,12 @@ export function mergeActivity(earlier, latest) {
       for (const key of ["factoryLoop", "harnessBundle", "modelConfig", "benchmarkRunId", "wallSeconds", "workerWallSeconds"]) {
         if (prior?.[key] !== undefined) provenance[key] = prior[key];
       }
-      byId.set(run.id, {...provenance, ...run});
+      const abBenchmarks = run.abBenchmarks?.map(entry => {
+        const interview = prior?.abBenchmarks?.find(previous =>
+          previous.task === entry.task && previous.arm === entry.arm && previous.slot === entry.slot)?.blindInterview;
+        return interview && !Object.hasOwn(entry, "blindInterview") ? {...entry, blindInterview: interview} : entry;
+      });
+      byId.set(run.id, {...provenance, ...run, ...(abBenchmarks ? {abBenchmarks} : {})});
     }
   }
   return [...byId.values()].sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id));

@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 """Deterministic single-command sync of cleared benchmark summaries into the Fieldbook.
 
-Reads a completed open-ring run directory (or explicit JSON paths) produced by
-`build_benchmark_observations.py`:
-  - `benchmark_observations.json` (`PLE_BENCHMARK_OBSERVATIONS_V1`)
-  - optional `blind_interviews_21.json` (score-blind self-confidence, weak points, missing inputs)
-  - optional `benchmarks_ab_summary.json` (open-21 paired `A -> A+B` task & cohort summary)
+Reads completed Open-21 summaries, optional editorial meta-harness reports,
+and per-task score-blind bundle receipts (falling back to worker results).
+Legacy V1 observations and single-run V2 takeaway artifacts remain importable.
 
 Validates fail-closed against `site/rings.json` (blocking sealed holdout tasks,
 private filesystem paths, IPv4 literals, credentials, post-score interview keys,
 and raw evaluator files), then atomically writes:
-  - `site/benchmark_observations.json`
-  - `site/activity.json` (when `benchmarks_ab_summary.json` is present and not `--observations-only`)
+  - `site/benchmark_observations.json` (V2 takeaways keyed by run ID)
+  - `site/activity.json` (paired results plus concise, score-blind task interviews)
 """
 from __future__ import annotations
 
@@ -26,18 +24,24 @@ import re
 import sys
 from typing import Any
 
+from benchmark_takeaways import (
+    POST_GRADE_RE, TAKEAWAY_SCHEMA, build_takeaways, concise_text, sealed_mentioned,
+    validate_takeaways,
+)
 
 SCHEMA_ID = "PLE_BENCHMARK_OBSERVATIONS_V1"
 ISO_UTC_RE = re.compile(r"^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
 SHA256_RE = re.compile(r"^(?:sha256:)?[0-9a-f]{12,64}$", re.IGNORECASE)
 
 FORBIDDEN_TEXT_RE = re.compile(
-    r"(?:[a-z]:[\\/](?:Users|Windows)[\\/]|/(?:home|mnt|Users)/)[^\"' \n]+"
+    r"(?:[a-z]:[\\/](?:Users|Windows)[\\/]|/(?:home|mnt|Users|tmp|filesystem|workspace)/)[^\"' \n]+"
     r"|\b(?:\d{1,3}\.){3}\d{1,3}\b"
     r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
     r"|\b(?:gh[pousr]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|xox[baprs]-[a-z0-9-]{20,})"
     r"|(?:test-stdout|reward)[.]txt"
-    r"|stage_b_sealed_holdout",
+    r"|stage_b_sealed_holdout"
+    r"|\b(?:password|passwd|secret|token|api[_-]?key|authorization)\s*[:=]"
+    r"|\bBearer\s+\S+",
     re.IGNORECASE,
 )
 
@@ -131,9 +135,75 @@ def _clean_text(value: Any, *, label: str, max_len: int, sealed_ids: set[str]) -
     if FORBIDDEN_TEXT_RE.search(collapsed):
         raise BenchmarkSyncError(f"{label}: contains private path, IP, credential, or forbidden token")
     for sealed_id in sealed_ids:
-        if sealed_id in collapsed:
+        if sealed_mentioned(collapsed, {sealed_id}):
             raise BenchmarkSyncError(f"{label}: references sealed holdout task")
     return collapsed
+
+
+def _task_blind_interview(run_dir: Path, task_id: str, sealed_ids: set[str]) -> dict[str, Any]:
+    task_dir = run_dir / "tasks" / task_id
+    receipt_path = task_dir / "ab_bundle" / "receipt.json"
+    worker_path = task_dir / "worker_result.json"
+    for path in (task_dir, task_dir / "ab_bundle", receipt_path, worker_path):
+        _reject_symlink(path, "Task interview source")
+    receipt = _read_json(receipt_path, "Task receipt") if receipt_path.is_file() else {}
+    worker = _read_json(worker_path, "Worker result") if worker_path.is_file() else {}
+    if not isinstance(receipt, dict) or not isinstance(worker, dict):
+        raise BenchmarkSyncError("Task interview sources must be objects")
+    blind = receipt.get("blind_interview") or worker.get("blind_interview") or {}
+    if not isinstance(blind, dict):
+        raise BenchmarkSyncError("Task blind_interview must be an object")
+
+    def reject_post_grade(value: Any) -> None:
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if str(key).lower() in POST_SCORE_INTERVIEW_KEYS or POST_GRADE_RE.search(str(key)):
+                    raise BenchmarkSyncError("Task blind interview contains post-score keys")
+                reject_post_grade(child)
+        elif isinstance(value, list):
+            for child in value:
+                reject_post_grade(child)
+
+    reject_post_grade(blind)
+
+    def clean(value: Any, limit: int, *, sentence: bool = False) -> str:
+        try:
+            return concise_text(value, limit, forbidden=FORBIDDEN_TEXT_RE,
+                                sealed_ids=sealed_ids, blind=True, sentence=sentence)
+        except ValueError as exc:
+            raise BenchmarkSyncError(f"Task interview: {exc}") from exc
+
+    confidence = blind.get("confidence")
+    if confidence is not None and (
+        isinstance(confidence, bool) or not isinstance(confidence, (int, float))
+        or not math.isfinite(confidence) or not 0 <= confidence <= 1
+    ):
+        raise BenchmarkSyncError("Task interview confidence must be a number in 0..1")
+
+    def signals(field: str) -> list[str]:
+        values = blind.get(field, [])
+        if not isinstance(values, list):
+            raise BenchmarkSyncError(f"Task interview {field} must be a list")
+        # Validate all signals, including those omitted from the concise projection.
+        return list(dict.fromkeys(clean(value, 160, sentence=True) for value in values))[:2]
+
+    result = {
+        "confidence": confidence,
+        "hardestJudgment": clean(blind.get("hardest_engineering_judgment") or
+                                 "No score-blind interview was recorded.", 220, sentence=True),
+        "conflicts": signals("authority_or_source_conflicts"),
+        "weakPoints": signals("suspected_weak_points"),
+    }
+    reason = receipt.get("failure_reason") or worker.get("failure_reason")
+    if receipt.get("disposition") == "hold" or reason:
+        if reason and not isinstance(reason, str):
+            raise BenchmarkSyncError("Task failure reason must be text")
+        reason = reason or "Harness held the task; no further reason was recorded."
+        # Validate before shortening even a long exception message to its HTTP codes.
+        cleaned = clean(reason.replace("_", " "), 160)
+        codes = list(dict.fromkeys(re.findall(r"\bHTTP\s+(?:408|429|5\d\d)\b", reason, re.IGNORECASE)))
+        result["failureReason"] = "Model " + " / ".join(codes) if codes else cleaned.removeprefix("RuntimeError: ")
+    return result
 
 
 def _clean_string_list(
@@ -718,6 +788,8 @@ def build_open_activity_run(
             "stageTelemetry": None,
             "wallSeconds": seconds,
         }
+        if run_dir is not None:
+            ab_entry["blindInterview"] = _task_blind_interview(run_dir, task_id, sealed_ids)
         if not comparable:
             ab_entry["comparable"] = False
         if digest_a:
@@ -872,20 +944,45 @@ def sync_benchmark_to_fieldbook(
         "run_id": raw_ab.get("run_id") if isinstance(raw_ab, dict) else None,
         "recipe": raw_ab.get("recipe") if isinstance(raw_ab, dict) else None,
         "observations": [], "interviews": [],
-    } if scores_only else _read_json(obs_source, "benchmark_observations.json"))
+    } if scores_only or not obs_source.exists() else _read_json(obs_source, "benchmark_observations.json"))
     if scores_only and raw_ab is None:
         raise BenchmarkSyncError("--scores-only requires benchmarks_ab_summary.json")
     blind_signals: dict[str, dict[str, Any]] | None = None
     if blind_interviews_path is not None and not scores_only:
         raw_interviews = _read_json(blind_interviews_path, "blind_interviews_21.json")
-        blind_signals = _extract_blind_interview_signals(
-            raw_interviews,
-            open_ids=open_ids,
-            sealed_ids=sealed_ids,
-        )
+        if not isinstance(raw_interviews, dict) or not isinstance(raw_interviews.get("interviews"), dict):
+            raise BenchmarkSyncError("blind_interviews_21.json must define an interviews object")
+        for task_id, interview in raw_interviews["interviews"].items():
+            if task_id not in open_ids or not isinstance(interview, dict):
+                raise BenchmarkSyncError("Blind interview references a non-open task or invalid object")
+            if {str(key).lower() for key in interview} & POST_SCORE_INTERVIEW_KEYS:
+                raise BenchmarkSyncError("Blind interview contains post-score keys")
+
+    structured = raw_obs.get("schema") == TAKEAWAY_SCHEMA if isinstance(raw_obs, dict) else False
+    if structured:
+        try:
+            if set(raw_obs) != {"schema", "run_id", "recipe", "takeaways"}:
+                raise ValueError("Invalid structured benchmark report fields")
+            validate_takeaways(raw_obs["takeaways"], forbidden=FORBIDDEN_TEXT_RE, sealed_ids=sealed_ids)
+        except ValueError as exc:
+            raise BenchmarkSyncError(str(exc)) from exc
+        legacy_obs = {key: raw_obs[key] for key in ("run_id", "recipe")}
+        legacy_obs.update(schema=SCHEMA_ID, observations=[], interviews=[])
+    else:
+        legacy_obs = raw_obs
+        if isinstance(raw_obs, dict) and raw_ab is not None:
+            rows = raw_obs.get("observations")
+            editorial = isinstance(rows, list) and 4 <= len(rows) <= 5 and all(
+                isinstance(item, dict) and item.get("kind") in {"Win", "Root Cause", "Fix Shipped", "Architecture"}
+                for item in rows
+            )
+            # Old frozen runners can still emit private, verbose dumps. Their
+            # prose is not an input to the new public executive summary.
+            legacy_obs = {**raw_obs, "interviews": [],
+                          "observations": rows if editorial else []}
 
     validated_obs = validate_and_enrich_observations(
-        raw_obs,
+        legacy_obs,
         open_ids=open_ids,
         sealed_ids=sealed_ids,
         blind_signals=blind_signals,
@@ -910,7 +1007,8 @@ def sync_benchmark_to_fieldbook(
     merged_activity: list[dict[str, Any]] | None = None
 
     if ab_summary_path is not None and not observations_only:
-        at_utc = _resolve_iso_utc(explicit_at, raw_ab if isinstance(raw_ab, dict) else None, ab_summary_path if scores_only else obs_source)
+        at_utc = _resolve_iso_utc(explicit_at, raw_ab if isinstance(raw_ab, dict) else None,
+                                  obs_source if not scores_only and obs_source.is_file() else ab_summary_path)
         open_run = build_open_activity_run(
             raw_ab,
             expected_run_id=validated_obs["run_id"],
@@ -929,9 +1027,47 @@ def sync_benchmark_to_fieldbook(
         scored_tasks = sum(1 for item in open_run["abBenchmarks"] if item["state"] == "completed")
         unmeasured_tasks = sum(1 for item in open_run["abBenchmarks"] if item["state"] != "completed")
 
+    collection = {"schema": TAKEAWAY_SCHEMA, "runs": {}}
+    if not scores_only:
+        if obs_target.exists():
+            previous = _read_json(obs_target, "Stored benchmark takeaways")
+            if not isinstance(previous, dict) or previous.get("schema") not in {SCHEMA_ID, TAKEAWAY_SCHEMA}:
+                raise BenchmarkSyncError("Invalid stored benchmark takeaways schema")
+            if previous.get("schema") == TAKEAWAY_SCHEMA:
+                if set(previous) != {"schema", "runs"} or not isinstance(previous["runs"], dict):
+                    raise BenchmarkSyncError("Invalid stored benchmark takeaways")
+                collection["runs"].update(previous["runs"])
+        try:
+            if structured:
+                takeaway_run = {key: raw_obs[key] for key in ("run_id", "recipe", "takeaways")}
+            elif (4 <= len(validated_obs["observations"]) <= 5 and all(
+                item["kind"] in {"Win", "Root Cause", "Fix Shipped", "Architecture"}
+                and set(item) == {"kind", "title", "summary"} for item in validated_obs["observations"]
+            )):
+                takeaway_run = {
+                    "run_id": validated_obs["run_id"], "recipe": validated_obs["recipe"],
+                    "takeaways": [{"tag": item["kind"], "title": item["title"], "summary": item["summary"]}
+                                  for item in validated_obs["observations"]],
+                }
+            else:
+                takeaway_run = build_takeaways(
+                    source if source.is_dir() else source.parent,
+                    raw_ab or {**validated_obs, "tasks": []},
+                    forbidden=FORBIDDEN_TEXT_RE, sealed_ids=sealed_ids,
+                )
+            collection["runs"][validated_obs["run_id"]] = takeaway_run
+            for key, report in collection["runs"].items():
+                if not isinstance(report, dict) or set(report) != {"run_id", "recipe", "takeaways"} or report["run_id"] != key:
+                    raise BenchmarkSyncError("Invalid stored per-run takeaway fields")
+                for field in ("run_id", "recipe"):
+                    _clean_text(report[field], label=field, max_len=240, sealed_ids=sealed_ids)
+                validate_takeaways(report["takeaways"], forbidden=FORBIDDEN_TEXT_RE, sealed_ids=sealed_ids)
+        except ValueError as exc:
+            raise BenchmarkSyncError(str(exc)) from exc
+
     if not dry_run:
         if not scores_only:
-            _atomic_write_json(obs_target, validated_obs)
+            _atomic_write_json(obs_target, collection)
         if merged_activity is not None:
             _atomic_write_json(activity_target, merged_activity)
 
@@ -940,8 +1076,8 @@ def sync_benchmark_to_fieldbook(
         "dry_run": dry_run,
         "run_id": validated_obs["run_id"],
         "recipe": validated_obs["recipe"],
-        "observations_count": len(validated_obs["observations"]),
-        "interviews_count": len(validated_obs["interviews"]),
+        "observations_count": len(collection["runs"][validated_obs["run_id"]]["takeaways"]) if not scores_only else 0,
+        "interviews_count": sum("blindInterview" in entry for entry in open_run["abBenchmarks"]) if merged_activity else 0,
         "enriched_from_blind_interviews": blind_signals is not None,
         "activity_run_id": updated_activity_id,
         "scored_open_tasks": scored_tasks,

@@ -1,10 +1,10 @@
-import {useEffect, useMemo, useState} from "react";
+import {Fragment, useEffect, useMemo, useState} from "react";
 import {
   PAPER_DISCIPLINE_WEIGHTS, cohortMeta, computeOpen21Benchmarks, estimateOpusCostUsd,
   formatBenchmarkScore, formatRepairDelta, formatUsdCost, liveStageMeta,
 } from "../site/projection.mjs";
-import {LIVE_PIPELINE, benchmarkRelease, completedBenchmarkRuns, liveLaneMatchesStage, liveLaneOccupancy, orderLiveLanes, runProvenance} from "../site/benchmarks.mjs";
-import type {ActivityRun, Book, LiveTelemetryLane, RunProvenance} from "./model";
+import {LIVE_PIPELINE, benchmarkRelease, benchmarkTakeaways, completedBenchmarkRuns, liveLaneMatchesStage, liveLaneOccupancy, orderLiveLanes, runProvenance} from "../site/benchmarks.mjs";
+import type {ActivityRun, BlindInterview, Book, LiveTelemetryLane, RunProvenance} from "./model";
 import type {LiveTelemetryFeed} from "./telemetry";
 import {Badge, EvidenceTime, human, shortDuration, utc} from "./ui";
 
@@ -146,6 +146,22 @@ const runLabel = (run: ActivityRun, index: number) => `Benchmark #${index + 1} �
 const spread = (value: number | null) => value === null ? "N/E" : `${(value * 100).toFixed(2)} pp`;
 const cacheRate = (value: number | null) => value === null ? "Not recorded" : `${(value * 100).toFixed(1)}%`;
 
+function TaskInterview({interview}: {interview: BlindInterview}) {
+  const risks = [...new Set([
+    interview.weakPoints[0], interview.conflicts[0], interview.weakPoints[1], interview.conflicts[1],
+  ].filter((value): value is string => !!value))].slice(0, 3);
+  return <div className="task-interview-card">
+    <section><h3>Self-Confidence (pre-grade)</h3>
+      <p className="interview-confidence">{interview.confidence === null ? "Not recorded" : `${Math.round(interview.confidence * 100)}%`}</p>
+      {interview.failureReason && <p className="interview-hold"><Badge tone="amber">Harness hold reason: {interview.failureReason}</Badge></p>}
+    </section>
+    <section><h3>Hardest Engineering Judgment</h3><p>{interview.hardestJudgment}</p></section>
+    <section><h3>Top Risks &amp; Source Conflicts</h3><ul>
+      {risks.length ? risks.map(risk => <li key={risk}>{risk}</li>) : <li>No risks or source conflicts were recorded.</li>}
+    </ul></section>
+  </div>;
+}
+
 function CompletedBenchmarks({book}: {book: Book}) {
   const runs = useMemo(() => completedBenchmarkRuns(book), [book]);
   const [selectedId, setSelectedId] = useState("");
@@ -154,6 +170,7 @@ function CompletedBenchmarks({book}: {book: Book}) {
   const [cohort, setCohort] = useState("");
   const [discipline, setDiscipline] = useState("");
   const [outcomeFilter, setOutcomeFilter] = useState("");
+  const [expandedTask, setExpandedTask] = useState("");
   const selected = runs.find(run => run.id === selectedId) ?? runs.at(-1);
   const selectedIndex = selected ? runs.indexOf(selected) : -1;
   const view = useMemo(() => viewFor(book, selected), [book, selected]);
@@ -166,7 +183,7 @@ function CompletedBenchmarks({book}: {book: Book}) {
   const summary = view.summary;
   const costs = view.rows.map(row => row.estCostUsd);
   const cost = selected && costs.every(value => value !== null) ? costs.reduce<number>((sum, value) => sum + (value ?? 0), 0) : null;
-  const notes = selected?.benchmarkRunId === book.benchmarkObservations?.run_id ? book.benchmarkObservations : null;
+  const takeaways = benchmarkTakeaways(book, selected?.benchmarkRunId ?? "");
   return <>
     <h1 id="benchmarks-heading">Benchmarks <small>Completed Full Open-21 sweeps only</small></h1>
     {!selected ? <section className="paper benchmark-empty" data-benchmark-empty>
@@ -243,35 +260,43 @@ function CompletedBenchmarks({book}: {book: Book}) {
         const entry = selected?.abBenchmarks?.find(entry => entry.arm === "candidate" && entry.task === row.id);
         const trial = selected?.trials.find(trial => trial.arm === "candidate" && trial.task === row.id);
         const priorScore = prior?.rows.find(previous => previous.id === row.id)?.finalABScore;
-        return <tr key={row.id} data-benchmark-row data-task={row.id} data-cohort={row.cohort}>
-          <th scope="row">{human(row.id)}<small className="row-sub">{row.cohortBadge.shortLabel} · {row.paperDiscipline ?? row.discipline}</small></th>
+        const interview = entry?.blindInterview;
+        const drawerId = `interview-${selected?.id}-${row.id}`;
+        const expanded = expandedTask === drawerId;
+        const toggle = () => setExpandedTask(expanded ? "" : drawerId);
+        return <Fragment key={row.id}><tr data-benchmark-row data-task={row.id} data-cohort={row.cohort}
+          className={interview ? "has-interview" : undefined} onClick={interview ? toggle : undefined}>
+          <th scope="row">{interview ? <button className="task-interview-toggle" aria-expanded={expanded}
+            aria-controls={drawerId} onClick={event => {event.stopPropagation(); toggle();}}>
+            {human(row.id)} <span className="interview-affordance">{expanded ? "Hide" : "Interview"}</span>
+          </button> : human(row.id)}<small className="row-sub">{row.cohortBadge.shortLabel} · {row.paperDiscipline ?? row.discipline}</small></th>
           <td>{selected ? formatBenchmarkScore(row.snapshotAScore) : "—"}</td>
           <td>{selected ? formatBenchmarkScore(row.finalABScore) : "—"}
             {compare && prior && <small className="row-sub">Previous Δ {formatRepairDelta(row.finalABScore === null || priorScore == null ? null : row.finalABScore - priorScore)}</small>}</td>
           <td>{selected ? formatRepairDelta(row.repairDelta) : "—"}</td>
-          <td>{selected ? <Badge tone={outcome(row) === "Held" ? "amber" : "stone"}>{outcome(row)}</Badge> : "— awaiting Benchmark #1"}</td>
+          <td>{selected ? <Badge tone={outcome(row) === "Held" ? "amber" : "stone"}>{outcome(row)}</Badge> : "— awaiting Benchmark #1"}
+            {interview?.failureReason && <small className="row-sub task-hold-reason">Harness hold reason: {interview.failureReason}</small>}</td>
           <td>{entry?.toolAudit?.mcp && <span className="row-sub">MCP: {human(entry.toolAudit.mcp.replaceAll("_", "-"))}</span>}
             {entry?.toolAudit?.toolkit || trial?.toolkit ? `Toolkit: ${human((entry?.toolAudit?.toolkit ?? trial?.toolkit ?? "").replaceAll("_", "-"))}` : !entry?.toolAudit?.mcp && "—"}
             {trial?.tools != null && <small className="row-sub">{trial.tools} tools recorded</small>}</td>
           <td>{entry?.calls ?? trial?.dispatches ?? "—"}</td><td data-benchmark-task-clock>{shortDuration(row.wallSeconds)}</td>
           <td data-benchmark-task-cost>{formatUsdCost(row.estCostUsd)}
             {row.cachedInputTokens !== null && <small className="row-sub">Cache {cacheRate(row.inputTokens ? row.cachedInputTokens / row.inputTokens : null)}</small>}</td>
-        </tr>;
+        </tr>{interview && <tr id={drawerId} className="task-interview-drawer" hidden={!expanded}>
+          <td colSpan={9}>{expanded && <TaskInterview interview={interview}/>}</td>
+        </tr>}</Fragment>;
       })}</tbody>
     </table></div>
     {!rows.length && <p className="matrix-note">No open tasks match these filters.</p>}
     <aside className="paper sealed-holdout-strip" data-sealed-holdout-strip>8 Sealed Holdouts · Untouched · never task rows</aside>
-    <section className="paper compact-observations" data-benchmark-observations aria-labelledby="benchmark-observations-title">
-      <h2 id="benchmark-observations-title">Post-Run Observations &amp; Exit Interviews</h2>
-      {notes ? <div className="observation-columns">
-        {[{title: "Post-run observations", items: notes.observations}, {title: "Score-blind exit interviews", items: notes.interviews}].map(section =>
-          <div key={section.title}><h3>{section.title}</h3>{section.items.map((row, index) => <article key={index}><h4>{row.title}</h4><p>{row.summary}</p>
-            {row.confidence && <p>Confidence: {row.confidence}</p>}
-            {row.suspectedWeakPoints?.length ? <p>Suspected weak points: {row.suspectedWeakPoints.join("; ")}</p> : null}
-            {row.missingInputs?.length ? <p>Missing inputs: {row.missingInputs.join("; ")}</p> : null}
-            {row.taskLists?.map((list, i) => <p key={i}>{list.label}: {list.ids.map(human).join(", ")}</p>)}
-          </article>)}</div>)}
-      </div> : <p>{selected ? "No observations synced for this completed benchmark." : "Available after the first completed Full Open-21 sweep is synced."}</p>}
+    <section className="paper executive-takeaways" data-benchmark-observations data-benchmark-run={selected?.benchmarkRunId}
+      aria-labelledby="benchmark-observations-title">
+      <h2 id="benchmark-observations-title">Key Takeaways &amp; Next-Candidate Actions</h2>
+      {selected && <p className="takeaway-run-label">{runLabel(selected, selectedIndex)}</p>}
+      {takeaways.length ? <ul className="takeaway-list">{takeaways.map((item, index) =>
+        <li key={index}><Badge tone={item.tag === "Win" ? "green" : "stone"}>{item.tag}</Badge>
+          <div><h3>{item.title}</h3><p>{item.summary}</p></div></li>)}</ul>
+        : <p>{selected ? "No executive takeaways synced for this completed benchmark." : "Available after the first completed Full Open-21 sweep is synced."}</p>}
     </section>
   </>;
 }

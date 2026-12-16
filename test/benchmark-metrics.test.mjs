@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {computeOpen21Benchmarks, estimateOpusCostUsd, mergeActivity} from "../site/projection.mjs";
+import {computeOpen21Benchmarks, estimateOpusCostUsd, mergeActivity, validateBenchmarkObservations} from "../site/projection.mjs";
+import {benchmarkTakeaways} from "../site/benchmarks.mjs";
 import {validateActivity} from "../site/schema.mjs";
 import {readFieldbook, redactHoldoutIdentities} from "../scripts/fieldbook-data.mjs";
 
@@ -31,6 +32,58 @@ function fixture() {
     activity: [run],
   };
 }
+
+test("per-task interviews survive refresh and reject private, sealed and post-grade data", () => {
+  const book = fixture();
+  const run = book.activity[0];
+  const blindInterview = {
+    confidence: 0.12, hardestJudgment: "Choose the governing revision.",
+    conflicts: ["The earlier memo conflicts with the addendum."], weakPoints: ["Verify cached formulas."],
+    failureReason: "Model HTTP 500",
+  };
+  run.abBenchmarks[0].blindInterview = blindInterview;
+  assert.doesNotThrow(() => validateActivity(book.activity, book.rings));
+  const refreshed = structuredClone(run);
+  delete refreshed.abBenchmarks[0].blindInterview;
+  assert.deepEqual(mergeActivity([run], [refreshed])[0].abBenchmarks[0].blindInterview, blindInterview);
+  const privatePath = ["", "filesystem", "private", "source.xlsx"].join("/");
+  book.rings.sealedHoldout = ["sealed-example"];
+  for (const patch of [
+    {confidence: -0.1}, {confidence: true}, {confidence: Infinity},
+    {score_ab: 0.9}, {hardestJudgment: "Actual score: 90%."},
+    {hardestJudgment: privatePath}, {weakPoints: ["Sealed Example needs checking."]},
+    {failureReason: ["192", "0", "2", "1"].join(".")},
+    {conflicts: ["a", "b", "c"]}, {hardestJudgment: "x".repeat(221)},
+    {weakPoints: ["{'raw': 12}"]},
+  ]) {
+    run.abBenchmarks[0].blindInterview = {...blindInterview, ...patch};
+    assert.throws(() => validateActivity(book.activity, book.rings), /Score-blind interview/);
+  }
+});
+
+test("executive takeaways are bounded, public-safe and selected by benchmark run ID", () => {
+  const rings = {sealedHoldout: ["sealed-example"]};
+  const makeRun = (id, title) => ({
+    run_id: id, recipe: "Completed Open-21",
+    takeaways: Array.from({length: 4}, () => ({tag: "Architecture", title, summary: "Preserve source evidence before applying a repair."})),
+  });
+  const report = {schema: "PLE_BENCHMARK_TAKEAWAYS_V2", runs: {
+    first: makeRun("first", "First sweep finding"), second: makeRun("second", "Second sweep finding"),
+  }};
+  assert.deepEqual(validateBenchmarkObservations(report, rings), report);
+  assert.equal(benchmarkTakeaways({benchmarkObservations: report}, "first")[0].title, "First sweep finding");
+  assert.equal(benchmarkTakeaways({benchmarkObservations: report}, "second")[0].title, "Second sweep finding");
+  assert.deepEqual(benchmarkTakeaways({benchmarkObservations: report}, "missing"), []);
+  for (const patch of [
+    {title: "x".repeat(91)}, {summary: "x".repeat(241)}, {summary: "| Cluster | --- |"},
+    {summary: "{'noop_reuses_a': 12}"}, {summary: "Sealed Example"},
+    {summary: ["", "tmp", "private", "source"].join("/")}, {tag: "Unproven"},
+  ]) {
+    const bad = structuredClone(report);
+    bad.runs.first.takeaways[0] = {...bad.runs.first.takeaways[0], ...patch};
+    assert.throws(() => validateBenchmarkObservations(bad, rings), /Benchmark observations/);
+  }
+});
 
 test("population spread, median/IQR and official weighting use graded task denominators", () => {
   const book = fixture();

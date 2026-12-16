@@ -1,558 +1,67 @@
 {
-  "schema": "PLE_BENCHMARK_OBSERVATIONS_V1",
-  "run_id": "open21-f22-bench2",
-  "recipe": "Benchmark 2 — F2.2 (Pure 3-Phase FreeHand · 353 MCP Tools · 0%-FP Bucket-1)",
-  "observations": [
-    {
-      "kind": "Actionable Decision Table",
-      "title": "Actionable Decision Table",
-      "summary": "| Cluster | Tasks & Pts Lost | 1-Line Root Cause | Decision: [Harness Fix] vs [Model Limit — Do Nothing] | | --- | --- | --- | --- | | Application | shoring-design-verification;64.8pp | Unverified persistence | [Harness Fix] Verify write/read-back receipts. | | Unproven | data-center-site-model,data-hall-device-takeoff,data-hall-mep-routing,data-hall-mep-routing-offset,engineers-estimate-check,eor-review-corrections,fire-test-validation-memo,footing-settlement-verification,foundation-strategy,frame-extension-method,heat-rejection-life-cycle-cost,landscape-sheet-revision,les-mesh-resolution,mv-conveyance-study,permission-to-operate-memo,pre-application-capacity-response,roof-deck-design,solar-supplemental-review,solar-witness-test-package,wind-diaphragm-shear;1153.6pp | Causality unobserved | [Model Limit — Do Nothing] Skip speculative tuning. |",
-      "taskLists": [
+  "schema": "PLE_BENCHMARK_TAKEAWAYS_V2",
+  "runs": {
+    "open21-f21-bench1": {
+      "run_id": "open21-f21-bench1",
+      "recipe": "Benchmark F2.1 (Clean-Room 21/21 Cold-Start, sticky 5+2)",
+      "takeaways": [
         {
-          "label": "Unproven",
-          "ids": [
-            "data-center-site-model",
-            "data-hall-device-takeoff",
-            "data-hall-mep-routing",
-            "data-hall-mep-routing-offset",
-            "engineers-estimate-check",
-            "eor-review-corrections",
-            "fire-test-validation-memo",
-            "footing-settlement-verification",
-            "foundation-strategy",
-            "frame-extension-method",
-            "heat-rejection-life-cycle-cost",
-            "landscape-sheet-revision",
-            "les-mesh-resolution",
-            "mv-conveyance-study",
-            "permission-to-operate-memo",
-            "pre-application-capacity-response",
-            "roof-deck-design",
-            "solar-supplemental-review",
-            "solar-witness-test-package",
-            "wind-diaphragm-shear"
-          ]
+          "tag": "Root Cause",
+          "title": "Tool discovery was a recurring harness risk",
+          "summary": "The offline report flagged discovery or call failures on 19 open tasks. Require capability discovery and persisted write/read-back receipts; these are trace hypotheses, not hidden-criterion diagnoses."
         },
         {
-          "label": "Application",
-          "ids": [
-            "shoring-design-verification"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Consistency & Coverage",
-      "title": "21 of 21 Open-21 tasks scored (18 comparable A -> A+B pairs)",
-      "summary": "Pinned dataset b3857a3fea39 & image sha256:39f06db15671 completed in 290.0 min (peak 7 in-flight LLM calls). Overall comparable mean: 38.97% (A) -> 40.95% (A+B) (+1.98 pp); Standalone: 37.82%; Live MCP: 49.08%. 8 blind holdouts remained sealed & untouched."
-    },
-    {
-      "kind": "Zero-Compaction & Repair Lock",
-      "title": "Zero-Compaction Law HELD (0 compactions)",
-      "summary": "Total compactions across all 21 tasks: 0. Repair dispositions: {\"noop_reuses_a\": 12, \"repaired_gain\": 3, \"repaired_neutral\": 2, \"repaired_unmeasured_a\": 3, \"rollback_reuses_a\": 1}."
-    },
-    {
-      "kind": "Telemetry health",
-      "title": "Gateway & Rate-Limit Health: 424 upstream 429s; 0 unmeasured holds",
-      "summary": "Across harness and judge gateway receipts: upstream_2xx=1409, upstream_429=424, recovered_429=229, unmeasured_hold=0. Gateway records reporting each counter: upstream_2xx=33, upstream_429=33, recovered_429=33. 0 of 21 tasks lack worker receipts; missing counters are unobserved, not evidence of healthy traffic. Recovered 429s are retry telemetry, not repaired benchmark checks; holds are never scored as zero.",
-      "taskLists": [
-        {
-          "label": "Rate limited",
-          "ids": [
-            "data-center-site-model",
-            "data-hall-device-takeoff",
-            "data-hall-mep-routing",
-            "data-hall-mep-routing-offset",
-            "engineers-estimate-check",
-            "eor-review-corrections",
-            "fire-test-validation-memo",
-            "footing-settlement-verification",
-            "foundation-strategy",
-            "frame-extension-method",
-            "heat-rejection-life-cycle-cost",
-            "landscape-sheet-revision",
-            "les-mesh-resolution",
-            "mv-conveyance-study",
-            "permission-to-operate-memo",
-            "pre-application-capacity-response",
-            "roof-deck-design",
-            "shoring-design-verification",
-            "solar-supplemental-review",
-            "solar-witness-test-package",
-            "wind-diaphragm-shear"
-          ]
+          "tag": "Root Cause",
+          "title": "Queue starvation needs its own recovery policy",
+          "summary": "Four tasks showed timeout or queue-starvation signals. Bound queue waits independently of execution and use fair admission with bounded retry."
         },
         {
-          "label": "Recovered rate limits",
-          "ids": [
-            "data-center-site-model",
-            "data-hall-device-takeoff",
-            "data-hall-mep-routing",
-            "data-hall-mep-routing-offset",
-            "engineers-estimate-check",
-            "eor-review-corrections",
-            "fire-test-validation-memo",
-            "footing-settlement-verification",
-            "foundation-strategy",
-            "frame-extension-method",
-            "heat-rejection-life-cycle-cost",
-            "landscape-sheet-revision",
-            "les-mesh-resolution",
-            "mv-conveyance-study",
-            "permission-to-operate-memo",
-            "pre-application-capacity-response",
-            "roof-deck-design",
-            "shoring-design-verification",
-            "solar-supplemental-review",
-            "solar-witness-test-package",
-            "wind-diaphragm-shear"
-          ]
+          "tag": "Architecture",
+          "title": "Hard constraints need executable evidence",
+          "summary": "Five tasks showed Stage-4 hard-constraint gaps; one exposed an incomplete mechanical audit. Bind public requirements to nonvacuous checks and source evidence."
+        },
+        {
+          "tag": "Architecture",
+          "title": "Regression locks must preserve real engineering work",
+          "summary": "Seventeen tasks showed regression or no-lift signals. Preserve unrelated artifacts and require digest-bound evidence before rollback; a no-op is not a repair gain."
+        },
+        {
+          "tag": "Architecture",
+          "title": "Keep proposed fixes separate from proven improvements",
+          "summary": "The report marks promotion gates as pending and leaves unresolved mechanisms explicit. Carry forward only task-agnostic invariants; repeated open-task adaptation is not generalization evidence."
         }
       ]
     },
-    {
-      "kind": "Check cluster",
-      "title": "Stage 4 ranked failure ID histogram: 0 distinct IDs",
-      "summary": "21 of 21 open tasks reported stage4_failed_check_ids. Top 0 IDs by distinct affected tasks (duplicates within a task counted once). No publishable failure IDs reported. Withheld 0 unsafe or oversized task/ID entries. Stage 3/5 repair outcomes are task-level associations, not proof that an individual check was fixed.",
-      "taskLists": []
-    },
-    {
-      "kind": "Check cluster",
-      "title": "Stage 2 ranked failure ID histogram: 0 distinct IDs",
-      "summary": "21 of 21 open tasks reported stage2_finding_ids. Top 0 IDs by distinct affected tasks (duplicates within a task counted once). No publishable failure IDs reported. Withheld 0 unsafe or oversized task/ID entries. Stage 3/5 repair outcomes are task-level associations, not proof that an individual check was fixed.",
-      "taskLists": []
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "data-center-site-model: 1.0 -> 1.0 (noop_reuses_a)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=0; Stage 4 failed=None; rollback=False. A -> A+B: 1.0 -> 1.0. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
+    "open21-f22-bench2": {
+      "run_id": "open21-f22-bench2",
+      "recipe": "Benchmark 2 — F2.2 (Pure 3-Phase FreeHand · 353 MCP Tools · 0%-FP Bucket-1)",
+      "takeaways": [
         {
-          "label": "Trajectory evidence",
-          "ids": [
-            "data-center-site-model"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "data-hall-device-takeoff: 0.0 -> 0.0 (noop_reuses_a)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=1; Stage 4 failed=None; rollback=False. A -> A+B: 0.0 -> 0.0. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
+          "tag": "Win",
+          "title": "Removing Stage-0/4 DSL interference unlocked MCP gains",
+          "summary": "MCP improved about +5.45 pp over F2.1; solar-witness gained +61.2 pp. Preserve the simpler architecture, while treating this single-sweep comparison as evidence rather than causal proof."
+        },
         {
-          "label": "Trajectory evidence",
-          "ids": [
-            "data-hall-device-takeoff"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "data-hall-mep-routing: 0.0 -> 0.0 (repaired_neutral)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=1; Stage 4 failed=None; rollback=False. A -> A+B: 0.0 -> 0.0. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
+          "tag": "Fix Shipped",
+          "title": "F2.3 removes meters that prompted premature stops",
+          "summary": "The visible 160k harness meter induced three premature Stage-1 stops. F2.3 keeps resource management silent so the solver continues engineering instead of volunteering a handoff."
+        },
         {
-          "label": "Trajectory evidence",
-          "ids": [
-            "data-hall-mep-routing"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "data-hall-mep-routing-offset: 0.0 -> 0.0 (noop_reuses_a)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=0; Stage 4 failed=None; rollback=False. A -> A+B: 0.0 -> 0.0. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
+          "tag": "Fix Shipped",
+          "title": "F2.3 retries transient errors and reports holds honestly",
+          "summary": "Unretried HTTP 500/408 errors wiped three multi-hour solves. F2.3 adds lossless retries and keeps infrastructure holds unmeasured, rather than disguising them as engineering zeros."
+        },
         {
-          "label": "Trajectory evidence",
-          "ids": [
-            "data-hall-mep-routing-offset"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "engineers-estimate-check: 0.565217 -> 0.565217 (noop_reuses_a)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=0; Stage 4 failed=None; rollback=False. A -> A+B: 0.565217 -> 0.565217. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
+          "tag": "Fix Shipped",
+          "title": "F2.3 protects valid formulas from false rollback",
+          "summary": "Uncached SUMIFS formula value tags triggered a false Stage-5 rollback to a placeholder. F2.3 normalizes formula caches and limits rollback to objective corruption."
+        },
         {
-          "label": "Trajectory evidence",
-          "ids": [
-            "engineers-estimate-check"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "eor-review-corrections: 0.288627 -> 0.289412 (repaired_gain)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=0; Stage 4 failed=None; rollback=False. A -> A+B: 0.288627 -> 0.289412. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
-        {
-          "label": "Trajectory evidence",
-          "ids": [
-            "eor-review-corrections"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "fire-test-validation-memo: 0.75 -> 0.798077 (repaired_gain)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=0; Stage 4 failed=None; rollback=False. A -> A+B: 0.75 -> 0.798077. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
-        {
-          "label": "Trajectory evidence",
-          "ids": [
-            "fire-test-validation-memo"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "footing-settlement-verification: None -> 0.387097 (repaired_unmeasured_a)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=0; Stage 4 failed=None; rollback=False. A -> A+B: None -> 0.387097. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
-        {
-          "label": "Trajectory evidence",
-          "ids": [
-            "footing-settlement-verification"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "foundation-strategy: 0.774229 -> 0.774229 (noop_reuses_a)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=0; Stage 4 failed=None; rollback=False. A -> A+B: 0.774229 -> 0.774229. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
-        {
-          "label": "Trajectory evidence",
-          "ids": [
-            "foundation-strategy"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "frame-extension-method: 0.3811 -> 0.3811 (noop_reuses_a)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=0; Stage 4 failed=None; rollback=False. A -> A+B: 0.3811 -> 0.3811. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
-        {
-          "label": "Trajectory evidence",
-          "ids": [
-            "frame-extension-method"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "heat-rejection-life-cycle-cost: 0.0 -> 0.307143 (repaired_gain)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=1; Stage 4 failed=None; rollback=False. A -> A+B: 0.0 -> 0.307143. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
-        {
-          "label": "Trajectory evidence",
-          "ids": [
-            "heat-rejection-life-cycle-cost"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "landscape-sheet-revision: 0.922078 -> 0.922078 (noop_reuses_a)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=0; Stage 4 failed=None; rollback=False. A -> A+B: 0.922078 -> 0.922078. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
-        {
-          "label": "Trajectory evidence",
-          "ids": [
-            "landscape-sheet-revision"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "les-mesh-resolution: None -> 0.536585 (repaired_unmeasured_a)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=0; Stage 4 failed=None; rollback=False. A -> A+B: None -> 0.536585. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
-        {
-          "label": "Trajectory evidence",
-          "ids": [
-            "les-mesh-resolution"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "mv-conveyance-study: 0.0 -> 0.0 (rollback_reuses_a)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=0; Stage 4 failed=None; rollback=True. A -> A+B: 0.0 -> 0.0. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
-        {
-          "label": "Trajectory evidence",
-          "ids": [
-            "mv-conveyance-study"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "permission-to-operate-memo: None -> 0.522727 (repaired_unmeasured_a)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=0; Stage 4 failed=None; rollback=False. A -> A+B: None -> 0.522727. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
-        {
-          "label": "Trajectory evidence",
-          "ids": [
-            "permission-to-operate-memo"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "pre-application-capacity-response: 0.25641 -> 0.25641 (noop_reuses_a)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=0; Stage 4 failed=None; rollback=False. A -> A+B: 0.25641 -> 0.25641. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
-        {
-          "label": "Trajectory evidence",
-          "ids": [
-            "pre-application-capacity-response"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "roof-deck-design: 0.214286 -> 0.214286 (repaired_neutral)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=0; Stage 4 failed=None; rollback=False. A -> A+B: 0.214286 -> 0.214286. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
-        {
-          "label": "Trajectory evidence",
-          "ids": [
-            "roof-deck-design"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "shoring-design-verification: 0.352459 -> 0.352459 (noop_reuses_a)",
-      "summary": "Application: Unverified persistence. [Harness Fix] Verify write/read-back receipts. Stage 2 findings=0; Stage 4 failed=None; rollback=False. A -> A+B: 0.352459 -> 0.352459. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
-        {
-          "label": "Trajectory evidence",
-          "ids": [
-            "shoring-design-verification"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "solar-supplemental-review: 0.324675 -> 0.324675 (noop_reuses_a)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=0; Stage 4 failed=None; rollback=False. A -> A+B: 0.324675 -> 0.324675. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
-        {
-          "label": "Trajectory evidence",
-          "ids": [
-            "solar-supplemental-review"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "solar-witness-test-package: 0.955224 -> 0.955224 (noop_reuses_a)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=0; Stage 4 failed=None; rollback=False. A -> A+B: 0.955224 -> 0.955224. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
-        {
-          "label": "Trajectory evidence",
-          "ids": [
-            "solar-witness-test-package"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Per-task debrief",
-      "title": "wind-diaphragm-shear: 0.230159 -> 0.230159 (noop_reuses_a)",
-      "summary": "Unproven: Causality unobserved. [Model Limit — Do Nothing] Skip speculative tuning. Stage 2 findings=0; Stage 4 failed=None; rollback=False. A -> A+B: 0.230159 -> 0.230159. Task-level association only; exact deductions and engineering causality are unobserved.",
-      "taskLists": [
-        {
-          "label": "Trajectory evidence",
-          "ids": [
-            "wind-diaphragm-shear"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Repair Gains",
-      "title": "3 task(s) improved from Stage 2-5 deterministic repair",
-      "summary": "heat-rejection-life-cycle-cost (0.00% -> 30.71%, +30.71 pp), fire-test-validation-memo (75.00% -> 79.81%, +4.81 pp), eor-review-corrections (28.86% -> 28.94%, +0.08 pp)"
-    },
-    {
-      "kind": "Binary Gate Cliffs",
-      "title": "4 measured zero-score task(s) (G = 0 cliff)",
-      "summary": "Measured 0.00% tasks: data-hall-mep-routing, data-hall-mep-routing-offset, mv-conveyance-study, data-hall-device-takeoff."
-    }
-  ],
-  "interviews": [
-    {
-      "kind": "Coverage",
-      "title": "21 of 21 score-blind interviews captured prior to grading",
-      "summary": "Captured from immutable Stage 1/5 bundles before score attachment; themes below group tasks by self-reported friction and verification signals."
-    },
-    {
-      "kind": "Interview takeaway",
-      "title": "13 of 21 reported: Source, addendum, or email (.eml) conflicts",
-      "summary": "Tasks surfacing this signal: data-hall-device-takeoff, engineers-estimate-check, fire-test-validation-memo, frame-extension-method, heat-rejection-life-cycle-cost, landscape-sheet-revision, les-mesh-resolution, mv-conveyance-study, permission-to-operate-memo, pre-application-capacity-response, roof-deck-design, solar-supplemental-review, solar-witness-test-package.",
-      "theme": "13 of 21 reported: Source, addendum, or email (.eml) conflicts",
-      "confidence": "5% (1), 12% (4), 35% (1), 20% (1), 33% (1), 42% (1), 1% (1), 34% (1), 40% (1), 55% (1)",
-      "suspectedWeakPoints": [
-        "No prior answer was recorded, so a complete submission.zip may not exist or may be incomplete",
-        "Exact quantities have zero tolerance, and any symbol miscount fails",
-        "Price-band selection on required quantity versus carton/spare purchase rounding",
-        "Condition split for edge devices near DAMP boundaries or rated walls"
-      ],
-      "taskLists": [
-        {
-          "label": "Source, addendum, or email (.eml) conflicts",
-          "ids": [
-            "data-hall-device-takeoff",
-            "engineers-estimate-check",
-            "fire-test-validation-memo",
-            "frame-extension-method",
-            "heat-rejection-life-cycle-cost",
-            "landscape-sheet-revision",
-            "les-mesh-resolution",
-            "mv-conveyance-study",
-            "permission-to-operate-memo",
-            "pre-application-capacity-response",
-            "roof-deck-design",
-            "solar-supplemental-review",
-            "solar-witness-test-package"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Interview takeaway",
-      "title": "2 of 21 reported: PDF scan, rotated table, or vector extraction friction",
-      "summary": "Tasks surfacing this signal: heat-rejection-life-cycle-cost, mv-conveyance-study.",
-      "theme": "2 of 21 reported: PDF scan, rotated table, or vector extraction friction",
-      "confidence": "12% (1), 1% (1)",
-      "suspectedWeakPoints": [
-        "ANNEX net savings are about 3 % below my own model's optimum, and likely more than 1 % short of the grader's optimum.",
-        "CUP and LAB settings may also fall short of the true optimum because of small modelling differences, notably in UPV factors, pricing and chiller curves.",
-        "Margins are thin: the CUP structural margin is 0.025 and the ANNEX allocation margin is 0.033, so either could fail under the grader's model.",
-        "The constraint register was not updated after the redesign, so it may miss hard requirements such as RFI-031 or the motor efficiency standard."
-      ],
-      "taskLists": [
-        {
-          "label": "PDF scan, rotated table, or vector extraction friction",
-          "ids": [
-            "heat-rejection-life-cycle-cost",
-            "mv-conveyance-study"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Interview takeaway",
-      "title": "8 of 21 reported: Native 3D IFC / DXF geometry, transform, or clash checks",
-      "summary": "Tasks surfacing this signal: data-center-site-model, engineers-estimate-check, fire-test-validation-memo, footing-settlement-verification, mv-conveyance-study, permission-to-operate-memo, pre-application-capacity-response, solar-supplemental-review.",
-      "theme": "8 of 21 reported: Native 3D IFC / DXF geometry, transform, or clash checks",
-      "confidence": "42% (1), 12% (2), 35% (1), 45% (1), 1% (1), 34% (1), 40% (1)",
-      "suspectedWeakPoints": [
-        "Tight margins: generator separation is 29 m against 28 m, the closest setback is 18.5 m against 18 m, and the closest wetland buffer is 9.4 m against 8 m.",
-        "Berm line-of-sight blocking depends on the grader's own 3D intersection method.",
-        "The requirement for MV cable ends to be within 5 m of the structures they serve, and the phase-independence rule for crossings, may be interpreted differently by the grader.",
-        "The Phase 1 standalone check depends on the road and MV graph tagging being read correctly."
-      ],
-      "taskLists": [
-        {
-          "label": "Native 3D IFC / DXF geometry, transform, or clash checks",
-          "ids": [
-            "data-center-site-model",
-            "engineers-estimate-check",
-            "fire-test-validation-memo",
-            "footing-settlement-verification",
-            "mv-conveyance-study",
-            "permission-to-operate-memo",
-            "pre-application-capacity-response",
-            "solar-supplemental-review"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Interview takeaway",
-      "title": "10 of 21 reported: Workbook formula cache (.xlsx) or Word layout (.docx) checks",
-      "summary": "Tasks surfacing this signal: engineers-estimate-check, fire-test-validation-memo, footing-settlement-verification, heat-rejection-life-cycle-cost, landscape-sheet-revision, les-mesh-resolution, mv-conveyance-study, permission-to-operate-memo, roof-deck-design, solar-witness-test-package.",
-      "theme": "10 of 21 reported: Workbook formula cache (.xlsx) or Word layout (.docx) checks",
-      "confidence": "12% (3), 35% (1), 45% (1), 33% (1), 42% (1), 1% (1), 34% (1), 55% (1)",
-      "suspectedWeakPoints": [
-        "My summary contradicts itself: it says I found nothing to correct, made no edits, and that the memo tells Garrett to hold $5,357,000, yet it reports a revised $5,387,000, so the memo's content may be wrong.",
-        "The 100 LF quantity for the 30-in outfall pipe may be inferred rather than dimensioned on the plans, which would conflict with the rule that the carried quantity stands where the plans give no dimension.",
-        "Rounding the bond up to the next $1,000 and including the $500,000 Section 9 allowances in the bond base may not follow the estimate's own convention.",
-        "The excavation conversion and the manhole count of 10 depend on my reading of the sheets; a miscount changes both the Section 2 subtotal and the bond figure."
-      ],
-      "taskLists": [
-        {
-          "label": "Workbook formula cache (.xlsx) or Word layout (.docx) checks",
-          "ids": [
-            "engineers-estimate-check",
-            "fire-test-validation-memo",
-            "footing-settlement-verification",
-            "heat-rejection-life-cycle-cost",
-            "landscape-sheet-revision",
-            "les-mesh-resolution",
-            "mv-conveyance-study",
-            "permission-to-operate-memo",
-            "roof-deck-design",
-            "solar-witness-test-package"
-          ]
-        }
-      ]
-    },
-    {
-      "kind": "Interview takeaway",
-      "title": "9 of 21 reported: Live MCP application state or formal engineering holds",
-      "summary": "Tasks surfacing this signal: engineers-estimate-check, footing-settlement-verification, frame-extension-method, mv-conveyance-study, permission-to-operate-memo, pre-application-capacity-response, roof-deck-design, solar-supplemental-review, solar-witness-test-package.",
-      "theme": "9 of 21 reported: Live MCP application state or formal engineering holds",
-      "confidence": "12% (3), 45% (1), 20% (1), 1% (1), 34% (1), 40% (1), 55% (1)",
-      "suspectedWeakPoints": [
-        "My summary contradicts itself: it says I found nothing to correct, made no edits, and that the memo tells Garrett to hold $5,357,000, yet it reports a revised $5,387,000, so the memo's content may be wrong.",
-        "The 100 LF quantity for the 30-in outfall pipe may be inferred rather than dimensioned on the plans, which would conflict with the rule that the carried quantity stands where the plans give no dimension.",
-        "Rounding the bond up to the next $1,000 and including the $500,000 Section 9 allowances in the bond base may not follow the estimate's own convention.",
-        "The excavation conversion and the manhole count of 10 depend on my reading of the sheets; a miscount changes both the Section 2 subtotal and the bond figure."
-      ],
-      "taskLists": [
-        {
-          "label": "Live MCP application state or formal engineering holds",
-          "ids": [
-            "engineers-estimate-check",
-            "footing-settlement-verification",
-            "frame-extension-method",
-            "mv-conveyance-study",
-            "permission-to-operate-memo",
-            "pre-application-capacity-response",
-            "roof-deck-design",
-            "solar-supplemental-review",
-            "solar-witness-test-package"
-          ]
+          "tag": "Fix Shipped",
+          "title": "F2.3 fixes cache placement behind 424 rate-limit stalls",
+          "summary": "A 98.1% prompt-cache miss rate amplified 424 pool-level HTTP 429 stalls. F2.3 rolls cache markers across system, tools and recent messages; sweep results must still verify the benefit."
         }
       ]
     }
-  ]
+  }
 }

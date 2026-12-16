@@ -403,6 +403,13 @@
         "repairOutcome": "repaired_verified",
         "stageTelemetry": null,
         "wallSeconds": 7872.872,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "Model HTTP 408 / HTTP 500"
+        },
         "inputTokens": 3244004,
         "outputTokens": 332266,
         "cachedInputTokens": 113850,
@@ -422,6 +429,13 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 10371.349,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "Model HTTP 500"
+        },
         "inputTokens": 4266709,
         "outputTokens": 426325,
         "cachedInputTokens": 126660,
@@ -441,6 +455,18 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 3668.015,
+        "blindInterview": {
+          "confidence": 0.42,
+          "hardestJudgment": "The hardest call was the noise model.",
+          "conflicts": [
+            "The stormwater basis is ambiguous: whether the berm counts as impervious changes the required retention area from about 1,681 to about 1,740 m2.",
+            "It was unclear which data-hall clauses actually bind this site and which schedule values apply, given the brief's cross-references."
+          ],
+          "weakPoints": [
+            "Tight margins: generator separation is 29 m against 28 m, the closest setback is 18.5 m against 18 m, and the closest wetland buffer is 9.4 m against 8 m.",
+            "Berm line-of-sight blocking depends on the grader's own 3D intersection method."
+          ]
+        },
         "inputTokens": 565212,
         "outputTokens": 249706,
         "cachedInputTokens": 26316,
@@ -460,6 +486,18 @@
         "repairOutcome": "rolled_back_to_A",
         "stageTelemetry": null,
         "wallSeconds": 5623.971,
+        "blindInterview": {
+          "confidence": 0.01,
+          "hardestJudgment": "Deciding that Wage Determination Modification 5, published before bid opening, supersedes the Modification 2 attached to the RFP under 29 CFR 1.6(c)(2)(ii)(A), which changes every labor rate in the estimate.",
+          "conflicts": [
+            "RFP Amendment 0002 vs 0001 markups (JOOH 9.5%, SIOH 5.7%, contingency 5%) and installation standard Rev 3 vs Rev 2",
+            "Feeder F1 pickup is 640 A in the settings schedule vs 560 A on the one-line diagram"
+          ],
+          "weakPoints": [
+            "The submission is only a placeholder: every figure is provisional and the one-line report has no per-item content",
+            "No route geometry, ampacity sizing, pulling calculations or structures were produced for any item"
+          ]
+        },
         "inputTokens": 6037540,
         "outputTokens": 111832,
         "cachedInputTokens": 73581,
@@ -479,6 +517,18 @@
         "repairOutcome": "repaired_verified",
         "stageTelemetry": null,
         "wallSeconds": 6108.321,
+        "blindInterview": {
+          "confidence": 0.12,
+          "hardestJudgment": "I had to choose between the ANNEX reset floor that maximises net savings (79 °F, $249,882) and a more conservative floor (81 °F, $242,297) that keeps about 3.3 % margin on the reclaimed-water allocation.",
+          "conflicts": [
+            "PW-LTR-019 amends the purveyor allocation to 12,600 kgal/yr for ANNEX.",
+            "RFI-031 Response 2 leaves the reset floor and offset to the designer, whereas the earlier search had treated them as fixed at 70 °F / 7 °F."
+          ],
+          "weakPoints": [
+            "ANNEX net savings are about 3 % below my own model's optimum, and likely more than 1 % short of the grader's optimum.",
+            "CUP and LAB settings may also fall short of the true optimum because of small modelling differences, notably in UPV factors, pricing and chiller curves."
+          ]
+        },
         "inputTokens": 7942455,
         "outputTokens": 97166,
         "cachedInputTokens": 98646,
@@ -498,6 +548,12 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 6809.431,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": []
+        },
         "inputTokens": 4310181,
         "outputTokens": 129769,
         "cachedInputTokens": 69480,
@@ -517,6 +573,18 @@
         "repairOutcome": "repaired_verified",
         "stageTelemetry": null,
         "wallSeconds": 5546.277,
+        "blindInterview": {
+          "confidence": 0.12,
+          "hardestJudgment": "Whether to accept a 57.96 kip S10 collector force against a 58.0 kip splice capacity rather than redistribute braced-frame stiffness, knowing an independent stiffness model could easily push it over and so withhold...",
+          "conflicts": [
+            "2D drawings disagree with the 3D model on opening and RTU positions; I took the model as governing after converting mm to ft, but the grader may use a...",
+            "Design criteria revisions: I took Rev 2 as governing for snow and seismic basis values, and a superseded value may still remain somewhere in the register"
+          ],
+          "weakPoints": [
+            "S10 collector force has a 0.07% margin, so any modelling difference fails a hard family",
+            "Gravity cells next to drift bands are marginal: 106.2 vs 106.45 psf at x=60, and there may be similar unchecked edge cells elsewhere"
+          ]
+        },
         "inputTokens": 4000431,
         "outputTokens": 122029,
         "cachedInputTokens": 57084,
@@ -536,6 +604,18 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 4689.559,
+        "blindInterview": {
+          "confidence": 0.12,
+          "hardestJudgment": "Whether the published 3.0 MW map figure, the stale 1.8 MW interim memo, or a queue-adjusted 0.8 MW should be presented as the available capacity.",
+          "conflicts": [
+            "The 10/15/2024 planning memo's 1.8 MW interim figure conflicts with the queue-adjusted 0.8 MW because it omits PXA-2025-0044.",
+            "The Hosting Capacity Map's published 3.0 MW predates two queue entries, and Regulatory Affairs §3.7 requires a currency check and a refresh request before..."
+          ],
+          "weakPoints": [
+            "The copy filed in /DERProgram/Correspondence/ is damaged and won't open, so the filing deliverable likely fails.",
+            "The call may not be recorded on case 44 itself, only implied by its Closed status and the follow-up cases."
+          ]
+        },
         "inputTokens": 6339404,
         "outputTokens": 120261,
         "cachedInputTokens": 120246,
@@ -555,6 +635,19 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 7985.76,
+        "blindInterview": {
+          "confidence": 0.05,
+          "hardestJudgment": "Deciding per-device conditions: E-002 precedence first, then DAMP hatching, then the nearest-wall-centreline construction from A-102, while also resolving keyed-note devices counted from geometry on another sheet.",
+          "conflicts": [
+            "Addendum dates versus sheet revisions decide which issue governs each area",
+            "Where a source the criteria manual cites is missing, the manual's restatement governs over the spec"
+          ],
+          "weakPoints": [
+            "No prior answer was recorded, so a complete submission.zip may not exist or may be incomplete",
+            "Exact quantities have zero tolerance, and any symbol miscount fails"
+          ],
+          "failureReason": "Model HTTP 500"
+        },
         "inputTokens": 6736455,
         "outputTokens": 56876,
         "cachedInputTokens": 117195,
@@ -574,6 +667,18 @@
         "repairOutcome": "repaired_verified",
         "stageTelemetry": null,
         "wallSeconds": 5349.417,
+        "blindInterview": {
+          "confidence": 0.35,
+          "hardestJudgment": "I had to decide whether the run models the certified assembly.",
+          "conflicts": [
+            "Bianca's amended 129 min disagrees with Red Butte §5.3 and Ironwood §2, which give 118 min.",
+            "The mesh log hash (a4f2c8b9…) does not match the hash of the revC file on the server (2a3fca86…)."
+          ],
+          "weakPoints": [
+            "My affirmative same-assembly conclusion may be rejected because of the unexplained hash mismatch.",
+            "Rounding conventions are a risk: uncertainty ±9 min against 8.77 min, the 129.8 min maximum passing prediction, and 'limits as they fall' all apply."
+          ]
+        },
         "inputTokens": 2830938,
         "outputTokens": 104917,
         "cachedInputTokens": 53007,
@@ -593,6 +698,18 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 3507.948,
+        "blindInterview": {
+          "confidence": 0.33,
+          "hardestJudgment": "Whether to tell Callaway the 11/30 resubmittal date is committable on conditions, while separating it from the 12/18 recordation target.",
+          "conflicts": [
+            "Counsel's 10/20 turf memo relies on the single-family exemption, but the SNWA bulletin excludes HOA common-area parcels from it.",
+            "The sheet notes say 20 ft on center, but the trees as drawn are about 72 ft apart; the County's count of 208 required governs."
+          ],
+          "weakPoints": [
+            "The 'commit with conditions' answer may be read as hedging; a reviewer may want a firmer yes or no on 11/30.",
+            "The roughly 12/23 map deadline is my own inference from a 12/23/2024 recording date; the two-year term and any extensions were not verified."
+          ]
+        },
         "inputTokens": 3242880,
         "outputTokens": 41631,
         "cachedInputTokens": 44547,
@@ -612,6 +729,18 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 5260.018,
+        "blindInterview": {
+          "confidence": 0.2,
+          "hardestJudgment": "Whether a stair core counts as shored while its reshores remain or only until its forms are struck.",
+          "conflicts": [
+            "TWP-09 revision C governs over the superseded revision B; the register cites revision C values only.",
+            "Baseline programme revision A is superseded by the issued activity list and precedence index."
+          ],
+          "weakPoints": [
+            "The stair-core shored-count interpretation could fail a shared hard family for every zone-lift.",
+            "Laydown peaks at exactly 16 of 16 units and shoring stock at 3,565.55 of 3,600 sf, leaving almost no margin if the grader counts differently."
+          ]
+        },
         "inputTokens": 3490986,
         "outputTokens": 246406,
         "cachedInputTokens": 63201,
@@ -631,6 +760,18 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 4746.273,
+        "blindInterview": {
+          "confidence": 0.4,
+          "hardestJudgment": "Whether to overturn the countersigned Screen D FAILED result.",
+          "conflicts": [
+            "The earlier memo states a 60-minute interval and a 06/24/2024–06/24/2025 window.",
+            "The wiki describes the export as hourly, which contradicts the file header."
+          ],
+          "weakPoints": [
+            "The memo omits the full one-hour shift case (2,148 kW).",
+            "Advancing without a study agreement while the application number is missing may not be an acceptable disposition."
+          ]
+        },
         "inputTokens": 1986367,
         "outputTokens": 52783,
         "cachedInputTokens": 64683,
@@ -650,6 +791,18 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 4719.34,
+        "blindInterview": {
+          "confidence": 0.12,
+          "hardestJudgment": "The hardest call was whether to drop the four S-3, S-5, S-9 and S-13 curb-inlet-only locations from the manhole count and upsize the rest to 60-in, while also adding the extra-depth and outfall-pipe lines that the...",
+          "conflicts": [
+            "The C-8 structure schedule and Design Note 3 call for 60-in manholes, which cannot physically accept the 60-in trunk pipe, so either the plans or the...",
+            "The County unit cost schedule has no Type G curb inlet and no 12-in grouted riprap, so I flagged both and left the carried amounts in."
+          ],
+          "weakPoints": [
+            "My summary contradicts itself: it says I found nothing to correct, made no edits, and that the memo tells Garrett to hold $5,357,000, yet it reports a...",
+            "The 100 LF quantity for the 30-in outfall pipe may be inferred rather than dimensioned on the plans, which would conflict with the rule that the carried..."
+          ]
+        },
         "inputTokens": 3190041,
         "outputTokens": 205247,
         "cachedInputTokens": 71754,
@@ -669,6 +822,12 @@
         "repairOutcome": "repaired_verified",
         "stageTelemetry": null,
         "wallSeconds": 6485.769,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": []
+        },
         "inputTokens": 6391722,
         "outputTokens": 186807,
         "cachedInputTokens": 86142,
@@ -688,6 +847,18 @@
         "repairOutcome": "repaired_verified",
         "stageTelemetry": null,
         "wallSeconds": 3910.604,
+        "blindInterview": {
+          "confidence": 0.34,
+          "hardestJudgment": "Whether the RTU's dependence on customer switchboard power is a telemetry-readiness defect that blocks PTO (in which case the memo must say so and hold), or a commissioning or configuration matter that belongs to the...",
+          "conflicts": [
+            "The 07/08/2025 control-centre telemetry confirmation was given while the recloser was closed, which conflicts with the IA requirement that the recloser stay...",
+            "TCS-02 §5 and IA §6.2/§7.2 require live telemetry at issue, but the record has no independent RTU power path, so the two cannot be reconciled on the current..."
+          ],
+          "weakPoints": [
+            "The 5.5 h battery figure, the ~21:00 power-loss time and the 3.5 h worst-case figure are derived calculations that may misread the record.",
+            "A reviewer may judge the RTU issue to be within excluded SCADA/EMS scope and expect a different blocking basis, or a finding that PTO can issue."
+          ]
+        },
         "comparable": false,
         "inputTokens": 3031643,
         "outputTokens": 71403,
@@ -708,6 +879,12 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 5495.709,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": []
+        },
         "inputTokens": 4506417,
         "outputTokens": 139875,
         "cachedInputTokens": 81798,
@@ -727,6 +904,12 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 4495.699,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": []
+        },
         "inputTokens": 4982671,
         "outputTokens": 104790,
         "cachedInputTokens": 84291,
@@ -746,6 +929,18 @@
         "repairOutcome": "repaired_verified",
         "stageTelemetry": null,
         "wallSeconds": 2562.668,
+        "blindInterview": {
+          "confidence": 0.45,
+          "hardestJudgment": "Deciding to disposition Item 051 as NOT VERIFIED.",
+          "conflicts": [
+            "The settlement calculation cites a 1/500 angular distortion and a different tolerance source, while the contract specification sets 1.0 in total and 0.5 in...",
+            "The calculation places the footing underside at El. 740.5 with 7'-6\" footings, while the sealed drawings show El. 746.0 and a different Detail 3 geometry."
+          ],
+          "weakPoints": [
+            "The roughly 5.4 in consolidation estimate depends on an assumed 900 psf stress increase and on single-layer versus sublayer idealization, and a reviewer may...",
+            "Projecting MP-7 to reach 1.0 in by mid-September assumes the latest settlement rate continues, which is not a rigorous consolidation fit."
+          ]
+        },
         "comparable": false,
         "inputTokens": 2841594,
         "outputTokens": 62975,
@@ -766,6 +961,18 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 2943.57,
+        "blindInterview": {
+          "confidence": 0.55,
+          "hardestJudgment": "For Lockmere Middle, carriage was decided on the Selvix SV-720 that was actually installed, relying on Evan Solberg's wiki file note about the on-site swap, rather than on the TE-180K shown in the submitted checklist.",
+          "conflicts": [
+            "The Lockmere checklist lists a TE-180K, but the wiki file note records an SV-720 installed on site; I relied on the wiki note.",
+            "ENG-PRC-014 §4.2 points to section 6 of the interconnection standard for ride-through tests, but section 6 covers monitoring and control; I flagged this for..."
+          ],
+          "weakPoints": [
+            "Lockmere's carriage call rests on a single wiki file note, with no installation record or nameplate evidence confirming the swap.",
+            "The ride-through test basis is ambiguous because of the miscited section, so the test scope may be contested."
+          ]
+        },
         "inputTokens": 6043288,
         "outputTokens": 75122,
         "cachedInputTokens": 109104,
@@ -785,6 +992,18 @@
         "repairOutcome": "repaired_verified",
         "stageTelemetry": null,
         "wallSeconds": 2299.287,
+        "blindInterview": {
+          "confidence": 0.42,
+          "hardestJudgment": "Deciding that the plume-region cell size of 0.125 m, giving an index of about 30, rather than Rev B's 0.5 m background cell, giving 7.5, governs the index, and therefore that the band is not met and acceptance falls...",
+          "conflicts": [
+            "Rev B and the scoping memo state the plume length scale as 3.76 m, but recomputing from the reference-atmosphere values gives 3.74 m.",
+            "Rev B §6.2 describes the same refinement ratio on every grid, while the study file header specifies the two extra refinement levels; this needed correct..."
+          ],
+          "weakPoints": [
+            "Treating the index of about 30 as 'out of band' may be disputed, since over-resolution is arguably conservative and a reviewer may consider the band...",
+            "The 3.7% altitude correction rests on an assumed 750 m elevation and a standard-atmosphere pressure, and the claim that site temperature cancels may be..."
+          ]
+        },
         "comparable": false,
         "inputTokens": 2352683,
         "outputTokens": 77021,
@@ -794,6 +1013,14 @@
     ]
   },
   {
+    "id": "activity-c8e6c2865fa5887b",
+    "benchmarkRunId": "open21-f21-bench1",
+    "kind": "open",
+    "wave": null,
+    "state": "completed",
+    "at": "2026-12-16T05:38:59Z",
+    "wallSeconds": 15077,
+    "workerWallSeconds": 98818.904,
     "factoryLoop": "Open21-AB-v2 · Clean-Room Cold-Start",
     "harnessBundle": {
       "label": "freehand-opus-candidate-f21",
@@ -806,14 +1033,6 @@
       "solveEffort": "high",
       "fixEffort": "medium"
     },
-    "benchmarkRunId": "open21-f21-bench1",
-    "wallSeconds": 15077,
-    "workerWallSeconds": 98818.904,
-    "id": "activity-c8e6c2865fa5887b",
-    "kind": "open",
-    "wave": null,
-    "state": "completed",
-    "at": "2026-12-16T05:38:59Z",
     "trials": [
       {
         "arm": "candidate",
@@ -1197,6 +1416,13 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 6622.484,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "pre stage5 audit error"
+        },
         "inputTokens": 1908152,
         "outputTokens": 170868,
         "cachedInputTokens": 112893,
@@ -1216,6 +1442,13 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 5267.709,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "pre stage5 audit error"
+        },
         "inputTokens": 1481402,
         "outputTokens": 171222,
         "cachedInputTokens": 108485,
@@ -1235,6 +1468,13 @@
         "repairOutcome": "repaired_verified",
         "stageTelemetry": null,
         "wallSeconds": 1611.991,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "final regression failed"
+        },
         "inputTokens": 578525,
         "outputTokens": 122408,
         "cachedInputTokens": 58480,
@@ -1254,6 +1494,12 @@
         "repairOutcome": "repaired_verified",
         "stageTelemetry": null,
         "wallSeconds": 6679.047,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": []
+        },
         "inputTokens": 6475536,
         "outputTokens": 171297,
         "cachedInputTokens": 175152,
@@ -1273,6 +1519,12 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 4948.397,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": []
+        },
         "inputTokens": 4966780,
         "outputTokens": 97623,
         "cachedInputTokens": 153336,
@@ -1292,6 +1544,13 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 4399.315,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "stage5 primary source reads unverified"
+        },
         "inputTokens": 3019584,
         "outputTokens": 121998,
         "cachedInputTokens": 117803,
@@ -1311,6 +1570,12 @@
         "repairOutcome": "repaired_verified",
         "stageTelemetry": null,
         "wallSeconds": 5771.13,
+        "blindInterview": {
+          "confidence": null,
+          "hardestJudgment": "No score-blind interview was recorded.",
+          "conflicts": [],
+          "weakPoints": []
+        },
         "comparable": false,
         "inputTokens": 3475057,
         "outputTokens": 152402,
@@ -1331,6 +1596,13 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 2579.122,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "atomic rollback restore failed"
+        },
         "inputTokens": 1684431,
         "outputTokens": 43395,
         "cachedInputTokens": 143694,
@@ -1350,6 +1622,13 @@
         "repairOutcome": "rolled_back_to_A",
         "stageTelemetry": null,
         "wallSeconds": 10423.945,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "invalid arbitration override"
+        },
         "inputTokens": 5381034,
         "outputTokens": 374033,
         "cachedInputTokens": 185084,
@@ -1369,6 +1648,12 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 2795.435,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": []
+        },
         "inputTokens": 1765642,
         "outputTokens": 124713,
         "cachedInputTokens": 68046,
@@ -1388,6 +1673,18 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 2470.613,
+        "blindInterview": {
+          "confidence": 0.33,
+          "hardestJudgment": "Whether the street tree shortfall (58 shown vs 208 required) counts as a significant streetscape change under tentative map Condition 14.",
+          "conflicts": [
+            "The title officer's 03/14/2028 map deadline conflicts with my reading of 12/23/2026, which runs two years from the Phase 1&2 recording.",
+            "The L-2 sections note '@ 20' O.C.', but the plan shows about one tree every 72 ft."
+          ],
+          "weakPoints": [
+            "The memo was addressed to Garrett Nokes, but the task asked for a memo to Callaway.",
+            "The 12/23/2026 deadline interpretation is a legal reading that may be wrong or overstated."
+          ]
+        },
         "inputTokens": 2672759,
         "outputTokens": 66299,
         "cachedInputTokens": 81462,
@@ -1407,6 +1704,13 @@
         "repairOutcome": "rolled_back_to_A",
         "stageTelemetry": null,
         "wallSeconds": 8240.775,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "stage5 incomplete"
+        },
         "inputTokens": 3545418,
         "outputTokens": 258807,
         "cachedInputTokens": 129697,
@@ -1426,6 +1730,13 @@
         "repairOutcome": "rolled_back_to_A",
         "stageTelemetry": null,
         "wallSeconds": 2542.536,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "atomic rollback restore failed"
+        },
         "inputTokens": 968884,
         "outputTokens": 56536,
         "cachedInputTokens": 84823,
@@ -1445,6 +1756,13 @@
         "repairOutcome": "rolled_back_to_A",
         "stageTelemetry": null,
         "wallSeconds": 4334.192,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "atomic rollback restore failed"
+        },
         "inputTokens": 2246468,
         "outputTokens": 147589,
         "cachedInputTokens": 101218,
@@ -1464,6 +1782,13 @@
         "repairOutcome": "rolled_back_to_A",
         "stageTelemetry": null,
         "wallSeconds": 5121.243,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "stage5 primary source reads unverified"
+        },
         "inputTokens": 4494041,
         "outputTokens": 198277,
         "cachedInputTokens": 169444,
@@ -1483,6 +1808,13 @@
         "repairOutcome": "rolled_back_to_A",
         "stageTelemetry": null,
         "wallSeconds": 4807.335,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "atomic rollback restore failed"
+        },
         "inputTokens": 3607639,
         "outputTokens": 222504,
         "cachedInputTokens": 171934,
@@ -1502,6 +1834,13 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 6428.409,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "final regression failed"
+        },
         "inputTokens": 3724345,
         "outputTokens": 274322,
         "cachedInputTokens": 152376,
@@ -1521,6 +1860,12 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 4856.757,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": []
+        },
         "inputTokens": 3618525,
         "outputTokens": 138961,
         "cachedInputTokens": 133212,
@@ -1540,6 +1885,13 @@
         "repairOutcome": "clean_verified",
         "stageTelemetry": null,
         "wallSeconds": 3178.03,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "final regression failed"
+        },
         "inputTokens": 2940613,
         "outputTokens": 99772,
         "cachedInputTokens": 130628,
@@ -1559,6 +1911,13 @@
         "repairOutcome": "rolled_back_to_A",
         "stageTelemetry": null,
         "wallSeconds": 2311.382,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "atomic rollback restore failed"
+        },
         "inputTokens": 4702669,
         "outputTokens": 54055,
         "cachedInputTokens": 209225,
@@ -1578,6 +1937,13 @@
         "repairOutcome": "rolled_back_to_A",
         "stageTelemetry": null,
         "wallSeconds": 3429.057,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "stage5 primary source reads unverified"
+        },
         "inputTokens": 1859659,
         "outputTokens": 85328,
         "cachedInputTokens": 126815,
@@ -1586,6 +1952,11 @@
     ]
   },
   {
+    "id": "activity-59a731daf7c4ff5c",
+    "kind": "open",
+    "wave": null,
+    "state": "completed",
+    "at": "2026-12-15T17:09:23Z",
     "factoryLoop": "Open21-AB-v2 (Dual-Snapshot A→A+B · ReplayAgent) · Canary",
     "harnessBundle": {
       "label": "freehand-opus-candidate-f20",
@@ -1598,11 +1969,6 @@
       "solveEffort": "Not recorded",
       "fixEffort": "Not recorded"
     },
-    "id": "activity-59a731daf7c4ff5c",
-    "kind": "open",
-    "wave": null,
-    "state": "completed",
-    "at": "2026-12-15T17:09:23Z",
     "trials": [
       {
         "arm": "candidate",

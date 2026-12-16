@@ -320,12 +320,13 @@ class SyncBenchmarkTests(unittest.TestCase):
         synced_obs = json.loads(
             (self.fieldbook / "site" / "benchmark_observations.json").read_text(encoding="utf-8")
         )
-        takeaway = synced_obs["interviews"][1]
-        self.assertEqual(takeaway["theme"], "Workbook & formula-cache verification")
-        self.assertIn("75%", takeaway["confidence"])
-        self.assertIn("Moderate", takeaway["confidence"])
-        self.assertIn("Cached formula cells not evaluated", takeaway["suspectedWeakPoints"])
-        self.assertIn("Explicit rounding rule for schedule totals", takeaway["missingInputs"])
+        self.assertEqual(synced_obs["schema"], "PLE_BENCHMARK_TAKEAWAYS_V2")
+        takeaways = synced_obs["runs"][run_dir.name]["takeaways"]
+        self.assertEqual(len(takeaways), 4)
+        self.assertNotIn("taskLists", json.dumps(synced_obs))
+        for item in takeaways:
+            self.assertLessEqual(len(item["title"]), 90)
+            self.assertLessEqual(len(item["summary"]), 240)
 
         synced_activity = json.loads((self.fieldbook / "site" / "activity.json").read_text(encoding="utf-8"))
         self.assertTrue(prior_ids.issubset({item["id"] for item in synced_activity}))
@@ -383,12 +384,85 @@ class SyncBenchmarkTests(unittest.TestCase):
             self.assertEqual(sync_cli_main(["--clear", "--root", str(self.fieldbook)]), 0)
         self.assertFalse((self.fieldbook / "site" / "benchmark_observations.json").exists())
 
+    def test_receipt_and_worker_interviews_are_concise_blind_and_read_only(self) -> None:
+        run_dir = self._sample_run_dir()
+        private_path = "/" + "filesystem/private/draft.xlsx"
+        receipt = {"disposition": "hold", "failure_reason": "review: RuntimeError: Model HTTP 500",
+                   "blind_interview": {
+                       "confidence": 0.12,
+                       "hardest_engineering_judgment": f"Choose the governing source in {private_path}. Another sentence.",
+                       "authority_or_source_conflicts": ["Revision B supersedes the older note.", "Authority remains unclear.", "Third conflict."],
+                       "suspected_weak_points": ["Check the workbook totals. " + "Long detail " * 40, "Confirm units."],
+                   }}
+        bundle = run_dir / "tasks" / self.open_tasks[0] / "ab_bundle"
+        bundle.mkdir(parents=True)
+        (bundle / "receipt.json").write_text(json.dumps(receipt))
+        worker_dir = run_dir / "tasks" / self.open_tasks[1]
+        worker_dir.mkdir(parents=True)
+        (worker_dir / "worker_result.json").write_text(json.dumps({"blind_interview": {
+            "confidence": 0.75, "hardest_engineering_judgment": "Choose a conservative load."
+        }}))
+        before = {path: path.read_bytes() for path in run_dir.rglob("*") if path.is_file()}
+        sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook)
+        run = json.loads((self.fieldbook / "site" / "activity.json").read_text())[-1]
+        first, second, missing = [entry["blindInterview"] for entry in run["abBenchmarks"][:3]]
+        self.assertEqual(first["confidence"], 0.12)
+        self.assertEqual(first["failureReason"], "Model HTTP 500")
+        self.assertNotIn(private_path, json.dumps(first))
+        self.assertNotIn("Another sentence", first["hardestJudgment"])
+        self.assertEqual(len(first["conflicts"]), 2)
+        self.assertEqual(first["weakPoints"][0], "Check the workbook totals.")
+        self.assertEqual(second["confidence"], 0.75)
+        self.assertIsNone(missing["confidence"])
+        self.assertEqual(before, {path: path.read_bytes() for path in run_dir.rglob("*") if path.is_file()})
+
+        activity_before = (self.fieldbook / "site" / "activity.json").read_bytes()
+        valid_blind = receipt["blind_interview"]
+        for poison in ({"score_ab": 0.9}, {"hardest_engineering_judgment": "Actual score: 90%."},
+                       {"confidence": 1.1}, {"confidence": True},
+                       {"suspected_weak_points": ["Safe."] * 2 + [self.sealed_tasks[0]]},
+                       {"authority_or_source_conflicts": ["", ".".join(["192", "0", "2", "1"])]},
+                       {"hardest_engineering_judgment": self.sealed_tasks[0].replace("-", " ").title()}):
+            receipt["blind_interview"] = {**valid_blind, **poison}
+            (bundle / "receipt.json").write_text(json.dumps(receipt))
+            with self.assertRaises(BenchmarkSyncError):
+                sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook)
+            self.assertEqual(activity_before, (self.fieldbook / "site" / "activity.json").read_bytes())
+
+    def test_future_runs_extract_editorial_bullets_or_stats_and_preserve_prior_takeaways(self) -> None:
+        first = self._sample_run_dir("open21-f22-example")
+        legacy_path = first / "benchmark_observations.json"
+        legacy = json.loads(legacy_path.read_text())
+        legacy["observations"][0]["summary"] = (
+            "| Cluster | --- | {'noop_reuses_a': 12} " + "/" + "tmp/private/trace " + "old dump " * 2000
+        )
+        legacy_path.write_text(json.dumps(legacy))
+        sync_benchmark_to_fieldbook(first, root=self.fieldbook)
+        second = self._sample_run_dir("open21-f23-example")
+        (second / "benchmark_observations.json").unlink()
+        (second / "META_HARNESS_REPORT.md").write_text(
+            "| Cluster | Unsafe table |\n| --- | --- |\n"
+            "- [Root Cause] Retry boundary: Preserve transcript state on transient errors.\n"
+            "- [Architecture] Cache placement: Reuse the stable prompt prefix.\n"
+        )
+        sync_benchmark_to_fieldbook(second, root=self.fieldbook)
+        target = self.fieldbook / "site" / "benchmark_observations.json"
+        collection = json.loads(target.read_text())
+        self.assertEqual(set(collection["runs"]), {first.name, second.name})
+        items = collection["runs"][second.name]["takeaways"]
+        self.assertEqual(len(items), 4)
+        self.assertEqual(items[0]["title"], "Retry boundary")
+        self.assertFalse(any("|" in item["summary"] or "{" in item["summary"] for item in items))
+        before = target.read_bytes()
+        sync_benchmark_to_fieldbook(second, root=self.fieldbook)
+        self.assertEqual(target.read_bytes(), before)
+
     def test_fail_closed_blocks_holdout_post_score_keys_and_private_values(self) -> None:
         run_dir = self._sample_run_dir("open21-neg")
 
-        # 1) Sealed holdout in benchmark_observations.json
+        # Sealed identities in published metadata are rejected.
         bad_obs = json.loads((run_dir / "benchmark_observations.json").read_text(encoding="utf-8"))
-        bad_obs["observations"][0]["summary"] = f"Referenced {self.sealed_tasks[0]} by mistake."
+        bad_obs["recipe"] = f"Referenced {self.sealed_tasks[0]} by mistake."
         (run_dir / "benchmark_observations.json").write_text(json.dumps(bad_obs), encoding="utf-8")
         with self.assertRaises(BenchmarkSyncError):
             sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook)
@@ -401,11 +475,11 @@ class SyncBenchmarkTests(unittest.TestCase):
         with self.assertRaises(BenchmarkSyncError):
             sync_benchmark_to_fieldbook(run_dir2, root=self.fieldbook)
 
-        # Inject private IPv4 or user path into summary
+        # Private metadata must never enter the per-run report.
         run_dir3 = self._sample_run_dir("open21-neg3")
         leaked_ip = ".".join(["192", "168", "1", "42"])
         obs3 = json.loads((run_dir3 / "benchmark_observations.json").read_text(encoding="utf-8"))
-        obs3["observations"][0]["summary"] = f"Fetched from {leaked_ip}"
+        obs3["recipe"] = f"Fetched from {leaked_ip}"
         (run_dir3 / "benchmark_observations.json").write_text(json.dumps(obs3), encoding="utf-8")
         with self.assertRaises(BenchmarkSyncError):
             sync_benchmark_to_fieldbook(run_dir3, root=self.fieldbook)

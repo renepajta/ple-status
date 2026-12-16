@@ -76,12 +76,29 @@ export type BenchmarkObservation = {
   taskLists?: {label: string; ids: string[]}[];
 };
 
+export type BenchmarkTakeaway = {
+  tag: "Win" | "Root Cause" | "Fix Shipped" | "Architecture";
+  title: string;
+  summary: string;
+};
+
 export type BenchmarkObservations = {
   schema: "PLE_BENCHMARK_OBSERVATIONS_V1";
   run_id: string;
   recipe: string;
   observations: BenchmarkObservation[];
   interviews: BenchmarkObservation[];
+} | {
+  schema: "PLE_BENCHMARK_TAKEAWAYS_V2";
+  runs: Record<string, {run_id: string; recipe: string; takeaways: BenchmarkTakeaway[]}>;
+};
+
+export type BlindInterview = {
+  confidence: number | null;
+  hardestJudgment: string;
+  conflicts: string[];
+  weakPoints: string[];
+  failureReason?: string;
 };
 
 export type LiveRunnerStageMeta = {
@@ -300,6 +317,7 @@ export type StageTelemetry = {
 };
 
 export type ABBenchmarkEntry = {
+  blindInterview?: BlindInterview;
   wallSeconds?: number | null;
   cachedInputTokens?: number | null;
   comparable?: boolean;

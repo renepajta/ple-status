@@ -316,7 +316,15 @@ test("two pure views isolate completed benchmarks from live scores and render ho
         repairOutcome: "repaired_verified", compactions: 0, calls: 2, inputTokens: 1000, outputTokens: 500,
       })),
     };
-    const synced = {...book, activity: [full], benchmarkObservations: {...observationReport(), run_id: full.benchmarkRunId}};
+    const synced = {...book, activity: [full], benchmarkObservations: {
+      schema: "PLE_BENCHMARK_TAKEAWAYS_V2", runs: {
+        [full.benchmarkRunId]: {run_id: full.benchmarkRunId, recipe: "F2.1",
+          takeaways: Array.from({length: 4}, () => ({
+            tag: "Architecture", title: "Keep holds distinct",
+            summary: "Measured 0.00% is not an unmeasured hold.",
+          }))},
+      },
+    }};
     assert.deepEqual(completedBenchmarkRuns(synced), [full]);
     assert.equal(benchmarkRelease(full), "F2.1");
     for (const invalid of [

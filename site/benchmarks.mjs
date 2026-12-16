@@ -1128,9 +1128,58 @@ function buildStagePipeline(rows, latestRun) {
 }
 
 export const OBSERVATION_FORBIDDEN_RE = new RegExp(
-  "(?:[a-z]:[\\\\/](?:Users|Windows)[\\\\/]|\\/(?:home|mnt|Users)\\/)[^\"' ]+|\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b|-----BEGIN [A-Z ]*PRIVATE KEY-----|\\b(?:gh[pousr]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|xox[baprs]-[a-z0-9-]{20,})|(?:test-stdout|reward)[.]txt|stage_b_sealed_holdout|\\b(?:password|passwd|secret|token|api[_-]?key|authorization)\\s*[:=]|\\bBearer\\s+\\S+",
+  "(?:[a-z]:[\\\\/](?:Users|Windows)[\\\\/]|\\/(?:home|mnt|Users|tmp|filesystem|workspace)\\/)[^\"' ]+|\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b|-----BEGIN [A-Z ]*PRIVATE KEY-----|\\b(?:gh[pousr]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|xox[baprs]-[a-z0-9-]{20,})|(?:test-stdout|reward)[.]txt|stage_b_sealed_holdout|\\b(?:password|passwd|secret|token|api[_-]?key|authorization)\\s*[:=]|\\bBearer\\s+\\S+",
   "i",
 );
+
+export const POST_GRADE_INTERVIEW_RE = /\b(?:post[-_ ]?grad\w*|(?:final|graded|actual|benchmark)[ _-]?scores?|score[_ ]?(?:a|ab)|reward|verdict|brier[_ ]?loss)\b|\b(?:score[sd]?|grading result)\s*(?:[:=]|\d)/i;
+
+const publicBenchmarkText = (value, limit, sealedIds) => typeof value === "string" &&
+  value.length > 0 && value.length <= limit && value.trim() === value &&
+  !/[|{}]/.test(value) && !OBSERVATION_FORBIDDEN_RE.test(value) &&
+  !sealedIds.some(id => [id, id.replaceAll("-", " ")].some(alias => value.toLowerCase().includes(alias.toLowerCase())));
+
+export function validateBlindInterview(interview, sealedIds) {
+  const required = ["confidence", "hardestJudgment", "conflicts", "weakPoints"];
+  if (!interview || typeof interview !== "object" || Array.isArray(interview) ||
+      required.some(key => !Object.hasOwn(interview, key)) ||
+      Object.keys(interview).some(key => ![...required, "failureReason"].includes(key))) {
+    throw new Error("Score-blind interview: unexpected fields");
+  }
+  const safe = (value, limit) => publicBenchmarkText(value, limit, sealedIds) && !POST_GRADE_INTERVIEW_RE.test(value);
+  if (!(interview.confidence === null || typeof interview.confidence === "number" &&
+        Number.isFinite(interview.confidence) && interview.confidence >= 0 && interview.confidence <= 1) ||
+      !safe(interview.hardestJudgment, 220) ||
+      ["conflicts", "weakPoints"].some(key => !Array.isArray(interview[key]) || interview[key].length > 2 ||
+        !interview[key].every(value => safe(value, 160))) ||
+      Object.hasOwn(interview, "failureReason") && !safe(interview.failureReason, 160)) {
+    throw new Error("Score-blind interview: unsafe text or invalid confidence/signals");
+  }
+  return interview;
+}
+
+export function validateTakeawayRuns(report, sealedIds) {
+  const fail = () => { throw new Error("Benchmark observations: invalid per-run executive takeaways"); };
+  if (!report || Object.keys(report).sort().join() !== "runs,schema" ||
+      report.schema !== "PLE_BENCHMARK_TAKEAWAYS_V2" || !report.runs ||
+      typeof report.runs !== "object" || Array.isArray(report.runs) || Object.keys(report.runs).length > 100) fail();
+  for (const [id, run] of Object.entries(report.runs)) {
+    if (!run || Object.keys(run).sort().join() !== "recipe,run_id,takeaways" || run.run_id !== id ||
+        !publicBenchmarkText(id, 240, sealedIds) || !publicBenchmarkText(run.recipe, 240, sealedIds) ||
+        !Array.isArray(run.takeaways) || run.takeaways.length < 4 || run.takeaways.length > 5) fail();
+    for (const item of run.takeaways) {
+      if (!item || Object.keys(item).sort().join() !== "summary,tag,title" ||
+          !["Win", "Root Cause", "Fix Shipped", "Architecture"].includes(item.tag) ||
+          !publicBenchmarkText(item.title, 90, sealedIds) || !publicBenchmarkText(item.summary, 240, sealedIds)) fail();
+    }
+  }
+  return report;
+}
+
+export function benchmarkTakeaways(book, runId) {
+  const report = book.benchmarkObservations;
+  return report?.schema === "PLE_BENCHMARK_TAKEAWAYS_V2" ? report.runs[runId]?.takeaways ?? [] : [];
+}
 
 export function validateCommandGraph(graph, sealedIds = []) {
   const record = value => value !== null && typeof value === "object" && !Array.isArray(value);

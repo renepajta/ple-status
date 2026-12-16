@@ -622,7 +622,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
 .current-bundle strong { display: block; margin-bottom: .15rem; }
 .compact-bundle { grid-template-columns: auto 1fr auto; align-items: center; }
 .compact-bundle small { grid-column: auto; }
-.progression-section, .compact-observations { margin-top: .7rem; padding: .8rem 1rem; }
+.progression-section, .executive-takeaways { margin-top: .7rem; padding: .8rem 1rem; }
 .progression-section .section-row { margin-bottom: .3rem; }
 .section-row > small { font-size: .72rem; color: var(--muted); }
 .milestone-chart { height: 8.5rem; display: flex; align-items: stretch; gap: .65rem; margin: .4rem 0 .7rem; }
@@ -638,12 +638,27 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
 .milestone-ledger td { max-width: 12rem; }
 .milestone-ledger .takeaway-cell { font-size: .7rem; max-width: 18rem; }
 .row-sub { display: block; color: var(--muted); font-size: .66rem; font-weight: 450; }
-.compact-observations { font-size: .78rem; overflow-wrap: anywhere; }
-.compact-observations p { margin-top: .35rem; }
-.observation-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.3rem; margin-top: .5rem; }
-.observation-columns article { padding-block: .6rem; border-bottom: 1px solid var(--rule); }
-.compact-observations details { margin-top: .5rem; }
-.compact-observations details article { padding: .5rem 0; border-top: 1px solid var(--rule); }
+.executive-takeaways { font-size: .88rem; line-height: 1.55; }
+.takeaway-run-label { color: var(--muted); margin-top: .3rem; }
+.takeaway-list { list-style: none; margin: .7rem 0 0; padding: 0; }
+.takeaway-list > li { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: start; gap: .8rem; padding: .85rem 0; border-top: 1px solid var(--rule); }
+.takeaway-list h3 { font-size: .95rem; line-height: 1.4; margin: 0 0 .25rem; }
+.takeaway-list p { max-width: 90ch; margin: 0; }
+.bench-matrix-table .has-interview { cursor: pointer; }
+.bench-matrix-table .has-interview:hover, .bench-matrix-table .has-interview:focus-within { background: var(--stone-paper); }
+.task-interview-toggle { padding: .2rem 0; border: 0; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.task-interview-toggle:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; border-radius: .2rem; }
+.interview-affordance { display: inline-block; margin-left: .35rem; padding: .1rem .35rem; border: 1px solid var(--rule); border-radius: 1rem; font-size: .63rem; font-weight: 500; color: var(--muted); }
+.task-hold-reason { max-width: 14rem; white-space: normal; margin-top: .3rem; }
+.distilled-page .bench-table .task-interview-drawer > td { padding: 1rem; background: var(--folio); white-space: normal; }
+.task-interview-card { display: grid; grid-template-columns: minmax(10rem, .7fr) minmax(18rem, 1.3fr) minmax(20rem, 1.5fr); gap: 1.5rem; font-size: .85rem; line-height: 1.6; }
+.task-interview-card h3 { font-size: .75rem; color: var(--muted); font-weight: 650; margin: 0 0 .45rem; }
+.task-interview-card p { margin: 0; max-width: 65ch; }
+.task-interview-card .interview-confidence { font-size: 1.5rem; font-weight: 650; }
+.task-interview-card .interview-hold { margin-top: .5rem; }
+.interview-hold .tag { white-space: normal; line-height: 1.5; }
+.task-interview-card ul { margin: 0; padding-left: 1.1rem; }
+.task-interview-card li + li { margin-top: .35rem; }
 .distilled-page summary { cursor: pointer; }
 .distilled-page .benchmark-filters { margin: .6rem 0; padding: .5rem .7rem; gap: .6rem; }
 .distilled-page .benchmark-filters label { font-size: .69rem; }
@@ -680,7 +695,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
   .progress-summary article { padding: .6rem; }
   .progress-summary article > strong { font-size: 1.4rem; }
   .benchmark-split { grid-template-columns: 1fr; }
-  .observation-columns { grid-template-columns: 1fr; }
+  .takeaway-list > li { grid-template-columns: 1fr; gap: .4rem; }
   .milestone-chart { gap: .18rem; }
   .milestone-chart strong, .milestone-chart small { font-size: .55rem; }
   .nav-live-pill { margin-left: .2rem; font-size: .65rem; }

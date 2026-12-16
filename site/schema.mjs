@@ -5,6 +5,7 @@ import {
   SCORE_BEARING_OUTCOMES,
   STAGE_STATES,
   ZERO_COMPACTION_BADGES,
+  validateBlindInterview,
 } from "./benchmarks.mjs";
 import {nodeIds, retiredSteps, taskIds} from "./workflow.mjs";
 
@@ -203,9 +204,10 @@ export function validateActivity(runs, rings) {
             "repairDelta", "compactions", "compactionViolation", "zeroCompactionBadge",
             "repairOutcome", "stageTelemetry",
           ],
-          ["snapshotADigest", "finalABDigest", "inputTokens", "outputTokens", "cachedInputTokens", "wallSeconds", "calls", "toolAudit", "comparable"],
+          ["snapshotADigest", "finalABDigest", "inputTokens", "outputTokens", "cachedInputTokens", "wallSeconds", "calls", "toolAudit", "comparable", "blindInterview"],
           "AB benchmark",
         );
+        if (Object.hasOwn(item, "blindInterview")) validateBlindInterview(item.blindInterview, rings.sealedHoldout);
         if (Object.hasOwn(item, "toolAudit")) {
           exactOptional(item.toolAudit, [], ["mcp", "toolkit"], "Tool audit");
           if (!Object.values(item.toolAudit).every(value => ["observed", "attempted", "unavailable", "not_used"].includes(value))) {
