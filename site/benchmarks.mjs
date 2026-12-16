@@ -1719,8 +1719,8 @@ export function computeScoreTrends(book = {}) {
   ];
 
   const sweepCode = run => {
-    const name = run.harnessBundle?.label ?? run.candidate?.name ?? "";
-    const match = name.match(/f([12])[.-]?([01])(?:\b|[-_])/i);
+    const text = `${run.benchmarkRunId ?? ""} ${run.harnessBundle?.label ?? ""} ${run.candidate?.name ?? ""}`;
+    const match = text.match(/f(\d+)[.-](\d+)/i) ?? text.match(/f(\d)(\d)(?:\D|$)/i);
     return match ? `F${match[1]}.${match[2]}` : null;
   };
   const unlabelledRuns = openRuns.filter(run => !sweepCode(run));

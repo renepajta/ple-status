@@ -224,7 +224,7 @@ class SyncBenchmarkTests(unittest.TestCase):
                     ]}))
         before = {path: path.read_bytes() for path in run_dir.rglob("*") if path.is_file()}
         sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook, scores_only=True)
-        run = json.loads((self.fieldbook / "site" / "activity.json").read_text())[-1]
+        run = next(r for r in json.loads((self.fieldbook / "site" / "activity.json").read_text()) if r.get("benchmarkRunId") == "open21-f22-bench2")
         self.assertEqual(run["wallSeconds"], 3600)
         self.assertEqual(run["workerWallSeconds"], sum(range(100, 121)))
         first, second, third, fourth = run["abBenchmarks"][:4]
