@@ -3,5 +3,6 @@
 /offline/
 /screenshots/
 /.impeccable/
+__pycache__/
 *.local
 .env*
