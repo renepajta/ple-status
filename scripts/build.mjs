@@ -3,21 +3,30 @@ import {mkdirSync, readFileSync, writeFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {isAbsolute, resolve} from "node:path";
 import {build} from "vite";
-import {readFieldbook, readJson} from "./fieldbook-data.mjs";
+import {checkPublicArtifacts, readFieldbook, readJson, redactHoldoutIdentities} from "./fieldbook-data.mjs";
 
 const root = new URL("../", import.meta.url);
 const output = process.argv[2] === "--offline" && process.argv.length === 4 ? resolve(process.argv[3]) : null;
 if (process.argv.length > 2 && !output) throw new Error("Usage: node scripts/build.mjs [--offline OUTPUT_DIRECTORY]");
 const book = readFieldbook(root);
-const json = JSON.stringify(book).replace(/[<>&]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+const publicJson = data => redactHoldoutIdentities(JSON.stringify(data), book.rings);
+const json = publicJson(book).replace(/[<>&]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
 const embed = `<script type="application/json" id="fieldbook-data">${json}</script>`;
 
 process.chdir(fileURLToPath(root));
 execFileSync(process.execPath, ["node_modules/typescript/bin/tsc", "--noEmit"], {stdio: "inherit"});
-await build();
+await build({plugins: [{
+  name: "public-holdout-identities",
+  enforce: "pre",
+  transform(source, id) {
+    if (id.startsWith(fileURLToPath(root)) && !id.includes("/node_modules/")) {
+      return redactHoldoutIdentities(source, book.rings);
+    }
+  },
+}]});
 for (const [name, data] of Object.entries({
   fieldbook: book, state: readJson(new URL("site/state.json", root)), runs: book.runs,
-})) writeFileSync(new URL(`dist/${name}.json`, root), `${JSON.stringify(data)}\n`);
+})) writeFileSync(new URL(`dist/${name}.json`, root), `${publicJson(data)}\n`);
 
 function asset(path) {
   if (isAbsolute(path) || !/^\.\/assets\/[\w-]+\.(?:js|css)$/.test(path)) {
@@ -44,3 +53,4 @@ for (const name of ["index.html", "tasks.html"]) {
     writeFileSync(resolve(output, name), standalone);
   }
 }
+checkPublicArtifacts(root, book.rings);

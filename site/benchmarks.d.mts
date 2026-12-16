@@ -18,6 +18,7 @@ import type {
   CommandGraph,
   CommandGraphNode,
   ActivityRun,
+  PaperDiscipline,
 } from "../src/model";
 
 export const OBSERVATION_FORBIDDEN_RE: RegExp;
@@ -49,6 +50,7 @@ export const HARNESS_STAGES: {
   detail: string;
 }[];
 export const BENCHMARK_DISCIPLINES: BenchmarkDiscipline[];
+export const PAPER_DISCIPLINE_WEIGHTS: Record<PaperDiscipline, number>;
 
 export function disciplineForTask(taskId: string, domain?: string): BenchmarkDiscipline;
 export function cohortForTask(taskId: string): BenchmarkCohort;
@@ -56,6 +58,7 @@ export function cohortMeta(cohort: BenchmarkCohort): CohortBadgeMeta;
 export function estimateOpusCostUsd(counts?: {
   inputTokens?: number | null;
   outputTokens?: number | null;
+  cachedInputTokens?: number | null;
   calls?: number | null;
 }): number | null;
 export function formatUsdCost(cost: number | null | undefined): string;

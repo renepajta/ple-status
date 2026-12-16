@@ -125,7 +125,12 @@ export function validateActivity(runs, rings) {
   const seen = new Set();
   for (const run of runs) {
     exactOptional(run, ["id", "kind", "wave", "state", "at", "trials"],
-      ["abBenchmarks", "stageTelemetry", "factoryLoop", "harnessBundle", "modelConfig", "benchmarkRunId"], "Activity run");
+      ["abBenchmarks", "stageTelemetry", "factoryLoop", "harnessBundle", "modelConfig", "benchmarkRunId", "wallSeconds", "workerWallSeconds"], "Activity run");
+    for (const field of ["wallSeconds", "workerWallSeconds"]) {
+      if (Object.hasOwn(run, field) && !nullable(run[field], v => bounded(v, field === "wallSeconds" ? 604_800 : 604_800 * 3000))) {
+        throw new Error("Invalid benchmark wall-clock telemetry");
+      }
+    }
     const publicText = value => typeof value === "string" && value.trim().length > 0 && value.length <= 600 &&
       !/(?:\/(?:home|mnt|Users)\/|\b(?:\d{1,3}\.){3}\d{1,3}\b|-----BEGIN|gh[pousr]_|github_pat_|xox[baprs]-|stage_b_sealed_holdout|(?:test-stdout|reward)\.txt)/i.test(value) &&
       !rings.sealedHoldout.some(id => value.includes(id));
@@ -198,7 +203,7 @@ export function validateActivity(runs, rings) {
             "repairDelta", "compactions", "compactionViolation", "zeroCompactionBadge",
             "repairOutcome", "stageTelemetry",
           ],
-          ["snapshotADigest", "finalABDigest", "inputTokens", "outputTokens", "calls", "toolAudit", "comparable"],
+          ["snapshotADigest", "finalABDigest", "inputTokens", "outputTokens", "cachedInputTokens", "wallSeconds", "calls", "toolAudit", "comparable"],
           "AB benchmark",
         );
         if (Object.hasOwn(item, "toolAudit")) {
@@ -212,10 +217,16 @@ export function validateActivity(runs, rings) {
         if (Object.hasOwn(item, "comparable") && typeof item.comparable !== "boolean") {
           throw new Error("AB benchmark comparable must be a boolean");
         }
-        for (const field of ["inputTokens", "outputTokens", "calls"]) {
+        for (const field of ["inputTokens", "outputTokens", "cachedInputTokens", "calls"]) {
           if (Object.hasOwn(item, field) && !nullable(item[field], v => Number.isSafeInteger(v) && v >= 0)) {
             throw new Error("AB benchmark token/call telemetry must contain non-negative integers");
           }
+        }
+        if (item.cachedInputTokens != null && (item.inputTokens == null || item.cachedInputTokens > item.inputTokens)) {
+          throw new Error("AB benchmark cached input tokens exceed recorded input tokens");
+        }
+        if (Object.hasOwn(item, "wallSeconds") && !nullable(item.wallSeconds, v => bounded(v, 604_800))) {
+          throw new Error("Invalid task wall-clock telemetry");
         }
         if (seenAb.has(abKey) || !["control", "candidate"].includes(item.arm) ||
             !integer(item.slot, 99) || item.slot === 0 ||

@@ -5,7 +5,8 @@ import {mkdir, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
 import {join, resolve} from "node:path";
 import {setTimeout as delay} from "node:timers/promises";
 import {pathToFileURL} from "node:url";
-import {computeOpen21Benchmarks, formatBenchmarkScore, formatRepairDelta, formatUsdCost, parseFeed} from "../site/projection.mjs";
+import {computeOpen21Benchmarks, formatBenchmarkScore, formatRepairDelta, formatUsdCost} from "../site/projection.mjs";
+import {validateActivity} from "../site/schema.mjs";
 import {benchmarkRelease, completedBenchmarkRuns} from "../site/benchmarks.mjs";
 
 const [site, offlinePath, output = ".receipts/fieldbook-screenshots"] = process.argv.slice(2);
@@ -55,6 +56,7 @@ try {
   const run = index => ({
     id: `activity-${index.toString(16).padStart(16, "0")}`, benchmarkRunId: `open21-f2${index}-benchmark${index}`,
     kind: "open", wave: null, at: `2026-12-${15 + index}T20:00:00Z`, state: "completed",
+    wallSeconds: 15077, workerWallSeconds: 2100,
     factoryLoop: "Open21-AB-v2",
     harnessBundle: {label: `FreeHand F2.${index}`, commit: "abcdef0", image: "serve:example", packs: []},
     modelConfig: {model: "Pinned model", solveEffort: "high", fixEffort: "medium"},
@@ -66,7 +68,8 @@ try {
       arm: "candidate", slot: 1, task, state: "completed", snapshotAScore: 0.5,
       finalABScore: index === 1 ? 0.75 : 0.8, repairDelta: index === 1 ? 0.25 : 0.3,
       compactions: 0, compactionViolation: false, zeroCompactionBadge: "verified_zero_compactions",
-      repairOutcome: "repaired_verified", stageTelemetry: null, inputTokens: 1000, outputTokens: 500, calls: 7,
+      repairOutcome: "repaired_verified", stageTelemetry: null, inputTokens: 1000, outputTokens: 500,
+      cachedInputTokens: 800, wallSeconds: 100, calls: 7,
     })),
   });
   const feed = () => ({
@@ -145,6 +148,8 @@ try {
   const pure = async () => {
     assert.deepEqual(await evaluate("[...document.querySelectorAll('.mast nav a')].map(a => a.firstChild.textContent.trim())"), ["Benchmarks", "Live"]);
     assert.equal(await evaluate("document.querySelectorAll('svg, .mast svg, .badge svg, .tag svg, .stage-pill svg').length"), 0);
+    assert.match(await evaluate("getComputedStyle(document.body).fontFamily"), /Figtree/i);
+    assert.equal(await evaluate("getComputedStyle(document.documentElement).getPropertyValue('--folio').trim()"), "#fbf9f5");
     assert(!await evaluate("/[✓✔✕✖●⏳]|[\\u{1F300}-\\u{1FAFF}]/u.test(document.body.innerText)"));
     assert(!await evaluate("/Active Workstreams|Command Graph|Standing Crew|Historical Pre-F2|Canary F2.0/.test(document.body.innerText)"));
     assert(await evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"),
@@ -209,12 +214,28 @@ try {
   running = false;
   await until("!!document.querySelector('[data-live-standby]')");
   count = 1;
-  parseFeed(feed());
+  validateActivity(feed().activity, base.rings);
   await visit("#benchmarks", ".benchmark-selector");
   await until("document.querySelector('.benchmark-selector').textContent.includes('Benchmark #1 · F2.1')");
   assert.equal(await evaluate("document.querySelectorAll('[data-benchmark-row]').length"), 21);
   assert.match(await evaluate("document.querySelector('[data-benchmark-observations]').textContent"), /Completed sweep finding/);
-  assert.equal(await evaluate("document.querySelectorAll('.progress-summary > article').length"), 4);
+  assert.equal(await evaluate("document.querySelectorAll('.progress-summary > article').length"), 6);
+  assert.match(await evaluate("document.querySelector('[data-benchmark-distribution]').textContent"), /SD \[A\+B\] 0.00 pp/);
+  assert.match(await evaluate("document.querySelector('[data-benchmark-distribution]').textContent"), /Median \[A\+B\] 75.00% · IQR 75.00%–75.00%/);
+  assert.match(await evaluate("document.querySelector('[data-stage2-estimate]').textContent"), /50.00% → 75.00%/);
+  assert.match(await evaluate("document.querySelector('[data-benchmark-runtime]').textContent"), /4h 11m.*251.3m elapsed.*Summed Worker Time 35m 0s/);
+  assert.equal(await evaluate("document.querySelector('[data-benchmark-cache-hit]').textContent"), "Prompt-Cache Hit 80.0%");
+  assert.match(await evaluate("document.querySelector('[data-benchmark-cohorts]').textContent"), /File Room \(13\).*MCP Room \(8\).*Applied Repairs.*21 tasks/);
+  assert.match(await evaluate("document.querySelector('[data-benchmark-task-cost]').textContent"), /Cache 80.0%/);
+  assert.equal(await evaluate("document.querySelector('[data-benchmark-task-clock]').textContent"), "1m 40s");
+  assert.match(await evaluate("document.querySelector('[data-benchmark-progression]').textContent"), /SD \[A\+B\] 0.00 pp · 4h 11m/);
+  for (const [index, expected] of [[1, 7], [2, 6], [3, 5], [4, 3]]) {
+    await evaluate(`document.querySelector('[data-benchmark-disciplines] button:nth-child(${index})').click()`);
+    await until(`document.querySelectorAll('[data-benchmark-row]').length === ${expected}`);
+    assert.equal(await evaluate(`document.querySelector('[data-benchmark-disciplines] button:nth-child(${index})').getAttribute('aria-pressed')`), "true");
+    await evaluate(`document.querySelector('[data-benchmark-disciplines] button:nth-child(${index})').click()`);
+    await until("document.querySelectorAll('[data-benchmark-row]').length === 21");
+  }
   count = 2;
   await visit("#benchmarks", ".benchmark-selector");
   await until("document.querySelectorAll('.benchmark-selector option').length === 2");
@@ -248,7 +269,7 @@ try {
         new RegExp(formatBenchmarkScore(actual.summary.afterRepairMean, 2).replace(".", "\\.")));
       if (actual.summary.comparableCount < actual.summary.scoredCount) {
         assert.match(await evaluate("document.querySelector('.progress-summary article').textContent"),
-          /Comparable \[A\].*Paired lift/);
+          new RegExp(`Draft \\[A\\].*${actual.summary.comparableCount} comparable tasks.*Paired lift`));
       }
       const visible = await evaluate("[...document.querySelectorAll('[data-benchmark-row]')].map(row => ({task: row.dataset.task, cells: [...row.querySelectorAll('td')].map(cell => cell.textContent)}))");
       assert.equal(visible.length, 21);
@@ -261,7 +282,13 @@ try {
         assert.equal(cells[1], formatBenchmarkScore(row.finalABScore));
         assert.equal(cells[2], formatRepairDelta(row.repairDelta));
         assert.equal(cells[5], String(entry.calls ?? trial?.dispatches ?? "—"));
-        assert.equal(cells[6], formatUsdCost(row.estCostUsd));
+        const mins = Math.floor(row.wallSeconds / 60);
+        const clock = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m`
+          : mins ? `${mins}m ${Math.round(row.wallSeconds % 60)}s` : `${Math.round(row.wallSeconds)}s`;
+        assert.equal(cells[6], row.wallSeconds === null ? "Not recorded" : clock);
+        const cache = row.cachedInputTokens === null ? "" : `Cache ${row.inputTokens
+          ? `${(row.cachedInputTokens / row.inputTokens * 100).toFixed(1)}%` : "Not recorded"}`;
+        assert.equal(cells[7], formatUsdCost(row.estCostUsd) + cache);
       }
       if (base.benchmarkObservations?.run_id === actualRun.benchmarkRunId) {
         assert.equal(await evaluate("document.querySelectorAll('[data-benchmark-observations] article').length"),

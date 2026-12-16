@@ -437,6 +437,63 @@ def _clean_digest(value: Any) -> str | None:
     return None
 
 
+def _task_token_counts(run_dir: Path, task_id: str) -> dict[str, int]:
+    bundle = run_dir / "tasks" / task_id / "ab_bundle"
+    for path in (run_dir / "tasks", bundle.parent, bundle, bundle / "traces"):
+        _reject_symlink(path, "task telemetry directory")
+    counts: dict[str, int] = {}
+    receipt = bundle / "receipt.json"
+    if receipt.exists():
+        payload = _read_json(receipt, "task receipt")
+        for section in (payload, payload.get("timing", {}), payload.get("usage", {})):
+            for key in ("input_tokens", "output_tokens", "cache_read_input_tokens"):
+                if key in section:
+                    value = _bounded_nonneg_int(section[key])
+                    if value is None:
+                        raise BenchmarkSyncError(f"Task receipt {key} must be a non-negative integer")
+                    counts[key] = value
+    usages = []
+    for path in sorted((bundle / "traces").glob("*_trace.json")):
+        trace = _read_json(path, "task trace")
+        usages.extend(event["usage"] for event in trace.get("events", [])
+                      if event.get("type") == "assistant" and isinstance(event.get("usage"), dict))
+    if usages:
+        for key in ("input_tokens", "output_tokens", "cache_read_input_tokens"):
+            if not all(key in usage for usage in usages):
+                continue
+            values = [_bounded_nonneg_int(usage[key]) for usage in usages]
+            if any(value is None for value in values):
+                raise BenchmarkSyncError(f"Task trace {key} must be a non-negative integer")
+            total = sum(values)
+            # Anthropic trace input excludes cache reads/writes; gateway input includes both.
+            if key == "input_tokens":
+                for usage in usages:
+                    for cache_key in ("cache_creation_input_tokens", "cache_read_input_tokens"):
+                        value = _bounded_nonneg_int(usage.get(cache_key, 0))
+                        if value is None:
+                            raise BenchmarkSyncError("Invalid trace cache token count")
+                        total += value
+            if key not in counts or key == "cache_read_input_tokens":
+                counts[key] = total
+    return counts
+
+
+def _sweep_wall_seconds(summary: dict[str, Any]) -> float | None:
+    if summary.get("started_at") is not None and summary.get("finished_at") is not None:
+        try:
+            start = datetime.fromisoformat(summary["started_at"].replace("Z", "+00:00"))
+            finish = datetime.fromisoformat(summary["finished_at"].replace("Z", "+00:00"))
+            if start.tzinfo is None or finish.tzinfo is None:
+                raise ValueError("Missing timezone")
+            seconds = _bounded_seconds((finish - start).total_seconds())
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise BenchmarkSyncError("Invalid sweep start/finish timestamps") from exc
+        if seconds is None:
+            raise BenchmarkSyncError("Invalid elapsed sweep wall-clock")
+        return seconds
+    return _bounded_seconds(summary.get("elapsed_sec"))
+
+
 def _resolve_iso_utc(explicit_at: str | None, ab_summary: dict[str, Any] | None, fallback_path: Path) -> str:
     candidates = [
         explicit_at,
@@ -461,6 +518,7 @@ def build_open_activity_run(
     sealed_ids: set[str],
     arm: str = "candidate",
     at_utc: str,
+    run_dir: Path | None = None,
 ) -> dict[str, Any]:
     if arm not in ("candidate", "control"):
         raise BenchmarkSyncError(f"Unsupported arm: {arm!r}")
@@ -658,6 +716,7 @@ def build_open_activity_run(
             "zeroCompactionBadge": zero_badge,
             "repairOutcome": repair_outcome,
             "stageTelemetry": None,
+            "wallSeconds": seconds,
         }
         if not comparable:
             ab_entry["comparable"] = False
@@ -672,17 +731,25 @@ def build_open_activity_run(
             ):
                 raise BenchmarkSyncError(f"tasks[{task_id}].tool_audit contains invalid statuses")
             ab_entry["toolAudit"] = dict(raw_audit)
+        artifact_counts = _task_token_counts(run_dir, task_id) if run_dir is not None else {}
         for field, aliases in {
             "inputTokens": ("inputTokens", "cumulative_input_tokens", "input_tokens"),
             "outputTokens": ("outputTokens", "cumulative_output_tokens", "output_tokens"),
+            "cachedInputTokens": ("cachedInputTokens", "cache_read_input_tokens"),
             "calls": ("agent_turns", "calls", "completed_calls", "dispatches"),
         }.items():
             value = next((row[key] for key in aliases if row.get(key) is not None), None)
+            if value is None:
+                value = artifact_counts.get(aliases[-1])
             if value is not None:
                 cleaned = _bounded_nonneg_int(value)
                 if cleaned is None:
                     raise BenchmarkSyncError(f"tasks[{task_id}].{field} must be a non-negative integer")
                 ab_entry[field] = cleaned
+        if "cachedInputTokens" in ab_entry and (
+            "inputTokens" not in ab_entry or ab_entry["cachedInputTokens"] > ab_entry["inputTokens"]
+        ):
+            raise BenchmarkSyncError("Task cached input tokens exceed recorded input tokens")
         ab_entries.append(ab_entry)
 
     run_violation = total_compactions > 0 or any(item["compactionViolation"] for item in ab_entries)
@@ -691,7 +758,8 @@ def build_open_activity_run(
         if any_rolled_back
         else ("clean_locked" if any_scored else "standby")
     )
-    run_elapsed = _bounded_seconds(ab_summary.get("elapsed_sec"))
+    run_elapsed = _sweep_wall_seconds(ab_summary)
+    worker_seconds = [entry["wallSeconds"] for entry in ab_entries]
     stage_steps = [
         {
             "stage": stage_num,
@@ -715,6 +783,8 @@ def build_open_activity_run(
         "wave": None,
         "state": "completed",
         "at": at_utc,
+        "wallSeconds": run_elapsed,
+        "workerWallSeconds": round(sum(worker_seconds), 3) if all(value is not None for value in worker_seconds) else None,
         "factoryLoop": factory_loop,
         "harnessBundle": harness_bundle,
         "modelConfig": model_config,
@@ -734,6 +804,9 @@ def build_open_activity_run(
 def merge_activity_run(existing_activity: Any, new_run: dict[str, Any]) -> list[dict[str, Any]]:
     if not isinstance(existing_activity, list):
         raise BenchmarkSyncError("site/activity.json must contain a JSON array")
+    if any(isinstance(item, dict) and item.get("id") == new_run["id"] for item in existing_activity):
+        return [new_run if isinstance(item, dict) and item.get("id") == new_run["id"] else item
+                for item in existing_activity]
     kept = [
         item
         for item in existing_activity
@@ -846,6 +919,7 @@ def sync_benchmark_to_fieldbook(
             sealed_ids=sealed_ids,
             arm=arm,
             at_utc=at_utc,
+            run_dir=ab_summary_path.parent,
         )
         if scores_only and "canary" in validated_obs["run_id"].lower():
             open_run["factoryLoop"] += " · Canary"

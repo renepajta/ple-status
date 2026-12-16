@@ -590,6 +590,16 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
 .progress-summary article > strong small { font-size: .85rem; }
 .progress-summary article > small, .progress-summary article > span { font-size: .77rem; color: var(--muted); }
 .progress-summary a { font-size: .8rem; color: var(--violet-ink); font-weight: 700; }
+.benchmark-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.benchmark-summary article > strong { font-size: 1.5rem; }
+.benchmark-split, .benchmark-disciplines { display: grid; gap: .6rem; padding: .65rem .8rem; margin-top: .65rem; }
+.benchmark-split { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.benchmark-disciplines { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.benchmark-split > div, .benchmark-disciplines button { display: flex; flex-direction: column; gap: .2rem; font-size: .78rem; min-width: 0; }
+.benchmark-split small, .benchmark-disciplines small { font-size: .68rem; color: var(--muted); }
+.benchmark-disciplines button { text-align: left; padding: .55rem .65rem; border: 1px solid var(--rule); border-radius: .3rem; background: transparent; color: var(--ink); cursor: pointer; }
+.benchmark-disciplines button[aria-pressed="true"] { background: var(--stone-paper); border-color: var(--violet-ink); }
+.benchmark-disciplines button:focus-visible { outline: 2px solid var(--violet-ink); outline-offset: 2px; }
 .bundle-strip { padding: .55rem .8rem; margin: .7rem 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: .35rem 1.2rem; font-size: .73rem; }
 .bundle-strip > div { min-width: 0; }
 .bundle-strip strong { color: var(--violet-ink); margin-right: .4rem; white-space: nowrap; }
@@ -602,7 +612,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
 .progression-section, .compact-observations { margin-top: .7rem; padding: .8rem 1rem; }
 .progression-section .section-row { margin-bottom: .3rem; }
 .section-row > small { font-size: .72rem; color: var(--muted); }
-.milestone-chart { height: 7rem; display: flex; align-items: stretch; gap: .65rem; margin: .4rem 0 .7rem; }
+.milestone-chart { height: 8.5rem; display: flex; align-items: stretch; gap: .65rem; margin: .4rem 0 .7rem; }
 .milestone-chart > div { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; font-size: .7rem; }
 .milestone-chart strong { font-size: .73rem; }
 .milestone-chart small { font-size: .65rem; text-align: center; }
@@ -647,6 +657,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
 .distilled-page + .footer { margin-top: 1rem; }
 @media (max-width: 60rem) {
   .progress-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .benchmark-disciplines { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bundle-strip, .current-bundle, .compact-bundle { grid-template-columns: 1fr; }
 }
 @media (max-width: 38rem) {
@@ -655,6 +666,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
   .progress-summary { gap: .4rem; }
   .progress-summary article { padding: .6rem; }
   .progress-summary article > strong { font-size: 1.4rem; }
+  .benchmark-split { grid-template-columns: 1fr; }
   .observation-columns { grid-template-columns: 1fr; }
   .milestone-chart { gap: .18rem; }
   .milestone-chart strong, .milestone-chart small { font-size: .55rem; }

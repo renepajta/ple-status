@@ -271,6 +271,8 @@ export const BENCHMARK_DISCIPLINES = [
   "Cross-Discipline / Specifications & Controls",
 ];
 
+export const PAPER_DISCIPLINE_WEIGHTS = {Civil: 9, Electrical: 18, Mechanical: 23, Structural: 6};
+
 const CROSS_DISCIPLINE_OPEN_TASKS = new Set([
   "data-center-site-model",
   "pre-application-capacity-response",
@@ -310,6 +312,25 @@ function medianOf(values) {
   const mid = Math.floor(sorted.length / 2);
   const raw = sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
   return round6(raw);
+}
+
+function populationSd(values) {
+  if (!values.length) return null;
+  const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+  return round6(Math.sqrt(values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length));
+}
+
+function quantileOf(values, probability) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const position = (sorted.length - 1) * probability;
+  const lower = Math.floor(position);
+  return round6(sorted[lower] + (sorted[Math.ceil(position)] - sorted[lower]) * (position - lower));
+}
+
+function completeSum(values) {
+  return values.length && values.every(value => value != null)
+    ? values.reduce((sum, value) => sum + value, 0) : null;
 }
 
 export function disciplineForTask(taskId, domain) {
@@ -370,11 +391,14 @@ export function formatDenominator(scored, comparable, total) {
   return `${scored} / ${total} scored · ${comparable} / ${total} comparable`;
 }
 
-export function estimateOpusCostUsd({inputTokens, outputTokens, calls = 1} = {}) {
-  for (const value of [inputTokens, outputTokens, calls]) {
+export function estimateOpusCostUsd({inputTokens, outputTokens, cachedInputTokens, calls = 1} = {}) {
+  for (const value of [inputTokens, outputTokens, cachedInputTokens, calls]) {
     if (value != null && (!Number.isFinite(value) || value < 0)) {
       throw new RangeError("Cost telemetry must contain finite, non-negative counts");
     }
+  }
+  if (cachedInputTokens != null && (inputTokens == null || cachedInputTokens > inputTokens)) {
+    throw new RangeError("Cached input tokens exceed recorded input tokens");
   }
   if (inputTokens == null && outputTokens == null) return null;
   const turns = calls ?? 1;
@@ -382,7 +406,10 @@ export function estimateOpusCostUsd({inputTokens, outputTokens, calls = 1} = {})
     return calls === 0 && inputTokens === 0 && outputTokens === 0 ? 0 : null;
   }
   const freshShare = turns <= 1 ? 1 : Math.min(1, 1 / turns + 0.15 * (1 - 1 / turns));
-  const cost = ((inputTokens ?? 0) * (freshShare * 5.5 + (1 - freshShare) * 0.5) +
+  const inputCost = cachedInputTokens == null
+    ? (inputTokens ?? 0) * (freshShare * 5.5 + (1 - freshShare) * 0.5)
+    : (inputTokens - cachedInputTokens) * 5 + cachedInputTokens * 0.5;
+  const cost = (inputCost +
     (outputTokens ?? 0) * 25) / 1e6;
   return Math.round(cost * 100) / 100;
 }
@@ -741,6 +768,7 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
       cohortBadge,
       domain,
       discipline,
+      paperDiscipline: Object.keys(PAPER_DISCIPLINE_WEIGHTS).find(name => domain === `${name} engineering`) ?? null,
       runState,
       snapshotAScore,
       finalABScore,
@@ -757,6 +785,10 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
       outcomeBadge: outcomeMeta,
       stageTelemetry,
       estCostUsd,
+      wallSeconds: match ? completeSum(match.entries.map(entry => entry.wallSeconds)) : null,
+      inputTokens: match ? completeSum(match.entries.map(entry => entry.inputTokens)) : null,
+      outputTokens: match ? completeSum(match.entries.map(entry => entry.outputTokens)) : null,
+      cachedInputTokens: match ? completeSum(match.entries.map(entry => entry.cachedInputTokens)) : null,
     };
   });
 
@@ -847,6 +879,23 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
 
   const standaloneCohort = cohorts.find(c => c.cohort === "standalone");
   const liveMcpCohort = cohorts.find(c => c.cohort === "live-mcp");
+  const inputTokens = completeSum(rows.map(row => row.inputTokens));
+  const cachedInputTokens = completeSum(rows.map(row => row.cachedInputTokens));
+  const singleRun = latestTelemetryRun && rows.every(row => row.runId === latestTelemetryRun.id);
+  const repairedRows = rows.filter(row => row.repairOutcome === "repaired_verified");
+  const repairedPairs = repairedRows.filter(row => row.repairDelta !== null);
+  const paperDisciplines = Object.entries(PAPER_DISCIPLINE_WEIGHTS).map(([discipline, weight]) => {
+    const subset = rows.filter(row => row.paperDiscipline === discipline);
+    const scored = subset.filter(row => row.finalABScore !== null);
+    const comparable = subset.filter(row => row.repairDelta !== null);
+    return {
+      discipline, weight, totalTasks: subset.length, scoredTasks: scored.length, comparableTasks: comparable.length,
+      beforeRepairMean: meanOf(comparable.map(row => row.snapshotAScore)),
+      afterRepairMean: meanOf(scored.map(row => row.finalABScore)),
+    };
+  });
+  const weightedMean = field => paperDisciplines.every(group => group[field] !== null)
+    ? round6(paperDisciplines.reduce((sum, group) => sum + group[field] * group.weight, 0) / 56) : null;
 
   const summary = {
     openTaskCount: rows.length,
@@ -874,6 +923,23 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
     beforeRepairMedian: medianOf(comparableRows.map(r => r.snapshotAScore)),
     afterRepairMean: meanOf(scoredRows.map(r => r.finalABScore)),
     afterRepairMedian: medianOf(scoredRows.map(r => r.finalABScore)),
+    beforeRepairSd: populationSd(comparableRows.map(row => row.snapshotAScore)),
+    afterRepairSd: populationSd(scoredRows.map(row => row.finalABScore)),
+    afterRepairQ1: quantileOf(scoredRows.map(row => row.finalABScore), 0.25),
+    afterRepairQ3: quantileOf(scoredRows.map(row => row.finalABScore), 0.75),
+    stage2BeforeMean: weightedMean("beforeRepairMean"),
+    stage2AfterMean: weightedMean("afterRepairMean"),
+    wallSeconds: singleRun ? latestTelemetryRun.wallSeconds ?? null : null,
+    workerWallSeconds: singleRun
+      ? latestTelemetryRun.workerWallSeconds ?? completeSum(rows.map(row => row.wallSeconds)) : null,
+    inputTokens,
+    cachedInputTokens,
+    promptCacheHitRate: inputTokens > 0 && cachedInputTokens !== null ? cachedInputTokens / inputTokens : null,
+    averageCostPerTask: rows.every(row => row.estCostUsd !== null) && rows.length
+      ? sumEstimatedCosts(rows.map(row => row.estCostUsd)) / rows.length : null,
+    appliedRepairCount: repairedRows.length,
+    appliedRepairComparableCount: repairedPairs.length,
+    appliedRepairDeltaMean: meanOf(repairedPairs.map(row => row.repairDelta)),
     netRepairDeltaMean: meanOf(comparableRows.map(r => r.repairDelta)),
     netRepairDeltaMedian: medianOf(comparableRows.map(r => r.repairDelta)),
     netRepairPointGain: comparableRows.length
@@ -933,6 +999,7 @@ export function computeOpen21Benchmarks(book, {arm = "candidate"} = {}) {
     summary,
     cohorts,
     disciplines,
+    paperDisciplines,
     rows,
     stagePipeline,
     sealedHoldout: {

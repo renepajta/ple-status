@@ -8,6 +8,7 @@ import {OBSERVATION_FORBIDDEN_RE, validateCommandGraph} from "./benchmarks.mjs";
 export {
   BENCHMARK_COHORTS,
   BENCHMARK_DISCIPLINES,
+  PAPER_DISCIPLINE_WEIGHTS,
   CELL_STATES,
   HARNESS_STAGES,
   INTERVIEW_TAKEAWAY_THEMES,
@@ -113,7 +114,7 @@ export function mergeActivity(earlier, latest) {
     const prior = byId.get(run.id);
     if (!prior || run.at >= prior.at) {
       const provenance = {};
-      for (const key of ["factoryLoop", "harnessBundle", "modelConfig", "benchmarkRunId"]) {
+      for (const key of ["factoryLoop", "harnessBundle", "modelConfig", "benchmarkRunId", "wallSeconds", "workerWallSeconds"]) {
         if (prior?.[key] !== undefined) provenance[key] = prior[key];
       }
       byId.set(run.id, {...provenance, ...run});

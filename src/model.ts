@@ -263,6 +263,8 @@ export type AtomicRollbackState =
   | "rolled_back_to_A"
   | "not_recorded";
 
+export type PaperDiscipline = "Civil" | "Electrical" | "Mechanical" | "Structural";
+
 export type BenchmarkDiscipline =
   | "Structural / Civil / Geotechnical"
   | "Mechanical / Thermal / CFD"
@@ -287,6 +289,8 @@ export type StageTelemetry = {
 };
 
 export type ABBenchmarkEntry = {
+  wallSeconds?: number | null;
+  cachedInputTokens?: number | null;
   comparable?: boolean;
   toolAudit?: {mcp?: string; toolkit?: string};
   inputTokens?: number | null;
@@ -325,6 +329,8 @@ export type ActivityTrial = {
 };
 
 export type ActivityRun = {
+  wallSeconds?: number | null;
+  workerWallSeconds?: number | null;
   benchmarkRunId?: string;
   factoryLoop?: string;
   harnessBundle?: RunProvenance["harnessBundle"];
@@ -340,6 +346,11 @@ export type ActivityRun = {
 };
 
 export type Open21TaskRow = RunProvenance & {
+  wallSeconds: number | null;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  cachedInputTokens: number | null;
+  paperDiscipline: PaperDiscipline | null;
   runId: string | null;
   estCostUsd: number | null;
   id: string;
@@ -458,6 +469,21 @@ export type Open21StagePipeline = {
 export type Open21BenchmarkView = RunProvenance & {
   arm: "control" | "candidate";
   summary: {
+    beforeRepairSd: number | null;
+    afterRepairSd: number | null;
+    afterRepairQ1: number | null;
+    afterRepairQ3: number | null;
+    stage2BeforeMean: number | null;
+    stage2AfterMean: number | null;
+    wallSeconds: number | null;
+    workerWallSeconds: number | null;
+    inputTokens: number | null;
+    cachedInputTokens: number | null;
+    promptCacheHitRate: number | null;
+    averageCostPerTask: number | null;
+    appliedRepairCount: number;
+    appliedRepairComparableCount: number;
+    appliedRepairDeltaMean: number | null;
     estCostUsd: number | null;
     costMeasuredTasks: number;
     openTaskCount: number;
@@ -513,6 +539,15 @@ export type Open21BenchmarkView = RunProvenance & {
   };
   cohorts: Open21CohortSummary[];
   disciplines: Open21DisciplineSummary[];
+  paperDisciplines: {
+    discipline: PaperDiscipline;
+    weight: number;
+    totalTasks: number;
+    scoredTasks: number;
+    comparableTasks: number;
+    beforeRepairMean: number | null;
+    afterRepairMean: number | null;
+  }[];
   rows: Open21TaskRow[];
   stagePipeline: Open21StagePipeline;
   sealedHoldout: {

@@ -1,6 +1,6 @@
 import {useMemo, useState} from "react";
 import {
-  BENCHMARK_DISCIPLINES, cohortMeta, computeOpen21Benchmarks, estimateOpusCostUsd,
+  PAPER_DISCIPLINE_WEIGHTS, cohortMeta, computeOpen21Benchmarks, estimateOpusCostUsd,
   formatBenchmarkScore, formatRepairDelta, formatUsdCost, liveStageMeta,
 } from "../site/projection.mjs";
 import {benchmarkRelease, completedBenchmarkRuns, runProvenance} from "../site/benchmarks.mjs";
@@ -77,6 +77,8 @@ function LiveRunnerPanel({liveFeed}: {liveFeed?: LiveTelemetryFeed}) {
 
 const viewFor = (book: Book, run?: ActivityRun) => computeOpen21Benchmarks({...book, activity: run ? [run] : []});
 const runLabel = (run: ActivityRun, index: number) => `Benchmark #${index + 1} · ${benchmarkRelease(run)}`;
+const spread = (value: number | null) => value === null ? "N/E" : `${(value * 100).toFixed(2)} pp`;
+const cacheRate = (value: number | null) => value === null ? "Not recorded" : `${(value * 100).toFixed(1)}%`;
 
 function CompletedBenchmarks({book}: {book: Book}) {
   const runs = useMemo(() => completedBenchmarkRuns(book), [book]);
@@ -94,7 +96,7 @@ function CompletedBenchmarks({book}: {book: Book}) {
   const outcome = (row: typeof view.rows[number]) => row.repairOutcome === "hold" ? "Held"
     : row.cellStateAB.reusesSnapshotA ? "Reused A" : row.repairOutcome === "repaired_verified" ? "Repaired" : "Unchanged";
   const rows = view.rows.filter(row => (!query || `${row.id} ${human(row.id)}`.toLowerCase().includes(query.toLowerCase())) &&
-    (!cohort || row.cohort === cohort) && (!discipline || row.discipline === discipline) && (!outcomeFilter || outcome(row) === outcomeFilter));
+    (!cohort || row.cohort === cohort) && (!discipline || row.paperDiscipline === discipline) && (!outcomeFilter || outcome(row) === outcomeFilter));
   const summary = view.summary;
   const costs = view.rows.map(row => row.estCostUsd);
   const cost = selected && costs.every(value => value !== null) ? costs.reduce<number>((sum, value) => sum + (value ?? 0), 0) : null;
@@ -113,22 +115,50 @@ function CompletedBenchmarks({book}: {book: Book}) {
         {runs.length >= 2 && <button className="tag tag-blue" aria-pressed={compare} onClick={() => setCompare(!compare)}>Compare Δ</button>}
       </div>
       <BundleStrip bundle={runProvenance(selected)}/>
-      <section className="progress-summary" aria-label="Four-card benchmark summary">
-        <article className="paper"><small>Verified Mean [A+B]</small><strong>{formatBenchmarkScore(summary.afterRepairMean, 2)}</strong>
-          <span>{summary.comparableCount < summary.scoredCount ? "Comparable [A]" : "Draft [A]"} {formatBenchmarkScore(summary.beforeRepairMean, 2)} · Paired lift {formatRepairDelta(summary.netRepairDeltaMean, 2)}</span>
+      <section className="progress-summary benchmark-summary" aria-label="Benchmark summary">
+        <article className="paper" data-benchmark-distribution><small>Verified Mean [A+B]</small><strong>{formatBenchmarkScore(summary.afterRepairMean, 2)} <small>± {spread(summary.afterRepairSd)}</small></strong>
+          <span>SD [A+B] {spread(summary.afterRepairSd)} · {summary.scoredCount} graded tasks</span>
+          <span>Draft [A] {formatBenchmarkScore(summary.beforeRepairMean, 2)} ± {spread(summary.beforeRepairSd)} · SD [A]</span>
+          <span>{summary.comparableCount} comparable tasks · Paired lift {formatRepairDelta(summary.netRepairDeltaMean, 2)}</span>
+          <span>Median [A+B] {formatBenchmarkScore(summary.afterRepairMedian, 2)} · IQR {formatBenchmarkScore(summary.afterRepairQ1, 2)}–{formatBenchmarkScore(summary.afterRepairQ3, 2)}</span>
           {compare && prior && <span>Previous benchmark: {formatRepairDelta(summary.afterRepairMean === null || prior.summary.afterRepairMean === null ? null : summary.afterRepairMean - prior.summary.afterRepairMean, 2)}</span>}</article>
         <article className="paper"><small>Scored Coverage</small><strong>{summary.scoredCount} / 21 <small>Open</small></strong>
           <span>{summary.comparableCount} / 21 comparable A → A+B</span><span>8 Holdouts Sealed</span></article>
-        <article className="paper"><small>Total Cost</small><strong data-benchmark-sweep-cost>{formatUsdCost(cost)}</strong><span>Token-based estimate · not billed usage</span></article>
+        <article className="paper"><small>Total Cost</small><strong data-benchmark-sweep-cost>{formatUsdCost(cost)}</strong>
+          <span data-benchmark-cache-hit>Prompt-Cache Hit {cacheRate(summary.promptCacheHitRate)}</span>
+          <span>{formatUsdCost(summary.averageCostPerTask)} / task</span><span>Token-based estimate · not billed usage</span></article>
         <article className="paper"><small>Compactions</small><strong>{summary.totalCompactions ?? "—"}</strong></article>
+        <article className="paper" data-stage2-estimate><small>Stage-2 Weighted Estimate [A → A+B]</small>
+          <strong>{formatBenchmarkScore(summary.stage2BeforeMean, 2)} → {formatBenchmarkScore(summary.stage2AfterMean, 2)}</strong>
+          <span>Discipline-reweighted dev estimate (23M·18E·9C·6S), not a hidden-set score.</span></article>
+        <article className="paper" data-benchmark-runtime><small>Elapsed Benchmark Wall-Clock</small>
+          <strong>{shortDuration(summary.wallSeconds)}</strong>
+          <span>{summary.wallSeconds === null ? "Start/finish timing not recorded" : `${(summary.wallSeconds / 60).toFixed(1)}m elapsed`}</span>
+          <span>Summed Worker Time {shortDuration(summary.workerWallSeconds)}</span></article>
+      </section>
+      <p className="matrix-note">Population SD measures spread across graded tasks, not repeatability. Draft [A] and paired lift use comparable tasks only; IQR is the 25th–75th percentile (linear interpolation).</p>
+      <section className="paper benchmark-split" aria-label="Cohort and repair split" data-benchmark-cohorts>
+        {view.cohorts.map(group => <div key={group.cohort}><strong>{group.shortLabel} ({group.totalTasks})</strong>
+          <span>{formatBenchmarkScore(group.beforeRepairMean, 2)} → {formatBenchmarkScore(group.afterRepairMean, 2)}</span>
+          <small>{group.scoredTasks} / {group.totalTasks} scored · {group.comparableTasks} comparable</small></div>)}
+        <div><strong>Applied Repairs</strong><span>{summary.appliedRepairCount} tasks · Δ {formatRepairDelta(summary.appliedRepairDeltaMean, 2)}</span>
+          <small>{summary.appliedRepairComparableCount} paired tasks; excludes no-ops and rollbacks</small></div>
+      </section>
+      <section className="paper benchmark-disciplines" aria-label="Filter by official PLE discipline" data-benchmark-disciplines>
+        {view.paperDisciplines.map(group => <button key={group.discipline} aria-pressed={discipline === group.discipline}
+          onClick={() => setDiscipline(discipline === group.discipline ? "" : group.discipline)}>
+          <strong>{group.discipline} · {group.weight}/56</strong>
+          <span>{formatBenchmarkScore(group.beforeRepairMean, 2)} → {formatBenchmarkScore(group.afterRepairMean, 2)}</span>
+          <small>{group.scoredTasks} / {group.totalTasks} scored · {group.comparableTasks} comparable</small>
+        </button>)}
       </section>
       <section className="paper progression-section" aria-labelledby="score-trends-title">
         <h2 id="score-trends-title">Benchmark-over-Benchmark Progression</h2>
         <div className="milestone-chart" data-benchmark-progression role="img" aria-label="Verified means across completed Full Open-21 benchmarks">
           {progression.map(({run, view: point}, index) => <div key={run.id}>
-            <strong>{formatBenchmarkScore(point.summary.afterRepairMean, 2)}</strong>
+            <strong>Mean [A+B] {formatBenchmarkScore(point.summary.afterRepairMean, 2)}</strong>
             <span className="milestone-track"><i style={{height: `${(point.summary.afterRepairMean ?? 0) * 100}%`}}/></span>
-            <small>#{index + 1} · {benchmarkRelease(run)}<br/>{point.summary.scoredCount} / 21 scored</small>
+            <small>#{index + 1} · {benchmarkRelease(run)}<br/>SD [A+B] {spread(point.summary.afterRepairSd)} · {shortDuration(point.summary.wallSeconds)}<br/>{point.summary.scoredCount} / 21 scored</small>
           </div>)}
         </div>
         <p className="matrix-note">Each bar is one completed sweep, never a best-of composite. Harness or model changes are not causal evidence.</p>
@@ -137,18 +167,18 @@ function CompletedBenchmarks({book}: {book: Book}) {
     <div className="filters benchmark-filters paper">
       <label>Find open task<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Task name or slug"/></label>
       <label>Room Type<select value={cohort} onChange={event => setCohort(event.target.value)}><option value="">All rooms</option><option value="standalone">File Room (13)</option><option value="live-mcp">MCP Room (8)</option></select></label>
-      <label>Discipline<select value={discipline} onChange={event => setDiscipline(event.target.value)}><option value="">All disciplines</option>{BENCHMARK_DISCIPLINES.map(name => <option key={name}>{name}</option>)}</select></label>
+      <label>Discipline<select value={discipline} onChange={event => setDiscipline(event.target.value)}><option value="">All disciplines</option>{Object.keys(PAPER_DISCIPLINE_WEIGHTS).map(name => <option key={name}>{name}</option>)}</select></label>
       {selected && <label>Outcome<select value={outcomeFilter} onChange={event => setOutcomeFilter(event.target.value)}><option value="">All outcomes</option>{["Unchanged", "Repaired", "Reused A", "Held"].map(label => <option key={label}>{label}</option>)}</select></label>}
       <small role="status">{rows.length} / 21 shown</small>
     </div>
     <div className="paper bench-table-wrap bench-matrix-wrap"><table className="bench-table bench-matrix-table">
-      <thead><tr>{["Task", "Draft [A]", "Verified [A+B]", "Lift", "Outcome", "Tool Audit", "Turns", "Cost ($)"].map(label => <th key={label}>{label}</th>)}</tr></thead>
+      <thead><tr>{["Task", "Draft [A]", "Verified [A+B]", "Lift", "Outcome", "Tool Audit", "Turns", "Clock", "Cost ($)"].map(label => <th key={label}>{label}</th>)}</tr></thead>
       <tbody>{rows.map(row => {
         const entry = selected?.abBenchmarks?.find(entry => entry.arm === "candidate" && entry.task === row.id);
         const trial = selected?.trials.find(trial => trial.arm === "candidate" && trial.task === row.id);
         const priorScore = prior?.rows.find(previous => previous.id === row.id)?.finalABScore;
         return <tr key={row.id} data-benchmark-row data-task={row.id} data-cohort={row.cohort}>
-          <th scope="row">{human(row.id)}<small className="row-sub">{row.cohortBadge.shortLabel} · {row.discipline}</small></th>
+          <th scope="row">{human(row.id)}<small className="row-sub">{row.cohortBadge.shortLabel} · {row.paperDiscipline ?? row.discipline}</small></th>
           <td>{selected ? formatBenchmarkScore(row.snapshotAScore) : "—"}</td>
           <td>{selected ? formatBenchmarkScore(row.finalABScore) : "—"}
             {compare && prior && <small className="row-sub">Previous Δ {formatRepairDelta(row.finalABScore === null || priorScore == null ? null : row.finalABScore - priorScore)}</small>}</td>
@@ -157,7 +187,9 @@ function CompletedBenchmarks({book}: {book: Book}) {
           <td>{entry?.toolAudit?.mcp && <span className="row-sub">MCP: {human(entry.toolAudit.mcp.replaceAll("_", "-"))}</span>}
             {entry?.toolAudit?.toolkit || trial?.toolkit ? `Toolkit: ${human((entry?.toolAudit?.toolkit ?? trial?.toolkit ?? "").replaceAll("_", "-"))}` : !entry?.toolAudit?.mcp && "—"}
             {trial?.tools != null && <small className="row-sub">{trial.tools} tools recorded</small>}</td>
-          <td>{entry?.calls ?? trial?.dispatches ?? "—"}</td><td data-benchmark-task-cost>{formatUsdCost(row.estCostUsd)}</td>
+          <td>{entry?.calls ?? trial?.dispatches ?? "—"}</td><td data-benchmark-task-clock>{shortDuration(row.wallSeconds)}</td>
+          <td data-benchmark-task-cost>{formatUsdCost(row.estCostUsd)}
+            {row.cachedInputTokens !== null && <small className="row-sub">Cache {cacheRate(row.inputTokens ? row.cachedInputTokens / row.inputTokens : null)}</small>}</td>
         </tr>;
       })}</tbody>
     </table></div>

@@ -16,11 +16,17 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 from sync_benchmark_to_fieldbook import (  # noqa: E402
     BenchmarkSyncError,
     main as sync_cli_main,
+    merge_activity_run,
     sync_benchmark_to_fieldbook,
 )
 
 
 class SyncBenchmarkTests(unittest.TestCase):
+    def test_backfill_replaces_only_the_matching_run_without_reordering_history(self) -> None:
+        prior = [{"id": "new", "at": "z"}, {"id": "old", "at": "a"}]
+        updated = {**prior[0], "wallSeconds": 60}
+        self.assertEqual(merge_activity_run(prior, updated), [updated, prior[1]])
+
     def setUp(self) -> None:
         scratch_parent = REPO_ROOT / ".impeccable" / "sync-scratch"
         scratch_parent.mkdir(parents=True, exist_ok=True)
@@ -191,6 +197,65 @@ class SyncBenchmarkTests(unittest.TestCase):
             encoding="utf-8",
         )
         return run_dir
+
+    def test_completed_f22_sync_extracts_runtime_and_cache_without_source_writes(self) -> None:
+        run_dir = self._sample_run_dir("open21-f22-bench2")
+        summary_path = run_dir / "benchmarks_ab_summary.json"
+        summary = json.loads(summary_path.read_text())
+        summary.update(started_at="2026-12-20T07:00:00Z", finished_at="2026-12-20T08:00:00Z", elapsed_sec=999)
+        for idx, row in enumerate(summary["tasks"]):
+            row["elapsed_sec"] = 100 + idx
+        summary_path.write_text(json.dumps(summary))
+        for idx in range(3):
+            bundle = run_dir / "tasks" / self.open_tasks[idx] / "ab_bundle"
+            (bundle / "traces").mkdir(parents=True)
+            if idx < 2:
+                (bundle / "receipt.json").write_text(json.dumps({"timing": {
+                    "input_tokens": 1200, "output_tokens": 30, "cache_read_input_tokens": 450,
+                }}))
+            if idx != 1:
+                for stage in (0, 1):
+                    (bundle / "traces" / f"stage{stage}_trace.json").write_text(json.dumps({"events": [
+                        {"type": "assistant", "usage": {
+                            "input_tokens": 100, "cache_read_input_tokens": 150,
+                            "cache_creation_input_tokens": 25, "output_tokens": 10,
+                        }},
+                        {"type": "tool_result", "result": {"cache_read_input_tokens": 999999}},
+                    ]}))
+        before = {path: path.read_bytes() for path in run_dir.rglob("*") if path.is_file()}
+        sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook, scores_only=True)
+        run = json.loads((self.fieldbook / "site" / "activity.json").read_text())[-1]
+        self.assertEqual(run["wallSeconds"], 3600)
+        self.assertEqual(run["workerWallSeconds"], sum(range(100, 121)))
+        first, second, third, fourth = run["abBenchmarks"][:4]
+        self.assertEqual(first["wallSeconds"], 100)
+        self.assertEqual((first["inputTokens"], first["outputTokens"], first["cachedInputTokens"]), (1200, 30, 300))
+        self.assertEqual(second["cachedInputTokens"], 450)
+        self.assertEqual((third["inputTokens"], third["outputTokens"], third["cachedInputTokens"]), (550, 20, 300))
+        self.assertNotIn("cachedInputTokens", fourth)
+        self.assertEqual(before, {path: path.read_bytes() for path in run_dir.rglob("*") if path.is_file()})
+        activity_before = (self.fieldbook / "site" / "activity.json").read_bytes()
+        summary["tasks"][0]["cache_read_input_tokens"] = 1201
+        summary["tasks"][0]["input_tokens"] = 1200
+        summary_path.write_text(json.dumps(summary))
+        with self.assertRaisesRegex(BenchmarkSyncError, "exceed"):
+            sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook, scores_only=True)
+        self.assertEqual(activity_before, (self.fieldbook / "site" / "activity.json").read_bytes())
+
+    def test_missing_worker_timing_stays_unknown_and_reversed_sweep_is_rejected(self) -> None:
+        run_dir = self._sample_run_dir()
+        summary_path = run_dir / "benchmarks_ab_summary.json"
+        summary = json.loads(summary_path.read_text())
+        summary["tasks"][0]["elapsed_sec"] = 100
+        summary_path.write_text(json.dumps(summary))
+        sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook)
+        run = json.loads((self.fieldbook / "site" / "activity.json").read_text())[-1]
+        self.assertEqual(run["wallSeconds"], 1840.5)
+        self.assertIsNone(run["workerWallSeconds"])
+        summary.update(started_at="2026-12-20T09:00:00Z", finished_at="2026-12-20T08:00:00Z")
+        summary_path.write_text(json.dumps(summary))
+        with self.assertRaisesRegex(BenchmarkSyncError, "wall-clock"):
+            sync_benchmark_to_fieldbook(run_dir, root=self.fieldbook)
 
     def test_scores_only_preserves_observations_and_dry_run_is_read_only(self) -> None:
         run_dir = self._sample_run_dir("open21-f21-example")

@@ -1,8 +1,31 @@
-import {readFileSync} from "node:fs";
+import {existsSync, readFileSync, readdirSync} from "node:fs";
 import {assembleFieldbook} from "../site/projection.mjs";
 import {validateRingPlan, withoutHoldout} from "../site/rings.mjs";
 
 export const readJson = file => JSON.parse(readFileSync(file, "utf8"));
+
+export function redactHoldoutIdentities(text, rings) {
+  for (const [index, id] of rings.sealedHoldout.entries()) {
+    const words = id.replaceAll("-", " ");
+    const title = words.replace(/\b\w/g, char => char.toUpperCase());
+    text = text.replaceAll(id, `sealed-holdout-${index + 1}`)
+      .replaceAll(words, `sealed holdout ${index + 1}`)
+      .replaceAll(title, `Sealed Holdout ${index + 1}`);
+  }
+  return text;
+}
+
+export function checkPublicArtifacts(root, rings) {
+  const dist = new URL("dist/", root);
+  if (!existsSync(dist)) return;
+  for (const path of readdirSync(dist, {recursive: true})) {
+    if (!/\.(?:html|json|js|css)$/.test(path)) continue;
+    const body = readFileSync(new URL(path, dist), "utf8");
+    if (redactHoldoutIdentities(body, rings) !== body) {
+      throw new Error(`Sealed task identity in public build: ${path}`);
+    }
+  }
+}
 
 export function readRingPlan(root) {
   let contents;

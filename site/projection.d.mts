@@ -16,7 +16,7 @@ import type {
   RunProvenance,
   ScoreTrendsView,
 } from "../src/model";
-export {estimateOpusCostUsd, formatUsdCost, liveStageMeta} from "./benchmarks.mjs";
+export {estimateOpusCostUsd, formatUsdCost, liveStageMeta, PAPER_DISCIPLINE_WEIGHTS} from "./benchmarks.mjs";
 
 export const BENCHMARK_COHORTS: BenchmarkCohort[];
 export const BENCHMARK_DISCIPLINES: BenchmarkDiscipline[];

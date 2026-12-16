@@ -1,9 +1,10 @@
 import {execFileSync} from "node:child_process";
 import {readFileSync} from "node:fs";
-import {readFieldbook} from "./fieldbook-data.mjs";
+import {checkPublicArtifacts, readFieldbook} from "./fieldbook-data.mjs";
 
 const root = new URL("../", import.meta.url);
-readFieldbook(root);
+const book = readFieldbook(root);
+checkPublicArtifacts(root, book.rings);
 const paths = execFileSync("git", ["ls-files", "-z"], {cwd: root}).toString().split("\0").filter(Boolean);
 const patterns = [
   /(?:[a-z]:[\\/](?:Users|Windows)[\\/]|\/(?:home|mnt|Users)\/)[^"' ]+/i,
