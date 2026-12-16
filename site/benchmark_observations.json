@@ -62,6 +62,37 @@
           "summary": "A 98.1% prompt-cache miss rate amplified 424 pool-level HTTP 429 stalls. F2.3 rolls cache markers across system, tools and recent messages; sweep results must still verify the benefit."
         }
       ]
+    },
+    "open21-f23-bench3-clean": {
+      "run_id": "open21-f23-bench3-clean",
+      "recipe": "Benchmark 3 — F2.3 (Law #0 Silent Continuation · Rolling Cache · Host <v> Norm · 293K Pool)",
+      "takeaways": [
+        {
+          "tag": "Win",
+          "title": "Win",
+          "summary": "13/21 observed open tasks measured. Paired A -> A+B lift: +0.00 pp across 13 tasks; not a causal estimate."
+        },
+        {
+          "tag": "Root Cause",
+          "title": "Calibration",
+          "summary": "2 low-scoring tasks had confidence >= 0.45. Mean confidence-minus-score gap: -0.07 across 8 interviews; investigate judgment and authority conflicts."
+        },
+        {
+          "tag": "Root Cause",
+          "title": "Modality Friction",
+          "summary": "3 low-confidence, low-scoring tasks reported tool or modality gaps. Use concrete interview evidence for optional petoolkit helpers or SOUL.md principles, not nanny gates."
+        },
+        {
+          "tag": "Architecture",
+          "title": "Reliability / Cache",
+          "summary": "8 holds/unmeasured; 0 tasks compacted (0 unknown); 13 rate-limited (0 unknown). Mean task cache hit 86% (21 recorded). Keep holds separate from measured zeros."
+        },
+        {
+          "tag": "Architecture",
+          "title": "Next Candidate Focus",
+          "summary": "0 tasks show repair deltas or rollback. Cross-examine all four intake signals and cross-run deltas; the 3-Seat Veto Council selects <=3 fixes for one 21/21 clean-room sweep."
+        }
+      ]
     }
   }
 }

@@ -1,13 +1,998 @@
 [
   {
-    "id": "activity-a14844d78e604f86",
-    "benchmarkRunId": "open21-f22-bench2",
+    "id": "activity-59a37b1fcbe071d7",
+    "benchmarkRunId": "open21-f23-bench3-clean",
     "kind": "open",
     "wave": null,
     "state": "completed",
-    "at": "2026-12-16T15:16:06Z",
-    "wallSeconds": 17400,
-    "workerWallSeconds": 110451.857,
+    "at": "2026-12-16T19:01:56Z",
+    "wallSeconds": 3605,
+    "workerWallSeconds": 34597.768,
+    "factoryLoop": "Open21-AB-v2 (Dual-Snapshot A→A+B · ReplayAgent)",
+    "harnessBundle": {
+      "label": "freehand-opus-candidate-f23",
+      "commit": "ca0aa974cddbf0fb8a528f9730e6f55672003746",
+      "image": "plebench-serve:ca0aa974cddbf0fb8a528f9730e6f55672003746",
+      "packs": []
+    },
+    "modelConfig": {
+      "model": "Not recorded",
+      "solveEffort": "Not recorded",
+      "fixEffort": "Not recorded"
+    },
+    "trials": [
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "data-hall-mep-routing",
+        "release": null,
+        "state": "interrupted",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 1584.102,
+        "dispatches": 137,
+        "tools": null,
+        "checks": null,
+        "score": null,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "data-hall-mep-routing-offset",
+        "release": null,
+        "state": "interrupted",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 1688.378,
+        "dispatches": 149,
+        "tools": null,
+        "checks": null,
+        "score": null,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "data-center-site-model",
+        "release": null,
+        "state": "completed",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 788.419,
+        "dispatches": 25,
+        "tools": null,
+        "checks": null,
+        "score": 1,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "mv-conveyance-study",
+        "release": null,
+        "state": "interrupted",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 2864.831,
+        "dispatches": 241,
+        "tools": null,
+        "checks": null,
+        "score": null,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "heat-rejection-life-cycle-cost",
+        "release": null,
+        "state": "interrupted",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 3357.489,
+        "dispatches": 246,
+        "tools": null,
+        "checks": null,
+        "score": null,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "wind-diaphragm-shear",
+        "release": null,
+        "state": "completed",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 3432.116,
+        "dispatches": 105,
+        "tools": null,
+        "checks": null,
+        "score": 0.31746,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "roof-deck-design",
+        "release": null,
+        "state": "completed",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 2443.93,
+        "dispatches": 105,
+        "tools": null,
+        "checks": null,
+        "score": 0.257143,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "pre-application-capacity-response",
+        "release": null,
+        "state": "completed",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 1084.535,
+        "dispatches": 78,
+        "tools": null,
+        "checks": null,
+        "score": 0.512821,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "data-hall-device-takeoff",
+        "release": null,
+        "state": "interrupted",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 2219.877,
+        "dispatches": 112,
+        "tools": null,
+        "checks": null,
+        "score": null,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "fire-test-validation-memo",
+        "release": null,
+        "state": "completed",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 934.068,
+        "dispatches": 63,
+        "tools": null,
+        "checks": null,
+        "score": 0.798077,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "landscape-sheet-revision",
+        "release": null,
+        "state": "completed",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 628.555,
+        "dispatches": 61,
+        "tools": null,
+        "checks": null,
+        "score": 0.649351,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "frame-extension-method",
+        "release": null,
+        "state": "completed",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 2470.145,
+        "dispatches": 65,
+        "tools": null,
+        "checks": null,
+        "score": 0.369,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "solar-supplemental-review",
+        "release": null,
+        "state": "completed",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 760.395,
+        "dispatches": 51,
+        "tools": null,
+        "checks": null,
+        "score": 0,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "engineers-estimate-check",
+        "release": null,
+        "state": "completed",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 782.519,
+        "dispatches": 44,
+        "tools": null,
+        "checks": null,
+        "score": 0.565217,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "eor-review-corrections",
+        "release": null,
+        "state": "completed",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 2041.878,
+        "dispatches": 135,
+        "tools": null,
+        "checks": null,
+        "score": 0.27451,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "permission-to-operate-memo",
+        "release": null,
+        "state": "interrupted",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 1483.583,
+        "dispatches": 90,
+        "tools": null,
+        "checks": null,
+        "score": null,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "shoring-design-verification",
+        "release": null,
+        "state": "interrupted",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 1236.969,
+        "dispatches": 97,
+        "tools": null,
+        "checks": null,
+        "score": null,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "foundation-strategy",
+        "release": null,
+        "state": "completed",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 2361.668,
+        "dispatches": 141,
+        "tools": null,
+        "checks": null,
+        "score": 0.804287,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "footing-settlement-verification",
+        "release": null,
+        "state": "interrupted",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 969.348,
+        "dispatches": 73,
+        "tools": null,
+        "checks": null,
+        "score": null,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "solar-witness-test-package",
+        "release": null,
+        "state": "completed",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 958.549,
+        "dispatches": 99,
+        "tools": null,
+        "checks": null,
+        "score": 0.955224,
+        "kb": null,
+        "toolkit": null
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "les-mesh-resolution",
+        "release": null,
+        "state": "completed",
+        "at": "2026-12-16T19:01:56Z",
+        "seconds": 506.414,
+        "dispatches": 46,
+        "tools": null,
+        "checks": null,
+        "score": 0.439024,
+        "kb": null,
+        "toolkit": null
+      }
+    ],
+    "stageTelemetry": {
+      "currentStage": 5,
+      "compactions": 0,
+      "compactionViolation": false,
+      "zeroCompactionBadge": "verified_zero_compactions",
+      "atomicRollback": "clean_locked",
+      "stages": [
+        {
+          "stage": 0,
+          "name": "Compile",
+          "state": "completed",
+          "seconds": null,
+          "compactions": 0
+        },
+        {
+          "stage": 1,
+          "name": "Solve (Snapshot A)",
+          "state": "completed",
+          "seconds": null,
+          "compactions": 0
+        },
+        {
+          "stage": 2,
+          "name": "Mechanical Check",
+          "state": "completed",
+          "seconds": null,
+          "compactions": 0
+        },
+        {
+          "stage": 3,
+          "name": "Surgical Repair",
+          "state": "completed",
+          "seconds": null,
+          "compactions": 0
+        },
+        {
+          "stage": 4,
+          "name": "Source-Arbitrated Review",
+          "state": "completed",
+          "seconds": null,
+          "compactions": 0
+        },
+        {
+          "stage": 5,
+          "name": "Regression Lock (Final A+B)",
+          "state": "completed",
+          "seconds": 3605,
+          "compactions": 0
+        }
+      ]
+    },
+    "abBenchmarks": [
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "data-hall-mep-routing",
+        "state": "interrupted",
+        "snapshotAScore": null,
+        "finalABScore": null,
+        "repairDelta": null,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "hold",
+        "stageTelemetry": null,
+        "wallSeconds": 1584.102,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "Model HTTP 500"
+        },
+        "comparable": false,
+        "inputTokens": 6481648,
+        "outputTokens": 88353,
+        "cachedInputTokens": 2358170,
+        "calls": 137
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "data-hall-mep-routing-offset",
+        "state": "interrupted",
+        "snapshotAScore": null,
+        "finalABScore": null,
+        "repairDelta": null,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "hold",
+        "stageTelemetry": null,
+        "wallSeconds": 1688.378,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "Model HTTP 500"
+        },
+        "comparable": false,
+        "inputTokens": 7766546,
+        "outputTokens": 96815,
+        "cachedInputTokens": 3460791,
+        "calls": 149
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "data-center-site-model",
+        "state": "completed",
+        "snapshotAScore": 1,
+        "finalABScore": 1,
+        "repairDelta": 0,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "clean_verified",
+        "stageTelemetry": null,
+        "wallSeconds": 788.419,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": []
+        },
+        "inputTokens": 882129,
+        "outputTokens": 70201,
+        "cachedInputTokens": 679551,
+        "calls": 25
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "mv-conveyance-study",
+        "state": "interrupted",
+        "snapshotAScore": null,
+        "finalABScore": null,
+        "repairDelta": null,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "hold",
+        "stageTelemetry": null,
+        "wallSeconds": 2864.831,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "Model HTTP 500"
+        },
+        "comparable": false,
+        "inputTokens": 24287723,
+        "outputTokens": 154399,
+        "cachedInputTokens": 22737301,
+        "calls": 241
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "heat-rejection-life-cycle-cost",
+        "state": "interrupted",
+        "snapshotAScore": null,
+        "finalABScore": null,
+        "repairDelta": null,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "hold",
+        "stageTelemetry": null,
+        "wallSeconds": 3357.489,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "Model HTTP 500"
+        },
+        "comparable": false,
+        "inputTokens": 24325570,
+        "outputTokens": 183103,
+        "cachedInputTokens": 23046228,
+        "calls": 246
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "wind-diaphragm-shear",
+        "state": "completed",
+        "snapshotAScore": 0.31746,
+        "finalABScore": 0.31746,
+        "repairDelta": 0,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "clean_verified",
+        "stageTelemetry": null,
+        "wallSeconds": 3432.116,
+        "blindInterview": {
+          "confidence": 0.12,
+          "hardestJudgment": "Applying E2 notch wall wind load in +x per coefficient data, not literal inward normal.",
+          "conflicts": [
+            "Coefficient file sign on E2 contradicts wall's east-facing inward normal.",
+            "2024 rectangular drawings superseded by 2026 federated model and roof scan geometry."
+          ],
+          "weakPoints": [
+            "Drift 0.523 in versus 0.55 limit; re-analysis method differences could fail.",
+            "Peak unit shear diverges with mesh refinement at re-entrant corners."
+          ]
+        },
+        "inputTokens": 7968996,
+        "outputTokens": 122344,
+        "cachedInputTokens": 7509445,
+        "calls": 105
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "roof-deck-design",
+        "state": "completed",
+        "snapshotAScore": 0.257143,
+        "finalABScore": 0.257143,
+        "repairDelta": 0,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "repaired_verified",
+        "stageTelemetry": null,
+        "wallSeconds": 2443.93,
+        "blindInterview": {
+          "confidence": 0.2,
+          "hardestJudgment": "Balancing deck stiffness against braced-frame force distribution while keeping collectors under 58 kip splice capacity.",
+          "conflicts": [
+            "Criteria Rev 1 vs Rev 2 roof live load and seismic weight snow inclusion",
+            "A-201 Rev B vs Rev C screen wall SCR-N position"
+          ],
+          "weakPoints": [
+            "Drift parameters (lu, windward/leeward, truncation) may differ from grader",
+            "S10 collector margin thin; torsion distribution method sensitive"
+          ]
+        },
+        "inputTokens": 9606517,
+        "outputTokens": 144061,
+        "cachedInputTokens": 9000003,
+        "calls": 105
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "pre-application-capacity-response",
+        "state": "completed",
+        "snapshotAScore": 0.512821,
+        "finalABScore": 0.512821,
+        "repairDelta": 0,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "clean_verified",
+        "stageTelemetry": null,
+        "wallSeconds": 1084.535,
+        "blindInterview": {
+          "confidence": 0.42,
+          "hardestJudgment": "Whether to subtract pre-study non-operational projects (1.79 MW) or flag them for re-study.",
+          "conflicts": [
+            "Hosting map 3.0 MW stale versus queue-adjusted 0.8 MW.",
+            "Interim 10/15/2024 planning memo 1.8 MW omitted later application."
+          ],
+          "weakPoints": [
+            "0.8 MW may overstate headroom if study excluded 1.79 MW.",
+            "Follow-up due date ranges may not match tracking conventions."
+          ]
+        },
+        "inputTokens": 6939890,
+        "outputTokens": 51875,
+        "cachedInputTokens": 6477015,
+        "calls": 78
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "data-hall-device-takeoff",
+        "state": "interrupted",
+        "snapshotAScore": null,
+        "finalABScore": null,
+        "repairDelta": null,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "hold",
+        "stageTelemetry": null,
+        "wallSeconds": 2219.877,
+        "blindInterview": {
+          "confidence": 0.1,
+          "hardestJudgment": "Assigning wall conditions by nearest centreline while respecting emergency, damp and mounting precedence.",
+          "conflicts": [
+            "Addendum revisions versus sheet revision dates for governing device counts",
+            "Criteria manual restatement versus cited sources absent from folder"
+          ],
+          "weakPoints": [
+            "Exact counts from keyed-note geometry censuses on other sheets",
+            "Price band selection and carton/spare purchase rounding"
+          ],
+          "failureReason": "Model HTTP 500"
+        },
+        "comparable": false,
+        "inputTokens": 7189407,
+        "outputTokens": 61504,
+        "cachedInputTokens": 4716732,
+        "calls": 112
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "fire-test-validation-memo",
+        "state": "completed",
+        "snapshotAScore": 0.798077,
+        "finalABScore": 0.798077,
+        "repairDelta": 0,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "clean_verified",
+        "stageTelemetry": null,
+        "wallSeconds": 934.068,
+        "blindInterview": {
+          "confidence": 0.42,
+          "hardestJudgment": "Declining Bianca's 129 min absent reissued Red Butte report while computing 13 min error against 118 min.",
+          "conflicts": [
+            "Bianca's amended 129 min conflicts with certified Red Butte report value 118 min.",
+            "revD drawing arrived after mesh build; revC treated as governing geometry."
+          ],
+          "weakPoints": [
+            "Acceptance-criterion basis of 10% of D may be misread from procedure.",
+            "Uncertainty rounding from 8.77 to 9 min could be challenged."
+          ]
+        },
+        "inputTokens": 5318360,
+        "outputTokens": 58122,
+        "cachedInputTokens": 4801419,
+        "calls": 63
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "landscape-sheet-revision",
+        "state": "completed",
+        "snapshotAScore": 0.649351,
+        "finalABScore": 0.649351,
+        "repairDelta": 0,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "repaired_verified",
+        "stageTelemetry": null,
+        "wallSeconds": 628.555,
+        "blindInterview": {
+          "confidence": 0.42,
+          "hardestJudgment": "Committing to 11/30 conditionally while saying the 12/18 recordation can't be promised.",
+          "conflicts": [
+            "Counsel's turf exemption conflicts with SNWA WRC-2024-07 on HOA common-area parks.",
+            "Title officer and county planner map deadlines count from the wrong starting event."
+          ],
+          "weakPoints": [
+            "Memo addressed to Garrett, but task asked for memo to Callaway.",
+            "Bond and irrigation estimates rest on assumed unit costs and park scope."
+          ]
+        },
+        "inputTokens": 6087194,
+        "outputTokens": 42095,
+        "cachedInputTokens": 5759033,
+        "calls": 61
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "frame-extension-method",
+        "state": "completed",
+        "snapshotAScore": 0.369,
+        "finalABScore": 0.369,
+        "repairDelta": 0,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "clean_verified",
+        "stageTelemetry": null,
+        "wallSeconds": 2470.145,
+        "blindInterview": {
+          "confidence": 0.22,
+          "hardestJudgment": "Early striking with reshoring versus 28-day forms, given yard shoring stock and the day-250 completion.",
+          "conflicts": [
+            "TWP-09 rev C applied over rev B; rev A baseline programme not applied.",
+            "MS-14 facade method statement excluded as out of scope."
+          ],
+          "weakPoints": [
+            "Yard and laydown at limit; inclusive day counting by grader would exceed.",
+            "Strike-age day origin may differ from the grader's convention."
+          ]
+        },
+        "inputTokens": 5115567,
+        "outputTokens": 79662,
+        "cachedInputTokens": 4906663,
+        "calls": 65
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "solar-supplemental-review",
+        "state": "completed",
+        "snapshotAScore": 0,
+        "finalABScore": 0,
+        "repairDelta": 0,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "clean_verified",
+        "stageTelemetry": null,
+        "wallSeconds": 760.395,
+        "blindInterview": {
+          "confidence": 0.45,
+          "hardestJudgment": "Overturning countersigned v1 by excluding the 03:45 overnight minimum under SRP-3 §4 daytime window.",
+          "conflicts": [
+            "DIS-01 Table 3-1 study path conflicts with SRP-3 §2(b) supplemental review eligibility.",
+            "Wiki describes hourly 8,760-record export; actual file is 15-minute, 35,040 records."
+          ],
+          "weakPoints": [
+            "Table 3-1 study-path wording not addressed in memo.",
+            "Open holds H-1 to H-4 may make disposition seem non-final."
+          ]
+        },
+        "inputTokens": 3164891,
+        "outputTokens": 40717,
+        "cachedInputTokens": 2950208,
+        "calls": 51
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "engineers-estimate-check",
+        "state": "completed",
+        "snapshotAScore": 0.565217,
+        "finalABScore": 0.565217,
+        "repairDelta": 0,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "clean_verified",
+        "stageTelemetry": null,
+        "wallSeconds": 782.519,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": []
+        },
+        "inputTokens": 3694080,
+        "outputTokens": 64195,
+        "cachedInputTokens": 3318633,
+        "calls": 44
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "eor-review-corrections",
+        "state": "completed",
+        "snapshotAScore": 0.27451,
+        "finalABScore": 0.27451,
+        "repairDelta": 0,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "repaired_verified",
+        "stageTelemetry": null,
+        "wallSeconds": 2041.878,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": []
+        },
+        "inputTokens": 12079978,
+        "outputTokens": 115717,
+        "cachedInputTokens": 11299429,
+        "calls": 135
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "permission-to-operate-memo",
+        "state": "interrupted",
+        "snapshotAScore": null,
+        "finalABScore": null,
+        "repairDelta": null,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "hold",
+        "stageTelemetry": null,
+        "wallSeconds": 1483.583,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "build: RuntimeError: Handoff State Summary was empty"
+        },
+        "comparable": false,
+        "inputTokens": 7351200,
+        "outputTokens": 86330,
+        "cachedInputTokens": 6503964,
+        "calls": 90
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "shoring-design-verification",
+        "state": "interrupted",
+        "snapshotAScore": null,
+        "finalABScore": null,
+        "repairDelta": null,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "hold",
+        "stageTelemetry": null,
+        "wallSeconds": 1236.969,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": [],
+          "failureReason": "build: RuntimeError: Handoff State Summary was empty; review: RuntimeError: Handoff State Summary was empty"
+        },
+        "comparable": false,
+        "inputTokens": 11965611,
+        "outputTokens": 77620,
+        "cachedInputTokens": 10773900,
+        "calls": 97
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "foundation-strategy",
+        "state": "completed",
+        "snapshotAScore": 0.804287,
+        "finalABScore": 0.804287,
+        "repairDelta": 0,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "clean_verified",
+        "stageTelemetry": null,
+        "wallSeconds": 2361.668,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": []
+        },
+        "inputTokens": 12195236,
+        "outputTokens": 118960,
+        "cachedInputTokens": 11435327,
+        "calls": 141
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "footing-settlement-verification",
+        "state": "interrupted",
+        "snapshotAScore": null,
+        "finalABScore": null,
+        "repairDelta": null,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "hold",
+        "stageTelemetry": null,
+        "wallSeconds": 969.348,
+        "blindInterview": {
+          "confidence": 0.55,
+          "hardestJudgment": "Using recorded 900 psf stress increase despite footing geometry conflict with S-201 Rev.4.",
+          "conflicts": [
+            "Calc and monitoring log footing sizes conflict with S-201 Rev.4 Detail 3.",
+            "Register omits Item 051 from Level-3 hold conditions; Spec 3.6.B implies hold."
+          ],
+          "weakPoints": [
+            "Settlement rate extrapolation to mid-September may be oversimplified.",
+            "Hold-point scope for Block C may be overstated relative to register."
+          ],
+          "failureReason": "build: RuntimeError: Handoff State Summary was empty"
+        },
+        "comparable": false,
+        "inputTokens": 6622476,
+        "outputTokens": 61498,
+        "cachedInputTokens": 6035342,
+        "calls": 73
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "solar-witness-test-package",
+        "state": "completed",
+        "snapshotAScore": 0.955224,
+        "finalABScore": 0.955224,
+        "repairDelta": 0,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "clean_verified",
+        "stageTelemetry": null,
+        "wallSeconds": 958.549,
+        "blindInterview": {
+          "confidence": 0,
+          "hardestJudgment": "Solver self-debrief unavailable.",
+          "conflicts": [],
+          "weakPoints": []
+        },
+        "inputTokens": 9094862,
+        "outputTokens": 51363,
+        "cachedInputTokens": 8446225,
+        "calls": 99
+      },
+      {
+        "arm": "candidate",
+        "slot": 1,
+        "task": "les-mesh-resolution",
+        "state": "completed",
+        "snapshotAScore": 0.439024,
+        "finalABScore": 0.439024,
+        "repairDelta": 0,
+        "compactions": 0,
+        "compactionViolation": false,
+        "zeroCompactionBadge": "verified_zero_compactions",
+        "repairOutcome": "clean_verified",
+        "stageTelemetry": null,
+        "wallSeconds": 506.414,
+        "blindInterview": {
+          "confidence": 0.5,
+          "hardestJudgment": "Treating index ~30 in the 0.125 m fire zone as failing the 5–10 band.",
+          "conflicts": [
+            "QA standard allows either criterion alone yet expects both for life-safety work.",
+            "Study claims PASS on both; Pope and index describe different regions."
+          ],
+          "weakPoints": [
+            "Over-resolution may not be a true failure; band reading could be disputed.",
+            "3.74 m slip correction and 0.125 m inference unverified against raw mesh."
+          ]
+        },
+        "inputTokens": 3072994,
+        "outputTokens": 37193,
+        "cachedInputTokens": 2769606,
+        "calls": 46
+      }
+    ]
+  },
+  {
     "factoryLoop": "Open21-AB-v2 (Dual-Snapshot A→A+B · ReplayAgent)",
     "harnessBundle": {
       "label": "freehand-opus-candidate-f22",
@@ -20,6 +1005,14 @@
       "solveEffort": "Not recorded",
       "fixEffort": "Not recorded"
     },
+    "benchmarkRunId": "open21-f22-bench2",
+    "wallSeconds": 17400,
+    "workerWallSeconds": 110451.857,
+    "id": "activity-a14844d78e604f86",
+    "kind": "open",
+    "wave": null,
+    "state": "completed",
+    "at": "2026-12-16T15:16:06Z",
     "trials": [
       {
         "arm": "candidate",
@@ -1013,14 +2006,6 @@
     ]
   },
   {
-    "id": "activity-c8e6c2865fa5887b",
-    "benchmarkRunId": "open21-f21-bench1",
-    "kind": "open",
-    "wave": null,
-    "state": "completed",
-    "at": "2026-12-16T05:38:59Z",
-    "wallSeconds": 15077,
-    "workerWallSeconds": 98818.904,
     "factoryLoop": "Open21-AB-v2 · Clean-Room Cold-Start",
     "harnessBundle": {
       "label": "freehand-opus-candidate-f21",
@@ -1033,6 +2018,14 @@
       "solveEffort": "high",
       "fixEffort": "medium"
     },
+    "benchmarkRunId": "open21-f21-bench1",
+    "wallSeconds": 15077,
+    "workerWallSeconds": 98818.904,
+    "id": "activity-c8e6c2865fa5887b",
+    "kind": "open",
+    "wave": null,
+    "state": "completed",
+    "at": "2026-12-16T05:38:59Z",
     "trials": [
       {
         "arm": "candidate",
@@ -1952,11 +2945,6 @@
     ]
   },
   {
-    "id": "activity-59a731daf7c4ff5c",
-    "kind": "open",
-    "wave": null,
-    "state": "completed",
-    "at": "2026-12-15T17:09:23Z",
     "factoryLoop": "Open21-AB-v2 (Dual-Snapshot A→A+B · ReplayAgent) · Canary",
     "harnessBundle": {
       "label": "freehand-opus-candidate-f20",
@@ -1969,6 +2957,11 @@
       "solveEffort": "Not recorded",
       "fixEffort": "Not recorded"
     },
+    "id": "activity-59a731daf7c4ff5c",
+    "kind": "open",
+    "wave": null,
+    "state": "completed",
+    "at": "2026-12-15T17:09:23Z",
     "trials": [
       {
         "arm": "candidate",
