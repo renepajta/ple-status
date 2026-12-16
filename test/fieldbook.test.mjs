@@ -16,7 +16,7 @@ import {
 import {provisionalRings, validateRingPlan, validateRings} from "../site/rings.mjs";
 import {validateActivity, validateEvidence, validateRuns} from "../site/schema.mjs";
 import {retiredSteps} from "../site/workflow.mjs";
-import {benchmarkRelease, completedBenchmarkRuns, withLiveBenchmarkScores} from "../site/benchmarks.mjs";
+import {benchmarkRelease, completedBenchmarkRuns, liveLaneMatchesStage, liveLaneOccupancy, orderLiveLanes, withLiveBenchmarkScores} from "../site/benchmarks.mjs";
 
 const root = new URL("../", import.meta.url);
 const publishedBook = readFieldbook(root);
@@ -72,6 +72,7 @@ test("live stage pills distinguish finished, held and untouched queued lanes fro
     assert.equal(meta.pillClass, "stage-pill-finished");
   }
   assert.equal(liveStageMeta(5, {phase: "held"}).pillClass, "stage-pill-held");
+  assert.equal(liveStageMeta(5, {phase: "completed", repair_outcome: "hold"}).shortLabel, "Held");
   assert.equal(liveStageMeta(5, {phase: "held", score_ab: 1, repair_outcome: "clean_verified"}).shortLabel, "Held");
   assert.equal(liveStageMeta(0, {phase: "queued", completed_calls: 0, total_wall_sec: 0}).shortLabel, "Queued");
   assert.equal(liveStageMeta(0, {phase: "queued", completed_calls: 0, total_wall_sec: 0}).pillClass, "stage-pill-queued");
@@ -79,7 +80,7 @@ test("live stage pills distinguish finished, held and untouched queued lanes fro
     {phase: "queued", completed_calls: 1, total_wall_sec: 0},
     {phase: "queued", completed_calls: 0, total_wall_sec: 1},
     {phase: "fix", score_ab: null, repair_outcome: "pending"},
-  ]) assert.equal(liveStageMeta(5, lane).shortLabel, "5 Arbitrated Fix [A+B]");
+  ]) assert.equal(liveStageMeta(5, lane).shortLabel, "5 Cold-Eyes Review");
 });
 
 const observationReport = () => ({
@@ -198,11 +199,21 @@ test("two pure views isolate completed benchmarks from live scores and render ho
   });
   try {
     const {Benchmarks} = await server.ssrLoadModule("/src/benchmarks.tsx");
+    const {shortDuration} = await server.ssrLoadModule("/src/ui.tsx");
+    assert.equal(shortDuration(59.9), "1m 0s");
+    assert.equal(shortDuration(359.9), "6m 0s");
+    assert.equal(shortDuration(3599.9), "1h 0m");
     const payload = {
       schema_version: 1, vm_size: "Standard_D48s_v5", vcpus: 48, ram_gib: 188,
       status: "running", cycle: "Example F20 sweep", model_name: "Pinned solver", solve_effort: "high", fix_effort: "medium",
       captured_at_utc: "2026-12-15T16:00:00Z",
+      started_at_utc: "2026-12-15T10:26:00Z", sweep_elapsed_sec: 20040, slot_429_signals: 390,
       lanes: ["roof-deck-design", "engineers-estimate-check"].map((lane, i) => ({
+        started_at_utc: "2026-12-15T10:26:00Z", finished_at_utc: `2026-12-15T15:${i ? "32" : "00"}:00Z`,
+        stages_activated: {s1: true, s2: true, s3: false, s5: true, grade: true},
+        stage_durations_sec: {s1: 2460, s2: null, s3: null, s5: 1260, grade: 60},
+        stage_states: {s1: "completed", s2: "completed", s3: "skipped", s5: "modified", grade: "completed"},
+        s2_findings_count: 1,
         score_a: i ? 0.230769 : 0, score_ab: i ? 0.230769 : 1,
         repair_outcome: i ? "noop_reuses_a" : "repaired_gain",
         lane, discipline: "Engineering", mode: cohortForTask(lane), stage: 1, phase: "solve",
@@ -232,6 +243,20 @@ test("two pure views isolate completed benchmarks from live scores and render ho
       book, edition: "test", page: "live", liveTelemetry: {telemetry, endpointConfigured: true, connected: true},
     }));
     assert.match(live, /data-live-view="compact"/);
+    assert.match(live, /Sweep Clock.*5h 34m/);
+    assert.match(live, /Live Mean \[A\+B\].*61.5% · 2\/21 scored/);
+    assert.match(live, /Started 10:26 UTC/);
+    assert.match(live, /data-pool-429s[^>]*>.*HTTP 429s.*390/);
+    assert.match(live, /data-stage-pipeline/);
+    assert.match(live, /data-stage-filter="finished"[^>]*>Finished <strong>\(2\)/);
+    assert.match(live, /S1 41m 0s/);
+    assert.match(live, /S2\(1\)/);
+    assert.match(live, /S3 skip/);
+    assert.match(live, /S5 21m 0s · modified/);
+    assert.match(live, /Finished .* ago/);
+    assert.match(live, /15:32 UTC/);
+    assert.doesNotMatch(live, /Stage 0s/);
+    assert.match(live, /data-live-order="latest" aria-pressed="true"/);
     assert.match(live, /0.0% → 100.0% \(\+100.0 pp\)/);
     assert.match(live, /23.1% → 23.1% \(0.0 pp\)/);
     assert.match(live, /data-live-view-toggle="compact" aria-pressed="true"/);
@@ -245,7 +270,8 @@ test("two pure views isolate completed benchmarks from live scores and render ho
       ["completed", 5, 2, 10, "stage-pill-finished", "Finished"],
       ["held", 5, 2, 10, "stage-pill-held", "Held"],
       ["queued", 0, 0, 0, "stage-pill-queued", "Queued"],
-      ["fix", 5, 2, 10, "stage-pill-5", "5 Arbitrated Fix [A+B]"],
+      ["fix", 5, 2, 10, "stage-pill-5", "5 Cold-Eyes Review"],
+      ["grading", 5, 2, 10, "stage-pill-grading", "Grading"],
     ]) {
       const state = mergeLiveTelemetrySnapshot(null, {...payload, totals: {
         ...payload.totals, completed_calls: calls, cumulative_input_tokens: 0, cumulative_output_tokens: 0,
@@ -1019,15 +1045,86 @@ test("four-state benchmark cells distinguish measured_zero, reused_a, unmeasured
   }], book.rings), /consistency/);
 });
 
+test("live history crosses the stripping relay, with native fields taking precedence and unknowns kept honest", () => {
+  const payload = {
+    schema_version: 1, status: "running",
+    cycle: "F22(abc1234)·Open21-AB-v2(10)~2:tq4ug0:au",
+    captured_at_utc: "2026-12-16T10:05:00Z",
+    lanes: [{
+      lane: "roof-deck-design", stage: 5, phase: "s1:0.500000:0.750000:v",
+      discipline: "t2:AAAKAADwADz__wBQADz_AAHiQHsB",
+    }],
+    totals: {},
+  };
+  const projected = validateLiveTelemetryPayload(payload);
+  assert.equal(projected.started_at_utc, "2026-12-16T10:00:00.000Z");
+  assert.equal(projected.sweep_elapsed_sec, 300);
+  assert.equal(projected.slot_429_signals, 390);
+  assert.equal(projected.cycle, "F22 (abc1234) · Open21-AB-v2 (10-Lane LPT)");
+  const lane = projected.lanes[0];
+  assert.equal(lane.started_at_utc, "2026-12-16T10:00:10.000Z");
+  assert.equal(lane.finished_at_utc, "2026-12-16T10:04:00.000Z");
+  assert.equal(lane.cached_input_tokens, 123456);
+  assert.equal(lane.score_ab, 0.75);
+  assert.equal(lane.stage_states.s3, "skipped");
+  assert.equal(lane.stage_states.s5, "modified");
+  assert.equal(lane.s2_findings_count, 1);
+  assert.equal(lane.stage_durations_sec.grade, 60);
+  assert.equal(lane.stage_durations_sec.s3, null);
+  assert.equal(lane.http_429s, null);
+  assert.equal(lane.discipline, "Structural");
+  const native = validateLiveTelemetryPayload({...payload, slot_429_signals: 0, sweep_elapsed_sec: 301,
+    lanes: [{...payload.lanes[0], cached_input_tokens: 0, finished_at_utc: null, stage_states: {s5: "rolled_back"}}]});
+  assert.equal(native.slot_429_signals, 0);
+  assert.equal(native.sweep_elapsed_sec, 301);
+  assert.equal(native.lanes[0].cached_input_tokens, 0);
+  assert.equal(native.lanes[0].finished_at_utc, null);
+  assert.equal(native.lanes[0].stage_states.s5, "rolled_back");
+  const old = validateLiveTelemetryPayload({...payload, cycle: "Old sweep", lanes: [{lane: "roof-deck-design", phase: "queued"}]});
+  assert.equal(old.started_at_utc, null);
+  assert.equal(old.slot_429_signals, null);
+  assert.equal(old.lanes[0].cached_input_tokens, null);
+  const completed = validateLiveTelemetryPayload({...payload, status: "completed"});
+  assert.equal(completed.sweep_elapsed_sec, 240);
+  assert.doesNotThrow(() => validateLiveTelemetryPayload({...payload, cycle: `F22~2:${"z".repeat(100)}:1`}));
+});
+
+test("live ordering puts grading and late stages first, then newest finishes, with reversible history filters", () => {
+  const raw = [
+    {lane: "roof-deck-design", phase: "completed", finished_at_utc: "2026-12-16T10:01:00Z", total_wall_sec: 500},
+    {lane: "foundation-strategy", phase: "queued", completed_calls: 0, total_wall_sec: 0},
+    {lane: "data-center-site-model", phase: "review", stage: 5, total_wall_sec: 300},
+    {lane: "engineers-estimate-check", phase: "completed", finished_at_utc: "2026-12-16T10:02:00Z", stages_activated: {s3: true}},
+    {lane: "les-mesh-resolution", phase: "grading", stage: 5, total_wall_sec: 200},
+    {lane: "wind-diaphragm-shear", phase: "build", stage: 1, total_wall_sec: 600},
+    {lane: "mv-conveyance-study", phase: "review", stage: 5, total_wall_sec: 400},
+    {lane: "solar-supplemental-review", phase: "held"},
+  ];
+  const lanes = validateLiveTelemetryPayload({
+    schema_version: 1, status: "running", captured_at_utc: "2026-12-16T10:05:00Z", lanes: raw, totals: {},
+  }).lanes;
+  assert.deepEqual(orderLiveLanes(lanes).map(lane => lane.lane), [
+    "les-mesh-resolution", "mv-conveyance-study", "data-center-site-model", "wind-diaphragm-shear",
+    "engineers-estimate-check", "roof-deck-design", "solar-supplemental-review", "foundation-strategy",
+  ]);
+  assert.deepEqual(orderLiveLanes(lanes, "launch"), lanes);
+  assert.equal(orderLiveLanes(lanes, "runtime")[0].lane, "wind-diaphragm-shear");
+  assert.equal(liveLaneOccupancy(lanes[4]), "grade");
+  assert.equal(lanes.filter(lane => liveLaneMatchesStage(lane, "s3")).length, 1);
+  assert.equal(lanes.filter(lane => liveLaneMatchesStage(lane, "grade")).length, 1);
+  assert.equal(lanes.filter(lane => liveLaneMatchesStage(lane, "")).length, lanes.length);
+  assert.deepEqual(lanes.map(lane => lane.lane), raw.map(lane => lane.lane));
+});
+
 test("mergeLiveTelemetrySnapshot enforces anti-stale idle hiding and retains high-water sweep totals across lane exits", () => {
   assert.equal(LIVE_RUNNER_STAGES.length, 6);
   assert.deepEqual(LIVE_RUNNER_STAGES.map(s => s.shortLabel), [
     "0 Spec Compiler",
     "1 Clean Solve [A]",
     "2 Deterministic Audit",
-    "3 Surgical Fix #1",
+    "3 Surgical Fix",
     "4 Spec Check",
-    "5 Arbitrated Fix [A+B]",
+    "5 Cold-Eyes Review",
   ]);
 
   const indexHtml = readFileSync(new URL("index.html", root), "utf8");

@@ -10,6 +10,7 @@ import type {
   LiveRunnerStageMeta,
   LiveTelemetryPayload,
   LiveTelemetryState,
+  LiveTelemetryLane,
   Open21BenchmarkView,
   RepairOutcome,
   ScoreTrendsView,
@@ -42,6 +43,10 @@ export const LIVE_MCP_OPEN_TASKS: string[];
 export const STANDALONE_OPEN_TASKS: string[];
 export const LIVE_TELEMETRY_STALE_SEC: number;
 export const LIVE_RUNNER_STAGES: LiveRunnerStageMeta[];
+export const LIVE_PIPELINE: {id: string; label: string}[];
+export function liveLaneOccupancy(lane: LiveTelemetryLane): string;
+export function liveLaneMatchesStage(lane: LiveTelemetryLane, stage: string): boolean;
+export function orderLiveLanes(lanes: LiveTelemetryLane[], order?: string): LiveTelemetryLane[];
 export const INTERVIEW_TAKEAWAY_THEMES: InterviewTakeawayTheme[];
 export const HARNESS_STAGES: {
   stage: 0 | 1 | 2 | 3 | 4 | 5;

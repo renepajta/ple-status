@@ -347,6 +347,19 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: var(--meta); o
 .live-runner-head h2 { margin-top: .18rem; }
 .live-runner-head p { margin-top: .25rem; color: var(--muted); font-size: var(--small); max-width: 68ch; }
 .live-totals-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin-top: .9rem; }
+.live-total-chip small { color: var(--muted); font-size: var(--meta); }
+.live-pipeline-strip { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .8rem; }
+.live-pipeline-strip button { border: 1px solid var(--rule); border-radius: var(--pill); background: var(--folio); padding: .35rem .65rem; font-size: var(--small); color: var(--ink); }
+.live-pipeline-strip button[aria-pressed="true"] { background: var(--lilac); border-color: var(--violet); color: var(--violet-ink); }
+.live-table-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem; margin: .65rem 0; }
+.live-table-controls > small { color: var(--muted); max-width: 65ch; }
+.live-stage-trail { display: flex; flex-wrap: wrap; gap: .25rem; max-width: 27rem; margin-top: .3rem; }
+.trail-badge { border: 1px solid var(--rule); border-radius: .3rem; padding: .08rem .25rem; font-size: .65rem; font-weight: 500; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.trail-running, .trail-modified { background: var(--green-paper); border-color: #b7dec9; color: var(--green); font-weight: 700; }
+.trail-skipped { border-style: dashed; }
+.trail-rolled_back { color: var(--amber); background: var(--amber-paper); }
+.live-clock { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stage-pill-grading { background: var(--lilac); color: var(--violet-ink); border-color: #d6c2f3; padding: .3rem .65rem; }
 .live-score-verified { color: var(--green, #237348); }
 .live-score-reused { color: var(--muted); }
 .live-total-chip { display: grid; align-content: start; gap: .2rem; padding: .65rem .8rem; border: 1px solid var(--rule); border-radius: .75rem; background: var(--folio); min-width: 0; }

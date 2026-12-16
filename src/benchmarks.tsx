@@ -1,10 +1,10 @@
-import {useMemo, useState} from "react";
+import {useEffect, useMemo, useState} from "react";
 import {
   PAPER_DISCIPLINE_WEIGHTS, cohortMeta, computeOpen21Benchmarks, estimateOpusCostUsd,
   formatBenchmarkScore, formatRepairDelta, formatUsdCost, liveStageMeta,
 } from "../site/projection.mjs";
-import {benchmarkRelease, completedBenchmarkRuns, runProvenance} from "../site/benchmarks.mjs";
-import type {ActivityRun, Book, RunProvenance} from "./model";
+import {LIVE_PIPELINE, benchmarkRelease, completedBenchmarkRuns, liveLaneMatchesStage, liveLaneOccupancy, orderLiveLanes, runProvenance} from "../site/benchmarks.mjs";
+import type {ActivityRun, Book, LiveTelemetryLane, RunProvenance} from "./model";
 import type {LiveTelemetryFeed} from "./telemetry";
 import {Badge, EvidenceTime, human, shortDuration, utc} from "./ui";
 
@@ -17,11 +17,38 @@ function BundleStrip({bundle}: {bundle: RunProvenance}) {
   </section>;
 }
 
+const clockUtc = (value: string | null) => value ? `${new Date(value).toLocaleTimeString("en-GB", {timeZone: "UTC", hour: "2-digit", minute: "2-digit"})} UTC` : "Not recorded";
+const stageKeys = ["s1", "s2", "s3", "s5", "grade"] as const;
+
+function StageTrail({lane}: {lane: LiveTelemetryLane}) {
+  const keys = stageKeys.filter(key => lane.stages_activated[key] || lane.stage_states[key] === "skipped");
+  return <div className="live-stage-trail" data-stage-trail aria-label="Recorded stage activation and duration">
+    {keys.length ? keys.map(key => {
+      const state = lane.stage_states[key], seconds = lane.stage_durations_sec[key];
+      const label = key === "grade" ? "Gr" : key.toUpperCase();
+      return <span key={key} className={`trail-badge trail-${state}`} data-trail-stage={key}
+        title={`${label}: ${state.replaceAll("_", " ")}${seconds === null ? "; duration not recorded" : `; ${seconds.toFixed(1)} seconds`}`}>
+        {label}{key === "s2" && lane.s2_findings_count !== null ? `(${lane.s2_findings_count})` : ""}
+        {state === "skipped" ? " skip" : seconds === null ? " —" : ` ${shortDuration(seconds)}`}
+        {key === "s5" && ["modified", "rolled_back", "unchanged"].includes(state) ? ` · ${state.replaceAll("_", "-")}` : ""}
+        {state === "running" ? " active" : ""}
+      </span>;
+    }) : <small>{liveLaneOccupancy(lane) === "queued" ? "Not started" : "Stage history not yet recorded"}</small>}
+  </div>;
+}
+
 function LiveRunnerPanel({liveFeed}: {liveFeed?: LiveTelemetryFeed}) {
   const [density, setDensity] = useState<"compact" | "full">("compact");
+  const [order, setOrder] = useState("latest");
+  const [stageFilter, setStageFilter] = useState("");
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   const telemetry = liveFeed?.telemetry;
   const tokens = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2)}M` : `${(n / 1000).toFixed(1)}k`;
-  if (!telemetry || telemetry.status !== "running" || telemetry.standby) {
+  if (!telemetry || telemetry.standby) {
     return <section className="paper benchmark-empty" data-live-standby>
       <h2>Standby — No active Open-21 sweep running</h2>
       <p>ple-ghcp-runner · D48s_v5 · 48 vCPU / 189 GiB ready</p>
@@ -29,6 +56,11 @@ function LiveRunnerPanel({liveFeed}: {liveFeed?: LiveTelemetryFeed}) {
         <p role="status">Telemetry unavailable; running state cannot be confirmed. Retrying every 5 seconds.</p>}
     </section>;
   }
+  const age = Math.max(0, (now - Date.parse(telemetry.captured_at_utc)) / 1000);
+  const ticking = telemetry.status === "running" && liveFeed?.connected && age <= 180 ? age : 0;
+  const sweepClock = telemetry.sweep_elapsed_sec === null ? null : telemetry.sweep_elapsed_sec + ticking;
+  const rows = orderLiveLanes(telemetry.lanes, order).filter(lane => liveLaneMatchesStage(lane, stageFilter));
+  const counts = Object.fromEntries(LIVE_PIPELINE.map(stage => [stage.id, telemetry.lanes.filter(lane => liveLaneOccupancy(lane) === stage.id).length]));
   return <section className="paper live-runner-panel" data-live-runner data-live-view={density} aria-labelledby="live-runner-title">
     <div className="live-runner-head">
       <div><small>Captured {utc(telemetry.captured_at_utc)}</small>
@@ -41,37 +73,71 @@ function LiveRunnerPanel({liveFeed}: {liveFeed?: LiveTelemetryFeed}) {
       </div>
     </div>
     <div className="live-totals-strip" data-live-totals>
+      <div className="live-total-chip" data-sweep-clock><span>Sweep Clock</span><strong>{shortDuration(sweepClock)}</strong>
+        <small>{telemetry.status === "completed" ? "Completed · " : ""}Started {clockUtc(telemetry.started_at_utc)}</small></div>
+      <div className="live-total-chip" data-live-mean><span>Live Mean [A+B]</span>
+        <strong>{formatBenchmarkScore(telemetry.totals.scored_mean_ab, 1)} · {telemetry.totals.scored_count}/21 scored</strong>
+        <small>Interim mean of finished, measured tasks only</small></div>
       <div className="live-total-chip"><span>Active / Finished</span><strong>{telemetry.totals.active_lanes} / {telemetry.totals.completed_lanes} of 21</strong></div>
+      <div className="live-total-chip" data-pool-429s><span>HTTP 429s</span><strong>{telemetry.slot_429_signals?.toLocaleString() ?? "Not recorded"}</strong>
+        <small>Pool-level slot signals · not per-task retries</small></div>
       <div className="live-total-chip"><span>Agent Turns</span><strong>{telemetry.totals.completed_calls.toLocaleString()}</strong></div>
       <div className="live-total-chip"><span>Est. Cost</span><strong data-live-sweep-cost>{formatUsdCost(telemetry.estCostUsd)}</strong>
         <small>{tokens(telemetry.totals.cumulative_input_tokens)} in / {tokens(telemetry.totals.cumulative_output_tokens)} out</small></div>
       <div className="live-total-chip"><span>Compactions</span><Badge tone={telemetry.compactionViolation ? "red" : "green"}>{telemetry.totals.compactions}</Badge></div>
     </div>
     <BundleStrip bundle={telemetry}/>
+    <div className="live-pipeline-strip" data-stage-pipeline role="group" aria-label="Filter by current or activated stage">
+      {LIVE_PIPELINE.filter(stage => stage.id !== "held" || counts.held > 0).map(stage =>
+        <button key={stage.id} data-stage-filter={stage.id} aria-pressed={stageFilter === stage.id}
+          onClick={() => setStageFilter(stageFilter === stage.id ? "" : stage.id)}>
+          {stage.label} <strong>({counts[stage.id]})</strong>
+        </button>)}
+    </div>
+    <div className="live-table-controls">
+      <small role="status">{stageFilter ? `${rows.length} tasks currently in or that activated ${LIVE_PIPELINE.find(stage => stage.id === stageFilter)?.label}. Click again to clear.` : "Counts show current occupancy across all 21 tasks. Select a stage to include its recorded history."}</small>
+      <div className="segmented" role="group" aria-label="Sort / Order">
+        {[["latest", "Latest Activity"], ["launch", "Launch Order"], ["runtime", "Longest Runtime"]].map(([value, label]) =>
+          <button key={value} data-live-order={value} aria-pressed={order === value} onClick={() => setOrder(value)}>{label}</button>)}
+      </div>
+    </div>
     <div className="bench-table-wrap">
       <table className="bench-table live-lanes-table">
         <thead><tr>{["Task", "Stage", "Turns", "Clock", "Est. Cost", "Score (A → A+B)"].map(label => <th key={label}>{label}</th>)}
           {density === "full" && <><th>Tokens In/Out</th><th>Queue Wait</th><th>CPU/RAM</th></>}</tr></thead>
-        <tbody>{telemetry.lanes.map(lane => {
+        <tbody>{rows.map(lane => {
           const stage = liveStageMeta(lane.stage, lane);
-          const cost = estimateOpusCostUsd({inputTokens: lane.cumulative_input_tokens, outputTokens: lane.cumulative_output_tokens, calls: lane.turns});
+          const cost = estimateOpusCostUsd({inputTokens: lane.cumulative_input_tokens, outputTokens: lane.cumulative_output_tokens, cachedInputTokens: lane.cached_input_tokens, calls: lane.turns});
+          const occupancy = liveLaneOccupancy(lane);
+          const ended = lane.finished_at_utc;
+          const ago = ended ? Math.max(0, Math.round((Math.max(now, Date.parse(telemetry.captured_at_utc)) - Date.parse(ended)) / 1000)) : null;
+          const since = ago === null ? "" : ago < 60 ? `${ago}s` : ago < 3600 ? `${Math.floor(ago / 60)}m` : shortDuration(ago);
           return <tr key={lane.lane} data-live-lane={lane.lane}>
             <th scope="row">{human(lane.lane)}<small className="row-sub">{cohortMeta(lane.mode).shortLabel} · {lane.discipline}</small></th>
             <td><span className={`stage-pill ${stage.pillClass}`} data-stage-pill={stage.stage}>{stage.shortLabel}</span>
+              <StageTrail lane={lane}/>
               {lane.compactions > 0 && <span className="row-sub text-red">Compactions: {lane.compactions}</span>}</td>
             <td data-live-turns>{lane.turns}{lane.queue_sec > 30 && <span className="row-sub"><Badge tone="amber">Queue {Math.floor(lane.queue_sec / 60)}m {Math.round(lane.queue_sec % 60)}s</Badge></span>}</td>
-            <td>{shortDuration(lane.total_wall_sec)}<small className="row-sub">Stage {shortDuration(lane.stage_wall_sec)}</small></td>
+            <td className="live-clock" data-live-clock>{occupancy === "finished" || occupancy === "held" && ended
+              ? <>{ended ? `${occupancy === "held" ? "Held" : "Finished"} ${since} ago` : "Finished · time not recorded"}
+                <small className="row-sub">{ended && <time dateTime={ended} title={ended}>{clockUtc(ended)}</time>}</small>
+                <small className="row-sub">Total {shortDuration(lane.total_wall_sec)}</small></>
+              : occupancy === "queued" ? "Not started"
+              : <>Stage {shortDuration((occupancy === "grade" ? lane.stage_durations_sec.grade ?? lane.stage_wall_sec : lane.stage_wall_sec) + ticking)}
+                <small className="row-sub">Started {clockUtc(lane.started_at_utc)}</small>
+                <small className="row-sub">Total {shortDuration(lane.total_wall_sec + ticking)}</small></>}</td>
             <td data-live-task-cost>{formatUsdCost(cost)}</td>
             <td data-live-score>{stage.label === "Held" ? "Held" : stage.label === "Finished" && lane.score_ab !== null
               ? `${lane.score_a === null ? "—" : `${(lane.score_a * 100).toFixed(1)}%`} → ${(lane.score_ab * 100).toFixed(1)}% (${formatRepairDelta(lane.score_a === null ? null : lane.score_ab - lane.score_a)})`
               : stage.label === "Finished" ? "Not recorded" : "In progress"}</td>
             {density === "full" && <><td>{tokens(lane.cumulative_input_tokens)} / {tokens(lane.cumulative_output_tokens)}</td>
-              <td>{shortDuration(lane.queue_sec)}<small className="row-sub">HTTP 429s: {lane.http_429s}</small></td>
-              <td>{lane.worker_cpu_pct.toFixed(1)}% / {Math.round(lane.worker_ram_mib)} MiB</td></>}
+              <td>{shortDuration(lane.queue_sec)}<small className="row-sub">HTTP 429s: {lane.http_429s ?? "Not recorded"}</small></td>
+              <td>{lane.worker_ram_mib > 0 ? `${lane.worker_cpu_pct.toFixed(1)}% / ${Math.round(lane.worker_ram_mib)} MiB` : "Not sampled"}</td></>}
           </tr>;
         })}</tbody>
       </table>
     </div>
+    {!rows.length && <p className="matrix-note">No tasks match this stage.</p>}
   </section>;
 }
 

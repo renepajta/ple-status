@@ -12,9 +12,10 @@ export const utc = (value: string | null) => value
 export const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 export const shortDuration = (seconds: number | null) => {
   if (seconds === null) return "Not recorded";
-  const mins = Math.floor(seconds / 60);
+  const rounded = Math.round(seconds);
+  const mins = Math.floor(rounded / 60);
   return mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : mins
-    ? `${mins}m ${Math.round(seconds % 60)}s` : `${Math.round(seconds)}s`;
+    ? `${mins}m ${rounded % 60}s` : `${rounded}s`;
 };
 export const trackName: Record<Run["track"], string> = {
   hermes: "Stock Hermes / Opus", ghcp: "ghcp Wind Tunnel", reference: "Controls & other",

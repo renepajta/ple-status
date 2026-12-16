@@ -93,6 +93,13 @@ export type LiveRunnerStageMeta = {
 };
 
 export type LiveTelemetryLane = {
+  started_at_utc: string | null;
+  finished_at_utc: string | null;
+  cached_input_tokens: number | null;
+  stages_activated: Record<"s1" | "s2" | "s3" | "s5" | "grade", boolean>;
+  stage_durations_sec: Record<"s1" | "s2" | "s3" | "s5" | "grade", number | null>;
+  stage_states: Record<"s1" | "s2" | "s3" | "s5" | "grade", "unknown" | "running" | "completed" | "skipped" | "modified" | "unchanged" | "rolled_back">;
+  s2_findings_count: number | null;
   score_a: number | null;
   score_ab: number | null;
   repair_outcome: RepairOutcome;
@@ -105,7 +112,7 @@ export type LiveTelemetryLane = {
   phase: string;
   completed_calls: number;
   turns: number;
-  http_429s: number;
+  http_429s: number | null;
   cumulative_input_tokens: number;
   cumulative_output_tokens: number;
   compactions: number;
@@ -121,6 +128,7 @@ export type LiveTelemetryLane = {
 };
 
 export type LiveTelemetryTotals = {
+  slot_429_signals: number | null;
   scored_count: number;
   scored_mean_ab: number | null;
   active_lanes: number;
@@ -140,6 +148,9 @@ export type RunProvenance = {
 };
 
 export type LiveTelemetryPayload = {
+  started_at_utc: string | null;
+  sweep_elapsed_sec: number | null;
+  slot_429_signals: number | null;
   command_graph?: CommandGraph | null;
   factory_loop?: string;
   harness_bundle?: {name: string; commit: string; image: string};

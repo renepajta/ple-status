@@ -1,3 +1,7 @@
+import {tasks} from "./workflow.mjs";
+
+const LIVE_DISCIPLINES = new Map(tasks.map(task => [task.id, task.domain.replace(/ engineering$/, "")]));
+
 export const REPAIR_OUTCOMES = [
   "unchanged_clean",
   "clean_verified",
@@ -106,9 +110,9 @@ export const LIVE_RUNNER_STAGES = [
   {stage: 0, shortLabel: "0 Spec Compiler", label: "Spec Compiler", tone: "stone", pillClass: "stage-pill-0"},
   {stage: 1, shortLabel: "1 Clean Solve [A]", label: "Clean Solve [A]", tone: "blue", pillClass: "stage-pill-1"},
   {stage: 2, shortLabel: "2 Deterministic Audit", label: "Deterministic Audit", tone: "purple", pillClass: "stage-pill-2"},
-  {stage: 3, shortLabel: "3 Surgical Fix #1", label: "Surgical Fix #1", tone: "amber", pillClass: "stage-pill-3"},
+  {stage: 3, shortLabel: "3 Surgical Fix", label: "Surgical Fix", tone: "amber", pillClass: "stage-pill-3"},
   {stage: 4, shortLabel: "4 Spec Check", label: "Spec Check", tone: "blue", pillClass: "stage-pill-4"},
-  {stage: 5, shortLabel: "5 Arbitrated Fix [A+B]", label: "Arbitrated Fix [A+B]", tone: "green", pillClass: "stage-pill-5"},
+  {stage: 5, shortLabel: "5 Cold-Eyes Review", label: "Cold-Eyes Review", tone: "green", pillClass: "stage-pill-5"},
 ];
 
 export const INTERVIEW_TAKEAWAY_THEMES = [
@@ -1208,12 +1212,15 @@ export function commandGraphHealth(graph) {
 export function liveStageMeta(stage, lane = {}) {
   const idx = Number.isInteger(stage) && stage >= 0 && stage <= 5 ? stage : 0;
   const meta = LIVE_RUNNER_STAGES[idx];
-  if (lane.phase === "held") {
+  if (lane.phase === "held" || lane.repair_outcome === "hold") {
     return {...meta, shortLabel: "Held", label: "Held", tone: "amber", pillClass: "stage-pill-held"};
   }
   if (lane.phase === "completed" ||
       (lane.score_ab != null && SCORE_BEARING_OUTCOMES.has(lane.repair_outcome))) {
     return {...meta, shortLabel: "Finished", label: "Finished", tone: "green", pillClass: "stage-pill-finished"};
+  }
+  if (lane.phase === "grading") {
+    return {...meta, shortLabel: "Grading", label: "Grading", tone: "purple", pillClass: "stage-pill-grading"};
   }
   if (lane.phase === "queued" && lane.completed_calls === 0 && lane.total_wall_sec === 0) {
     return {...meta, shortLabel: "Queued", label: "Queued", tone: "stone", pillClass: "stage-pill-queued"};
@@ -1227,6 +1234,69 @@ function nonNegNum(val, fallback = 0) {
 
 function nonNegInt(val, fallback = 0) {
   return Number.isInteger(val) && val >= 0 ? val : Math.max(0, Math.floor(nonNegNum(val, fallback)));
+}
+
+const HISTORY_STAGES = ["s1", "s2", "s3", "s5", "grade"];
+const timestamp = value => typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : null;
+const optionalNumber = value => nonNegNum(value, null);
+const HISTORY_STATES = ["unknown", "running", "completed", "skipped", "modified", "unchanged", "rolled_back"];
+
+function decodeHistory(value, startedAt) {
+  if (typeof value !== "string" || !/^t2:[A-Za-z0-9_-]{28}$/.test(value) || !startedAt) return null;
+  const bytes = Uint8Array.from(atob(value.slice(3).replaceAll("-", "+").replaceAll("_", "/")), ch => ch.charCodeAt(0));
+  let offset = 0;
+  const read = width => {
+    let result = 0;
+    for (let i = 0; i < width; i++) result = result * 256 + bytes[offset++];
+    return result === 2 ** (width * 8) - 1 ? null : result;
+  };
+  const date = seconds => seconds === null ? null : new Date(Date.parse(startedAt) + seconds * 1000).toISOString();
+  const started = date(read(3)), finished = date(read(3));
+  const durations = Object.fromEntries(["s1", "s3", "s5", "grade"].map(key => [key, read(2)]));
+  durations.s2 = read(1);
+  const cached = read(4), flags = read(1) ?? 0, findings = read(1);
+  const activated = Object.fromEntries(HISTORY_STAGES.map((key, bit) => [key, Boolean(flags & (1 << bit))]));
+  return {
+    started_at_utc: started, finished_at_utc: finished, cached_input_tokens: cached,
+    stage_durations_sec: durations, stages_activated: activated, s2_findings_count: findings,
+    stage_states: {
+      s1: activated.s1 ? "completed" : "unknown",
+      s2: activated.s2 ? "completed" : "unknown",
+      s3: flags & 32 ? "skipped" : activated.s3 ? "completed" : "unknown",
+      s5: flags & 128 ? "rolled_back" : flags & 64 ? "modified" : finished && activated.s5 ? "unchanged" : "unknown",
+      grade: activated.grade ? finished ? "completed" : "running" : "unknown",
+    },
+  };
+}
+
+export const LIVE_PIPELINE = [
+  {id: "queued", label: "Queued"}, {id: "s1", label: "1 Solve [A]"},
+  {id: "s2", label: "2 Check"}, {id: "s3", label: "3 Repair"},
+  {id: "s5", label: "5 Review [A+B]"}, {id: "grade", label: "Grading"},
+  {id: "finished", label: "Finished"}, {id: "held", label: "Held"},
+];
+
+export function liveLaneOccupancy(lane) {
+  const label = liveStageMeta(lane.stage, lane).label;
+  if (label === "Held") return "held";
+  if (label === "Finished") return "finished";
+  if (label === "Queued") return "queued";
+  if (label === "Grading") return "grade";
+  return ({0: "s1", 1: "s1", 2: "s2", 3: "s3", 4: "s5", 5: "s5"})[lane.stage];
+}
+
+export function liveLaneMatchesStage(lane, stage) {
+  return !stage || liveLaneOccupancy(lane) === stage || lane.stages_activated?.[stage] === true;
+}
+
+export function orderLiveLanes(lanes, order = "latest") {
+  if (order === "launch") return [...lanes];
+  if (order === "runtime") return [...lanes].sort((a, b) => b.total_wall_sec - a.total_wall_sec);
+  const rank = lane => ({finished: 1, held: 2, queued: 3})[liveLaneOccupancy(lane)] ?? 0;
+  const priority = lane => liveLaneOccupancy(lane) === "grade" ? 6 : lane.stage;
+  return [...lanes].sort((a, b) => rank(a) - rank(b) ||
+    (rank(a) === 0 ? priority(b) - priority(a) || b.total_wall_sec - a.total_wall_sec :
+      rank(a) === 1 ? (Date.parse(b.finished_at_utc) || 0) - (Date.parse(a.finished_at_utc) || 0) : 0));
 }
 
 function normalizedScore(value) {
@@ -1305,6 +1375,11 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
   if (payload.command_graph != null && !commandGraph) return null;
 
   const sealedSet = new Set(sealedIds);
+  const cycleEnvelope = typeof payload.cycle === "string" ? payload.cycle.match(/~2:([a-z0-9]{1,8}):([a-z0-9]{1,8}|-)$/) : null;
+  const fallbackStart = cycleEnvelope ? new Date(parseInt(cycleEnvelope[1], 36) * 1000).toISOString() : null;
+  const startedAt = timestamp(Object.hasOwn(payload, "started_at_utc") ? payload.started_at_utc : fallbackStart);
+  const poolSignals = optionalNumber(Object.hasOwn(payload, "slot_429_signals") ? payload.slot_429_signals
+    : payload.totals.slot_429_signals ?? (cycleEnvelope && cycleEnvelope[2] !== "-" ? parseInt(cycleEnvelope[2], 36) : null));
   const lanes = [];
   for (const raw of payload.lanes) {
     if (!raw || typeof raw !== "object" || typeof raw.lane !== "string" || !raw.lane.trim()) {
@@ -1332,13 +1407,30 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
     const totalWallSec = nonNegNum(raw.total_wall_sec, 0);
     const scoreAB = raw.ab_measured === false || repairOutcome === "hold" ? null
       : normalizedScore(Object.hasOwn(raw, "score_ab") ? raw.score_ab : encoded ? Number(encoded[2]) : null);
+    const history = decodeHistory(raw.discipline, startedAt);
+    const field = key => Object.hasOwn(raw, key) ? raw[key] : history?.[key];
+    const stagesActivated = Object.fromEntries(HISTORY_STAGES.map(key => [key, field("stages_activated")?.[key] === true]));
+    const stageStates = Object.fromEntries(HISTORY_STAGES.map(key => [key,
+      HISTORY_STATES.includes(field("stage_states")?.[key]) ? field("stage_states")[key] : "unknown"]));
+    if (!["completed", "queued", "held"].includes(phase)) {
+      const current = phase === "grading" ? "grade" : ({1: "s1", 2: "s2", 3: "s3", 5: "s5"})[stageNum];
+      if (current) {stagesActivated[current] = true; stageStates[current] = "running";}
+    }
     lanes.push({
+      started_at_utc: timestamp(field("started_at_utc")),
+      finished_at_utc: timestamp(field("finished_at_utc")),
+      cached_input_tokens: optionalNumber(field("cached_input_tokens")),
+      stages_activated: stagesActivated,
+      stage_durations_sec: Object.fromEntries(HISTORY_STAGES.map(key => [key, optionalNumber(field("stage_durations_sec")?.[key])])),
+      stage_states: stageStates,
+      s2_findings_count: optionalNumber(field("s2_findings_count")),
       score_a: raw.a_measured === false ? null : normalizedScore(Object.hasOwn(raw, "score_a") ? raw.score_a
         : encoded && encoded[1] !== "x" ? Number(encoded[1]) : null),
       score_ab: scoreAB,
       repair_outcome: repairOutcome,
       lane: laneId,
-      discipline: typeof raw.discipline === "string" && raw.discipline ? raw.discipline : disciplineForTask(laneId),
+      discipline: typeof raw.discipline === "string" && raw.discipline && !raw.discipline.startsWith("t2:")
+        ? raw.discipline : LIVE_DISCIPLINES.get(laneId),
       mode,
       modeBadge: cohortMeta(mode),
       stage: stageNum,
@@ -1349,7 +1441,7 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
       phase,
       completed_calls: completedCalls,
       turns: completedCalls,
-      http_429s: nonNegInt(raw.http_429s, 0),
+      http_429s: optionalNumber(raw.http_429s),
       cumulative_input_tokens: nonNegInt(raw.cumulative_input_tokens, 0),
       cumulative_output_tokens: nonNegInt(raw.cumulative_output_tokens, 0),
       compactions,
@@ -1369,7 +1461,9 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
   const scored = lanes.filter(lane => lane.score_ab !== null);
   const totalCompactions = nonNegInt(rawTotals.compactions, 0);
   const text = value => typeof value === "string" && value.trim() ? value.trim() : null;
-  const cycle = text(payload.cycle) ?? "";
+  const wireCycle = (text(payload.cycle) ?? "").replace(/~2:[a-z0-9]+:(?:[a-z0-9]+|-)$/, "");
+  const cycle = cycleEnvelope ? wireCycle.replace(/^(F\d+(?:\.\d+)?)\(/i, "$1 (")
+    .replace(/\s*·\s*/g, " · ").replace(/(-AB-v\d+)\((\d+)\)/, "$1 ($2-Lane LPT)") : wireCycle;
   const candidate = cycle.match(/\b(F\d+(?:\.\d+)?)\b(?:\s*\(([a-f0-9]{7,40})\))?/i);
   const tag = candidate?.[1].toUpperCase();
   const cycleLabel = tag === "F22" ? "Pure 3-Phase FreeHand F2.2"
@@ -1407,9 +1501,16 @@ export function validateLiveTelemetryPayload(payload, sealedIds = []) {
     solve_effort: typeof payload.solve_effort === "string" ? payload.solve_effort : "",
     fix_effort: typeof payload.fix_effort === "string" ? payload.fix_effort : "",
     captured_at_utc: payload.captured_at_utc,
+    started_at_utc: startedAt,
+    sweep_elapsed_sec: optionalNumber(Object.hasOwn(payload, "sweep_elapsed_sec") ? payload.sweep_elapsed_sec
+      : startedAt ? Math.max(0, ((payload.status === "completed"
+        ? Math.max(...lanes.map(lane => Date.parse(lane.finished_at_utc) || Date.parse(startedAt)))
+        : Date.parse(payload.captured_at_utc)) - Date.parse(startedAt)) / 1000) : null),
+    slot_429_signals: poolSignals,
     command_graph: commandGraph,
     lanes,
     totals: {
+      slot_429_signals: poolSignals,
       active_lanes: nonNegInt(rawTotals.active_lanes, lanes.length),
       completed_lanes: nonNegInt(rawTotals.completed_lanes, 0),
       completed_calls: nonNegInt(rawTotals.turns, nonNegInt(rawTotals.completed_calls, 0)),
@@ -1483,6 +1584,7 @@ export function mergeLiveTelemetrySnapshot(prevState, nextPayload, nowMs = Date.
 
     const prevRetained = continuingRunningSweep && prevState.retainedTotals ? prevState.retainedTotals : null;
     const retainedTotals = {
+      slot_429_signals: normalized.totals.slot_429_signals,
       active_lanes: normalized.totals.active_lanes,
       completed_lanes: Math.max(
         prevRetained?.completed_lanes ?? 0,

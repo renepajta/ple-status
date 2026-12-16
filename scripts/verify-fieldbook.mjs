@@ -40,6 +40,8 @@ try {
   let count = 0;
   let running = false;
   let missingTokens = false;
+  let grading = false;
+  let actualTelemetry = null;
   let relayCycle = null;
   let telemetryRequests = 0;
   let visits = 0;
@@ -89,14 +91,21 @@ try {
       harness_bundle: {name: "FreeHand F2.1", commit: "abcdef0", image: "serve:example"},
     }),
     model_name: "Pinned model", solve_effort: "high", fix_effort: "medium",
+    started_at_utc: new Date(Date.now() - 15540000).toISOString(),
+    sweep_elapsed_sec: 15540, slot_429_signals: 390,
     lanes: running ? [
-      {lane: "data-center-site-model", phase: "completed", score_a: 0, score_ab: 1, repair_outcome: "repaired_verified"},
+      {lane: "data-center-site-model", phase: "completed", score_a: 0, score_ab: 1, repair_outcome: "repaired_verified",
+        finished_at_utc: new Date(Date.now() - 360000).toISOString(),
+        stages_activated: {s1: true, s2: true, s3: true, s5: true, grade: true},
+        stage_durations_sec: {s1: 2460, s2: null, s3: 2220, s5: 1260, grade: 60},
+        stage_states: {s1: "completed", s2: "completed", s3: "completed", s5: "modified", grade: "completed"}, s2_findings_count: 1},
       {lane: "pre-application-capacity-response", phase: "held"},
       {lane: "roof-deck-design", phase: "queued", completed_calls: 0, turns: 0, total_wall_sec: 0},
-      {lane: "foundation-strategy", phase: "fix", queue_sec: 65},
+      {lane: "foundation-strategy", phase: grading ? "grading" : "fix", queue_sec: 65},
     ].map(lane => ({
       stage: 5, completed_calls: 99, turns: 7, http_429s: 99, total_wall_sec: 1094, stage_wall_sec: 60,
       cumulative_input_tokens: missingTokens ? 0 : 1000, cumulative_output_tokens: missingTokens ? 0 : 500,
+      started_at_utc: new Date(Date.now() - 15540000).toISOString(),
       compactions: 0, ...lane,
     })) : [],
     totals: {active_lanes: running ? 1 : 0, completed_lanes: running ? 1 : 0, completed_calls: running ? 21 : 0,
@@ -120,7 +129,7 @@ try {
       void send("Fetch.fulfillRequest", {
         requestId: message.params.requestId, responseCode: 200,
         responseHeaders: [{name: "Content-Type", value: "application/json"}, {name: "Access-Control-Allow-Origin", value: "*"}],
-        body: Buffer.from(JSON.stringify(telemetry ? fixture() : feed())).toString("base64"),
+        body: Buffer.from(JSON.stringify(telemetry ? actualTelemetry ?? fixture() : feed())).toString("base64"),
       }).catch(error => failures.push(error.message));
     }
   });
@@ -185,11 +194,31 @@ try {
   running = true;
   await visit("#live", "[data-live-lane]");
   await until("document.querySelector('.nav-live-pill')?.textContent === '1 active'");
-  assert.equal(await evaluate("document.querySelectorAll('.live-totals-strip > div').length"), 4);
+  assert.equal(await evaluate("document.querySelectorAll('.live-totals-strip > div').length"), 7);
   assert.equal(await evaluate("document.querySelectorAll('.live-lanes-table thead th').length"), 6);
-  assert.deepEqual(await evaluate("[...document.querySelectorAll('.stage-pill')].map(p => p.textContent)"), ["Finished", "Held", "Queued", "5 Arbitrated Fix [A+B]"]);
-  assert.match(await evaluate("document.querySelector('[data-live-score]').textContent"), /0.0% → 100.0% \(\+100.0 pp\)/);
-  assert.equal(await evaluate("document.querySelector('[data-live-turns]').textContent"), "7");
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.stage-pill')].map(p => p.textContent)"), ["5 Cold-Eyes Review", "Finished", "Held", "Queued"]);
+  assert.match(await evaluate("document.querySelector('[data-live-lane=data-center-site-model] [data-live-score]').textContent"), /0.0% → 100.0% \(\+100.0 pp\)/);
+  assert.match(await evaluate("document.querySelector('[data-sweep-clock]').textContent"), /Sweep Clock4h 19m.*Started/);
+  assert.match(await evaluate("document.querySelector('[data-live-mean]').textContent"), /100.0% · 1\/21 scored/);
+  assert.match(await evaluate("document.querySelector('[data-pool-429s]').textContent"), /390/);
+  assert.match(await evaluate("document.querySelector('[data-live-lane=data-center-site-model] [data-stage-trail]').textContent"), /S1 41m 0s.*S2\(1\).*S3 37m 0s.*S5 21m 0s · modified.*Gr 1m 0s/);
+  assert.match(await evaluate("document.querySelector('[data-live-lane=data-center-site-model] [data-live-clock]').textContent"), /Finished 6m ago/);
+  await evaluate("document.querySelector('[data-stage-filter=s3]').click()");
+  await until("document.querySelectorAll('[data-live-lane]').length === 1");
+  assert.equal(await evaluate("document.querySelector('[data-live-lane]').dataset.liveLane"), "data-center-site-model");
+  await evaluate("document.querySelector('[data-stage-filter=s3]').click()");
+  await until("document.querySelectorAll('[data-live-lane]').length === 4");
+  await evaluate("document.querySelector('[data-live-order=launch]').click()");
+  await until("document.querySelector('[data-live-lane]').dataset.liveLane === 'data-center-site-model'");
+  await evaluate("document.querySelector('[data-live-order=runtime]').click()");
+  await until("document.querySelector('[data-live-order=runtime]').getAttribute('aria-pressed') === 'true'");
+  await evaluate("document.querySelector('[data-live-order=latest]').click()");
+  await until("document.querySelector('[data-live-lane]').dataset.liveLane === 'foundation-strategy'");
+  grading = true;
+  await until("!!document.querySelector('.stage-pill-grading')");
+  assert.match(await evaluate("document.querySelector('[data-stage-filter=grade]').textContent"), /Grading \(1\)/);
+  grading = false;
+  assert.equal(await evaluate("document.querySelector('[data-live-lane=data-center-site-model] [data-live-turns]').firstChild.textContent"), "7");
   assert.equal(await evaluate("(document.querySelector('[data-live-runner]').innerText.match(/Compactions/g) || []).length"), 1);
   await evaluate("document.querySelector('[data-live-view-toggle=full]').click()");
   await until("document.querySelectorAll('.live-lanes-table thead th').length === 9");
@@ -256,6 +285,31 @@ try {
   await screenshot("benchmarks-completed.png");
   for (const hash of ["#benchmarks", "#live"]) await visit(hash, hash === "#live" ? "[data-live-standby]" : ".benchmark-selector", 390);
   await screenshot("mobile.png");
+  await send("Fetch.disable");
+  if (new URL(site).protocol === "http:") {
+    const endpoint = await evaluate("document.querySelector('meta[name=ple-telemetry-url]').content");
+    const response = await fetch(endpoint);
+    assert(response.ok, "Actual telemetry unavailable");
+    actualTelemetry = await response.json();
+    // The relay allows Pages' origin, not a local preview's origin.
+    await send("Fetch.enable", {patterns: [{urlPattern: "*telemetry*"}]});
+  }
+  for (const width of [1440, 390]) {
+    await visit("#live", "[data-live-runner]", width);
+    await until("document.querySelectorAll('[data-live-lane]').length === 21");
+    assert.match(await evaluate("document.querySelector('[data-sweep-clock]').textContent"), /Sweep Clock\d+h \d+m.*Started \d\d:\d\d UTC/);
+    assert.match(await evaluate("document.querySelector('[data-live-mean]').textContent"), /\d+\.\d+% · \d+\/21 scored/);
+    assert(!await evaluate("document.querySelector('[data-pool-429s]').textContent.includes('Not recorded')"));
+    assert.equal(await evaluate("[...document.querySelectorAll('[data-stage-filter] strong')].reduce((sum, e) => sum + Number(e.textContent.replace(/[()]/g, '')), 0)"), 21);
+    assert(await evaluate("document.querySelectorAll('[data-stage-trail] [data-trail-stage]').length > 21"));
+    assert(!await evaluate("/Stage 0s|t2:|~2:/.test(document.querySelector('[data-live-runner]').innerText)"));
+    assert(await evaluate(`(() => {
+      const finished = [...document.querySelectorAll('[data-live-lane]')].filter(row => row.querySelector('.stage-pill-finished'));
+      const times = finished.map(row => Date.parse(row.querySelector('[data-live-clock] time')?.dateTime));
+      return times.length > 0 && times.every((time, index) => Number.isFinite(time) && (!index || times[index - 1] >= time));
+    })()`));
+    await screenshot(`live-actual-${width}.png`);
+  }
   await send("Fetch.disable");
   const actualRuns = completedBenchmarkRuns(base);
   const actualRun = actualRuns.at(-1);
