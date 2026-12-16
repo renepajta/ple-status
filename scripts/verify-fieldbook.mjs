@@ -232,6 +232,10 @@ try {
         `Benchmark #${actualRuns.length} · ${benchmarkRelease(actualRun)}`);
       assert.match(await evaluate("document.querySelector('.progress-summary').textContent"),
         new RegExp(formatBenchmarkScore(actual.summary.afterRepairMean, 2).replace(".", "\\.")));
+      if (actual.summary.comparableCount < actual.summary.scoredCount) {
+        assert.match(await evaluate("document.querySelector('.progress-summary article').textContent"),
+          /Comparable \[A\].*Paired lift/);
+      }
       const visible = await evaluate("[...document.querySelectorAll('[data-benchmark-row]')].map(row => ({task: row.dataset.task, cells: [...row.querySelectorAll('td')].map(cell => cell.textContent)}))");
       assert.equal(visible.length, 21);
       for (const row of actual.rows) {
