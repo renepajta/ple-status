@@ -101,12 +101,12 @@
         {
           "tag": "Win",
           "title": "Win",
-          "summary": "9/21 observed open tasks measured. Paired A -> A+B lift: +0.00 pp across 3 tasks; not a causal estimate."
+          "summary": "21/21 observed open tasks measured. Paired A -> A+B lift: +0.00 pp across 3 tasks; not a causal estimate."
         },
         {
           "tag": "Root Cause",
           "title": "Calibration",
-          "summary": "0 low-scoring tasks had confidence >= 0.45. Mean confidence-minus-score gap: -0.05 across 6 interviews; investigate judgment and authority conflicts."
+          "summary": "1 low-scoring tasks had confidence >= 0.45. Mean confidence-minus-score gap: -0.05 across 9 interviews; investigate judgment and authority conflicts."
         },
         {
           "tag": "Root Cause",
