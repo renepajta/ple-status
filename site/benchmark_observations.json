@@ -93,6 +93,37 @@
           "summary": "0 tasks show repair deltas or rollback. Cross-examine all four intake signals and cross-run deltas; the 3-Seat Veto Council selects <=3 fixes for one 21/21 clean-room sweep."
         }
       ]
+    },
+    "open21-f24-bench4": {
+      "run_id": "open21-f24-bench4",
+      "recipe": "Benchmark 4 — F2.4 (Opus Max Effort · Workspace Lens · G=1 Mindset · Sacred-A)",
+      "takeaways": [
+        {
+          "tag": "Win",
+          "title": "Win",
+          "summary": "9/21 observed open tasks measured. Paired A -> A+B lift: +0.00 pp across 3 tasks; not a causal estimate."
+        },
+        {
+          "tag": "Root Cause",
+          "title": "Calibration",
+          "summary": "0 low-scoring tasks had confidence >= 0.45. Mean confidence-minus-score gap: -0.05 across 6 interviews; investigate judgment and authority conflicts."
+        },
+        {
+          "tag": "Root Cause",
+          "title": "Modality Friction",
+          "summary": "5 low-confidence, low-scoring tasks reported tool or modality gaps. Use concrete interview evidence for optional petoolkit helpers or SOUL.md principles, not nanny gates."
+        },
+        {
+          "tag": "Architecture",
+          "title": "Reliability / Cache",
+          "summary": "12 holds/unmeasured; 0 tasks compacted (0 unknown); 21 rate-limited (0 unknown). Mean task cache hit 85% (21 recorded). Keep holds separate from measured zeros."
+        },
+        {
+          "tag": "Architecture",
+          "title": "Next Candidate Focus",
+          "summary": "7 tasks show repair deltas or rollback. Cross-examine all four intake signals and cross-run deltas; the 3-Seat Veto Council selects <=3 fixes for one 21/21 clean-room sweep."
+        }
+      ]
     }
   }
 }
