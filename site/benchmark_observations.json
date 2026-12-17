@@ -116,7 +116,7 @@
         {
           "tag": "Architecture",
           "title": "Reliability / Cache",
-          "summary": "12 holds/unmeasured; 0 tasks compacted (0 unknown); 21 rate-limited (0 unknown). Mean task cache hit 85% (21 recorded). Keep holds separate from measured zeros."
+          "summary": "0 unmeasured; 0 tasks compacted (0 unknown); 21 rate-limited (0 unknown). Mean task cache hit 85% (21 recorded). Keep unmeasured tasks separate from measured zeros."
         },
         {
           "tag": "Architecture",
